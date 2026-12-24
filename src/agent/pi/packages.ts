@@ -850,7 +850,7 @@ export function npmSetup(here: { npm: boolean; brew: boolean }): NpmSetup {
     needed: !here.npm,
     line: here.npm
       ? ''
-      : 'Add-ons are installed with npm, and this Mac does not have it. Install Node, then reopen Graphe so it is found.',
+      : 'Add-ons are installed with npm, and this computer does not have it. Install Node, then reopen Graphe so it is found.',
     download: NODE_DOWNLOAD,
     command: here.npm || !here.brew ? null : BREW_NODE,
   };

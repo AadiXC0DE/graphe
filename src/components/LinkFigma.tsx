@@ -14,12 +14,12 @@ type Props = {
  *  app from a terminal and for nobody else. */
 export const FIGMA_TOKEN_WORDS = {
   title: 'Or paste a Figma access token',
-  note: 'Kept in this Mac’s login keychain, never in a file. Figma makes one under Settings → Security → Personal access tokens.',
+  note: 'Sealed by this computer’s own credential store, never written in the clear. Figma makes one under Settings → Security → Personal access tokens.',
   field: 'Figma access token',
   keep: 'Keep it',
   keeping: 'Keeping…',
   kept: 'Kept. Paste a Figma link and I will read it.',
-  cannot: 'This Mac will not let me keep a credential, so set FIGMA_TOKEN in your environment instead.',
+  cannot: 'This computer will not let me keep a credential, so set FIGMA_TOKEN in your environment instead.',
   held: 'A token is kept for Figma.',
 } as const;
 

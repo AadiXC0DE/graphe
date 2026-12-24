@@ -86,6 +86,7 @@ import {
 } from "./agent/research";
 import { goalElapsed, withElapsed } from "./work/goal";
 import { keyOf, ownerOf } from "./work/owner";
+import { keyed, ON_MAC } from "./lib/here";
 import { trashActions } from "./work/trash";
 import { migrationActions } from "./work/migration";
 import { useResearch } from "./hooks/useResearch";
@@ -341,10 +342,6 @@ const COVER = <div className="sheet sheet--arriving sheet--cover" role="status" 
    app should not answer a query string with its component gallery. Read off the
    page rather than off `import.meta.env`, which this project does not type. */
 const inDevelopment = window.location.port !== '' || window.location.protocol === 'http:';
-
-/** Whether ⌘ or Ctrl is the key this machine reaches for. Only ever used to
- *  draw a chord — what a press means is decided from the event itself. */
-const ON_MAC = /mac/i.test(navigator.platform ?? navigator.userAgent);
 
 /** Where the chords somebody changed are kept. This machine's, because a chord
  *  is a habit of the hands in front of it. */
@@ -7098,7 +7095,7 @@ function Conversation() {
       {pane === 'whole' ? (
         <button type="button" className="chatpill" onClick={() => movePane('split')}>
           <span className="chatpill__last">{lastSaidIn(desk) ?? 'Back to the conversation'}</span>
-          <kbd className="chatpill__key">⌘J</kbd>
+          <kbd className="chatpill__key">{keyed("mod+j")}</kbd>
         </button>
       ) : null}
 

@@ -3,6 +3,7 @@ import type { RecentProject } from '../lib/ipc';
 import { formatMoney } from '../cost/money';
 import { ago } from '../lib/when';
 import './ProjectPicker.css';
+import { keyed } from '../lib/here';
 
 type Props = {
   projects: readonly RecentProject[];
@@ -248,7 +249,7 @@ export default function ProjectPicker({
       >
         <span>{firstRun ? SAYS.browseFirst : SAYS.browse}</span>
         <kbd className="picker__key" aria-hidden="true">
-          ⌘O
+          {keyed('mod+o')}
         </kbd>
       </button>
 

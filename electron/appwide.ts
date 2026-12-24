@@ -12,16 +12,25 @@
 
 import { APP_NOTICE, type AppNotice } from '../src/lib/ipc';
 
+/** Windows needs Git for Windows for more than git: its bash is the shell every
+ *  command runs in. */
+const GET_GIT =
+  process.platform === 'darwin'
+    ? 'macOS installs it with the command line tools: run xcode-select --install in Terminal.'
+    : process.platform === 'win32'
+      ? 'Install Git for Windows from git-scm.com, then reopen Graphe. Its bash is what commands run in.'
+      : 'Install git with your package manager, then reopen Graphe.';
+
 export const appWideWords = {
   noGit: {
     id: APP_NOTICE.noGit,
-    what: 'This Mac does not have git yet, and I keep every version of your work in it.',
+    what: 'This computer does not have git yet, and I keep every version of your work in it.',
     because:
-      'macOS installs it with the command line tools: run xcode-select --install in Terminal. Chats and files work meanwhile; the git actions stay out of the way until it is there.',
+      `${GET_GIT} Chats and files work meanwhile; the git actions stay out of the way until it is there.`,
   },
   noNpm: {
     id: APP_NOTICE.noNpm,
-    what: 'This Mac does not have npm on the path, and that is how add-ons are installed.',
+    what: 'This computer does not have npm on the path, and that is how add-ons are installed.',
     because: 'Install Node, then reopen Graphe. Start it from a terminal that has npm and it will be found.',
   },
 } as const satisfies Record<string, AppNotice>;

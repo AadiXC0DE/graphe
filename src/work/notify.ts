@@ -10,6 +10,8 @@
  * Pure.
  */
 
+import { ON_MAC } from '../lib/here';
+
 /** What being told looks like. */
 export type Telling = 'system' | 'bounce' | 'nothing';
 
@@ -18,7 +20,7 @@ export type Because = 'finished' | 'needs-you';
 
 export const notifyWords = {
   system: 'System notification',
-  bounce: 'Bounce the Dock',
+  bounce: ON_MAC ? 'Bounce the Dock' : 'Flash the taskbar',
   nothing: 'Nothing',
 } as const;
 

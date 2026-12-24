@@ -5,6 +5,7 @@
  * key to press instead.
  */
 
+import { keyed } from './here';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const HELD = 1600;
@@ -13,7 +14,7 @@ const HELD_AFTER_FAILING = 2600;
 export const COPY = {
   idle: 'Copy',
   done: 'Copied',
-  useKey: 'Press ⌘C',
+  useKey: `Press ${keyed('mod+c')}`,
 } as const;
 
 /** Put text on the clipboard, saying whether it landed. Never throws — a copy

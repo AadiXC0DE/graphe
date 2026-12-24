@@ -11,6 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import Sidebar, { CONTEXT_WORDS } from '../src/components/Sidebar';
+import { keyed } from '../src/lib/here';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -133,12 +134,12 @@ describe('what is waiting', () => {
 describe('the one control that folds it', () => {
   it('is the same glyph and the same words in both states', () => {
     expect(draw({ open: true }).querySelector('.shelf__collapse')?.getAttribute('title')).toBe(
-      'Hide sidebar ⌘B',
+      `Hide sidebar ${keyed('mod+b')}`,
     );
     act(() => root?.unmount());
     host?.remove();
     expect(draw({ open: false }).querySelector('.shelf__mark')?.getAttribute('data-tip')).toBe(
-      'Show sidebar ⌘B',
+      `Show sidebar ${keyed('mod+b')}`,
     );
   });
 });

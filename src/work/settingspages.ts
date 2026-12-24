@@ -266,7 +266,7 @@ export const ROWS: readonly Row[] = [
     name: 'When a run finishes and the window is not in front',
     note: 'Nothing is said while you are watching it happen.',
     kind: 'choice',
-    also: ['notification', 'alert', 'dock', 'bounce', 'finished', 'done'],
+    also: ['notification', 'alert', 'dock', 'taskbar', 'bounce', 'finished', 'done'],
   },
   {
     id: 'when-needed',
@@ -274,7 +274,7 @@ export const ROWS: readonly Row[] = [
     name: 'When something needs an answer',
     note: 'Said whether or not the window is in front, because nothing moves until you answer.',
     kind: 'choice',
-    also: ['notification', 'alert', 'dock', 'bounce', 'question', 'waiting'],
+    also: ['notification', 'alert', 'dock', 'taskbar', 'bounce', 'question', 'waiting'],
   },
   {
     id: 'notify-sound',
@@ -287,10 +287,10 @@ export const ROWS: readonly Row[] = [
   {
     id: 'badge-dock',
     page: 'notifications',
-    name: 'Badge the Dock with what is waiting',
+    name: 'Badge the app icon',
     note: 'How many pieces of finished work are waiting to be looked at, on the icon.',
     kind: 'switch',
-    also: ['badge', 'dock', 'count', 'review', 'icon'],
+    also: ['badge', 'dock', 'taskbar', 'count', 'review', 'icon', 'waiting'],
   },
 
   /* ------------------------------------------------------------------ keys */

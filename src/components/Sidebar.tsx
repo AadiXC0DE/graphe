@@ -9,6 +9,7 @@ import { byDay, foldOlder, matching, needsDayLabels, needsSearch } from '../lib/
 import { keepAsking, mergeInto, offersOwnCopy, OWN_COPY_WORDS } from '../lib/owncopy';
 import { MOST_SHOWN } from './ProjectPicker';
 import './Sidebar.css';
+import { keyed } from '../lib/here';
 
 /** A conversation as the shelf reads it. Whether one has been put away is the
  *  shell's to know — it fills this in from the registry on every listing — so
@@ -212,7 +213,7 @@ function Pin({
  *  reach finished work at all. */
 function placesOf(p: Props): readonly Place[] {
   return [
-    { id: 'ask', name: 'Find anything', tip: 'Find anything (⌘K)', on: p.onAsk, icon: <FindIcon /> },
+    { id: 'ask', name: 'Find anything', tip: `Find anything (${keyed('mod+k')})`, on: p.onAsk, icon: <FindIcon /> },
     { id: 'history', name: 'History', tip: 'Commits, branch by branch', on: p.onHistory, icon: <HistoryIcon /> },
     {
       id: 'review',
@@ -231,8 +232,8 @@ function placesOf(p: Props): readonly Place[] {
     },
     { id: 'reviews', name: 'Pull requests', tip: 'Pull requests and issues', on: p.onReviews, icon: <PullIcon /> },
     { id: 'skills', name: 'Skills', tip: 'Skills', on: p.onSkills, icon: <SkillsIcon /> },
-    { id: 'files', name: 'Project files', tip: 'Project files (⌘⇧F)', on: p.onFiles, icon: <FilesIcon /> },
-    { id: 'commands', name: 'Commands', tip: 'Commands (⌘`)', on: p.onCommands, icon: <CommandsIcon /> },
+    { id: 'files', name: 'Project files', tip: `Project files (${keyed('mod+shift+f')})`, on: p.onFiles, icon: <FilesIcon /> },
+    { id: 'commands', name: 'Commands', tip: `Commands (${keyed('mod+`')})`, on: p.onCommands, icon: <CommandsIcon /> },
     { id: 'more', name: 'Add more', tip: 'Add more to Graphe', on: p.onAddMore, icon: <AddIcon /> },
     { id: 'settings', name: 'Settings', tip: 'Settings', on: p.onSettings, icon: <SettingsIcon /> },
   ].filter((one) => one.on !== undefined) as Place[];
@@ -356,7 +357,7 @@ export default function Sidebar(props: Props) {
               className="shelf__collapse"
               onClick={onToggle}
               aria-label="Hide sidebar"
-              title="Hide sidebar ⌘B"
+              title={`Hide sidebar ${keyed('mod+b')}`}
             >
               <SidebarIcon size={14} />
             </button>
@@ -820,7 +821,7 @@ export default function Sidebar(props: Props) {
             onClick={onToggle}
             aria-label="Show sidebar"
             aria-expanded={open}
-            data-tip="Show sidebar ⌘B"
+            data-tip={`Show sidebar ${keyed('mod+b')}`}
           >
             <SidebarIcon />
           </button>

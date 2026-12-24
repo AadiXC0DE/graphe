@@ -105,7 +105,7 @@ describe('the keyboard', () => {
 
   it('browses with the same key the button draws', () => {
     expect(tsx).toContain("event.key.toLowerCase() === 'o'");
-    expect(tsx).toContain('⌘O');
+    expect(tsx).toContain("keyed('mod+o')");
   });
 
   /* Nothing is chosen when the screen appears: a focused row reads as a folder

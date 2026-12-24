@@ -617,7 +617,7 @@ describe('notifications', () => {
         (one) => one.getAttribute('aria-label') === label,
       ) as HTMLElement;
     expect(at('Play a sound').getAttribute('aria-checked')).toBe('false');
-    expect(at('Badge the Dock with what is waiting').getAttribute('aria-checked')).toBe('true');
+    expect(at('Badge the app icon').getAttribute('aria-checked')).toBe('true');
     act(() => at('Play a sound').click());
     expect(got).toEqual([['notifySound', true]]);
   });

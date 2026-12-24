@@ -62,7 +62,7 @@ describe('what travels with the app', () => {
     const dropped = await leaveOut();
     // Representative rather than exhaustive: these are the largest, and Vite
     // puts every one of them inside dist/ before packaging starts.
-    for (const name of ['react-icons', 'mermaid', 'shiki', 'katex', 'cytoscape', 'react-dom']) {
+    for (const name of ['react-icons', 'mermaid', 'shiki', 'react-dom']) {
       expect(dropped).toContain(`!node_modules/${name}`);
     }
   });

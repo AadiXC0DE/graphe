@@ -7,8 +7,8 @@
  * answers `success: false`, and a conversation stops being steerable — or a
  * dialog stops arriving — with nothing in the window saying why.
  *
- * So the names are asserted against the installed document rather than from
- * memory. A Pi bump that moves one of them fails here first, by name, before it
+ * So the names are asserted against the installed types and documents rather
+ * than from memory. A Pi bump that moves one of them fails here first, by name, before it
  * reaches a person. `tests/pinned-runtime.test.ts` holds the pin itself; this is
  * the half that says what the pin has to keep.
  *
@@ -37,7 +37,6 @@ import type { CreateSessionOptions } from '../src/agent/pi/adapter';
 
 const PI = '@earendil-works/pi-coding-agent';
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
-const DOC = join(appRoot, 'node_modules', PI, 'docs', 'rpc.md');
 
 /** Every command `child-session.ts` sends. Read as a list rather than scraped
  *  out of the source: a test that derived the list from the code would agree
@@ -51,130 +50,77 @@ const COMMANDS = [
   'set_thinking_level',
 ] as const;
 
-/** Every event `child-session.ts` reads a field out of, the heading it is
- *  documented under, and the fields that code touches off the record. */
+/** Every event `child-session.ts` reads a field out of, and the fields that code
+ *  touches off the record. */
 const EVENTS = [
-  { name: 'agent_start', under: '### agent_start', fields: [] },
-  { name: 'message_update', under: '### message_update', fields: ['assistantMessageEvent'] },
-  {
-    name: 'tool_execution_start',
-    under: '### tool_execution_start',
-    fields: ['toolCallId', 'toolName', 'args'],
-  },
-  {
-    name: 'tool_execution_end',
-    under: '### tool_execution_start',
-    fields: ['toolCallId', 'toolName', 'result', 'isError'],
-  },
-  { name: 'agent_end', under: '### agent_end', fields: ['messages', 'willRetry'] },
-  { name: 'agent_settled', under: '### agent_settled', fields: [] },
-  // A request and a response are one sub-protocol with a heading of its own,
-  // rather than an agent event with a section among the others.
-  {
-    name: 'extension_ui_request',
-    under: '### Extension UI Requests (stdout)',
-    fields: ['id', 'method'],
-  },
+  { name: 'agent_start', fields: [] },
+  { name: 'message_update', fields: ['assistantMessageEvent'] },
+  { name: 'tool_execution_start', fields: ['toolCallId', 'toolName', 'args'] },
+  { name: 'tool_execution_end', fields: ['toolCallId', 'toolName', 'result', 'isError'] },
+  { name: 'agent_end', fields: ['messages', 'willRetry'] },
+  { name: 'agent_settled', fields: [] },
 ] as const;
 
-let doc = '';
+/** Pi's own protocol types, as installed: what the other side compiles to. */
+let types = '';
+let commands = '';
+let events = '';
+let framing = '';
 
 beforeAll(async () => {
-  doc = await readFile(DOC, 'utf8');
+  const pi = join(appRoot, 'node_modules', PI);
+  const read = (...parts: string[]): Promise<string> => readFile(join(pi, ...parts), 'utf8');
+  [types, commands, events, framing] = await Promise.all([
+    read('dist', 'modes', 'rpc', 'rpc-types.d.ts'),
+    read('docs', 'rpc-commands.md'),
+    read('docs', 'json.md'),
+    read('docs', 'rpc.md'),
+  ]);
 }, 30_000);
 
+/** The members declared beside `type: "name"`, up to the end of that shape. */
+function shapeOf(name: string): string {
+  const from = types.indexOf(`type: "${name}";`);
+  return from === -1 ? '' : types.slice(types.lastIndexOf('{', from), types.indexOf('}', from));
+}
+
 describe('the commands the child session speaks', () => {
-  it('are the ones the installed Pi documents, by name', () => {
+  it('are the ones the installed Pi takes, by name', () => {
     for (const command of COMMANDS) {
-      // A heading of its own is what a command has in this document; the
-      // examples above it and the prose under it are not the contract.
-      expect(doc, `${command} is not a heading in the installed docs/rpc.md`).toMatch(
-        new RegExp(`^#### ${command}$`, 'm'),
-      );
+      expect(types, `${command} is not a command any more`).toContain(`type: "${command}";`);
     }
   });
 
-  it('are answered with the fields the child session reads', () => {
-    // The response envelope itself, which every one of them shares.
-    expect(doc).toMatch(/"type": "response"/);
-    expect(doc).toMatch(/"success": true/);
-    // `id` correlation, which is how this side matches an answer to its ask.
-    expect(doc).toMatch(/optional `id` field for request\/response correlation/);
-
-    // Per command: the one field this side reads off the answer.
-    expect(doc, 'get_state must document the fields read off it').toMatch(
-      /"sessionFile": "\/path\/to\/session\.jsonl"/,
-    );
-    expect(doc).toMatch(/"sessionName": "my-feature-work"/);
-    expect(doc).toMatch(/"thinkingLevel": "medium"/);
-    expect(doc, 'set_model must document the provider and modelId it is sent').toMatch(
-      /"type": "set_model", "provider": .* "modelId":/,
-    );
-    expect(doc, 'set_thinking_level must document the level it is sent').toMatch(
-      /"type": "set_thinking_level", "level": "high"/,
-    );
-    // `prompt` carries images in Pi's own envelope, which is what
-    // `withPictures` builds, and the queue mode this side sends for a second
-    // message — which the document lists rather than exemplifies.
-    expect(doc).toMatch(/"mimeType": "image\/png"/);
-    expect(doc).toContain('`streamingBehavior`');
-    expect(doc).toContain('`"followUp"`: Wait until the agent finishes');
+  it('carry what this side sends', () => {
+    for (const field of ['message: string', 'images?:', 'streamingBehavior?:']) {
+      expect(shapeOf('prompt')).toContain(field);
+    }
+    expect(shapeOf('steer')).toContain('message: string');
+    expect(shapeOf('set_model')).toContain('provider: string');
+    expect(shapeOf('set_model')).toContain('modelId: string');
+    expect(shapeOf('set_thinking_level')).toContain('level:');
+    expect(commands).toContain('"mimeType": "image/png"');
+    expect(commands).toContain('`"followUp"`');
   });
 
-  it('sends a prompt with the envelope the document spells', () => {
-    const prompt = section('prompt');
-    expect(prompt).toContain('"type": "prompt"');
-    expect(prompt).toContain('"message"');
-
-    const steer = section('steer');
-    expect(steer).toContain('"type": "steer"');
-    expect(steer).toContain('"message"');
-
-    const abort = section('abort');
-    expect(abort).toContain('{"type": "abort"}');
-
-    const state = section('get_state');
-    expect(state).toContain('{"type": "get_state"}');
-
-    const model = section('set_model');
-    expect(model).toContain('"provider"');
-    expect(model).toContain('"modelId"');
-
-    const thinking = section('set_thinking_level');
-    expect(thinking).toContain('"level"');
-    // The levels this side offers are Pi's own vocabulary, so the union in
-    // `src/lib/ipc.ts` has to be a subset of what the document lists.
+  it('are answered with the fields the child session reads', () => {
+    expect(types).toContain('type: "response";');
+    expect(types).toContain('success: true;');
+    for (const field of ['sessionFile', 'sessionName', 'thinkingLevel']) {
+      expect(commands, `get_state no longer answers with ${field}`).toContain(`"${field}":`);
+    }
     for (const level of ['off', 'minimal', 'low', 'medium', 'high']) {
-      expect(thinking, `${level} is not a documented thinking level`).toContain(`\`"${level}"\``);
+      expect(commands, `${level} is not a documented thinking level`).toContain(`"${level}"`);
     }
   });
 });
 
 describe('the events the child session reads', () => {
-  it('are all in the document’s own event table', () => {
-    const table = doc.slice(doc.indexOf('### Event Types'), doc.indexOf('### agent_start'));
+  it('are documented, with every field it reads off them', () => {
     for (const event of EVENTS) {
-      // The extension UI request is not an agent event: it is its own
-      // sub-protocol, with its own section, and the test below reads that.
-      if (event.name === 'extension_ui_request') continue;
-      expect(table, `${event.name} is not in the installed event table`).toContain(`| \`${event.name}\` |`);
-    }
-    // And the one that is not in the table is documented where it lives.
-    expect(doc).toContain('## Extension UI Protocol');
-  });
-
-  it('carry the fields the child session reads off them', () => {
-    for (const event of EVENTS) {
-      if (event.fields.length === 0) continue;
-      const from = doc.indexOf(event.under);
-      expect(from, `${event.under} is no longer in the document`).toBeGreaterThan(-1);
-      // Up to the next heading at the same level or above: an event's own
-      // section is where its fields are spelled out.
-      const rest = doc.slice(from + event.under.length);
-      const next = rest.search(/^#{2,3} /m);
-      const where = next === -1 ? rest : rest.slice(0, next);
+      expect(events, `${event.name} is not an event any more`).toContain(event.name);
       for (const field of event.fields) {
-        expect(where, `${event.name} no longer documents ${field}`).toContain(field);
+        expect(events, `${event.name} no longer documents ${field}`).toContain(field);
       }
     }
   });
@@ -182,32 +128,19 @@ describe('the events the child session reads', () => {
   it('says the framing is LF and only LF, which is what the reader assumes', () => {
     // The one place a mistake is silent rather than loud: `readline` splits on
     // U+2028 and U+2029 as well, and both are legal inside a JSON string.
-    expect(doc).toContain('strict JSONL semantics with LF (`\\n`) as the only record delimiter');
-    expect(doc).toContain('Node `readline` is not protocol-compliant');
+    expect(framing).toContain('split records only on LF');
+    expect(framing).toContain('`readline` also splits on `U+2028` and `U+2029`');
   });
 
-  it('documents the extension UI request and response pair', () => {
-    const ui = doc.slice(doc.indexOf('## Extension UI Protocol'), doc.indexOf('## Error Handling'));
-    // A request this side draws, and the two answers it can give.
-    expect(ui).toContain('`type: "extension_ui_request"`, a unique `id`, and a `method` field');
-    expect(ui).toContain('extension_ui_response');
-    expect(ui).toContain('`cancelled: true`');
-    // A method with no honest dialog is reported rather than answered, which is
-    // only possible while the document lists them separately.
+  it('asks for a dialog in the shapes this side draws, and takes its answers', () => {
     for (const method of ['select', 'confirm', 'input', 'editor']) {
-      expect(ui, `${method} is not documented as a dialog method`).toContain(`\`${method}\``);
+      expect(types, `${method} is not a dialog any more`).toContain(`method: "${method}";`);
     }
+    expect(types).toContain('type: "extension_ui_request";');
+    expect(types).toContain('type: "extension_ui_response";');
+    expect(types).toContain('cancelled: true;');
   });
 });
-
-/** One command's own section of the document, up to the next heading. */
-function section(name: string): string {
-  const from = doc.indexOf(`#### ${name}\n`);
-  if (from === -1) return '';
-  const rest = doc.slice(from + name.length);
-  const next = rest.search(/^#{2,4} /m);
-  return next === -1 ? rest : rest.slice(0, next);
-}
 
 describe('the version this contract was read off', () => {
   it('is the pinned one, so a Pi bump fails here first', async () => {
@@ -228,7 +161,7 @@ describe('the version this contract was read off', () => {
 
 /** The Pi version whose `docs/rpc.md` this file asserts against. Bump it in the
  *  same commit as the dependency, having read what moved. */
-const inspected = '0.85.1';
+const inspected = '1.11.0';
 
 /* -------------------------------------------------------------------------- */
 /* One real child, so "documented" and "served" are both true                  */

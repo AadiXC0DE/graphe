@@ -855,7 +855,7 @@ describe('the interception point', () => {
     expect(session).toContain('emitToolCall');
 
     const loop = readFileSync(
-      join(sdk, 'node_modules/@earendil-works/pi-agent-core/dist/agent-loop.js'),
+      join(sdk, '..', 'pi-agent-core', 'dist', 'agent-loop.js'),
       'utf8',
     );
     // The block short-circuits into an immediate error result: `tool.execute`
@@ -959,10 +959,9 @@ describe('the interception point', () => {
   it('is not what the tool wrappers do, whatever their names suggest', () => {
     const wrapper = readFileSync(join(sdk, 'dist/core/extensions/wrapper.js'), 'utf8');
     expect(wrapper).toContain('Tool call and tool result interception is handled by AgentSession');
-    // It runs the tool and then looks at what tools exist afterwards. There is
-    // no path here that can refuse a call, and it only ever sees extension
-    // tools — never bash, read, write or edit.
-    expect(wrapper).toContain('const result = await execute(');
+    // It hands a tool its context and nothing else. There is no path here that
+    // can refuse a call, and it only ever sees extension tools.
+    expect(wrapper).not.toContain('block');
   });
 });
 

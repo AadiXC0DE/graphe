@@ -32,7 +32,7 @@ import type { AgentEvent } from '../src/agent/types';
  *  here rather than quietly stopping the measurement. */
 const LOOP_PATH = fileURLToPath(
   new URL(
-    '../node_modules/@earendil-works/pi-coding-agent/node_modules/@earendil-works/pi-agent-core/dist/agent-loop.js',
+    '../node_modules/@earendil-works/pi-agent-core/dist/agent-loop.js',
     import.meta.url,
   ),
 );

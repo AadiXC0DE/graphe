@@ -5,7 +5,8 @@
  */
 
 import { execFile, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -26,7 +27,7 @@ import { whichServersAreStray } from '../src/work/strays';
 import { NODE, windows } from './helpers/system';
 
 const folder = mkdtempSync(join(tmpdir(), 'graphe platform '));
-afterAll(() => rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
+afterAll(() => rm(folder, { recursive: true, force: true, maxRetries: 40, retryDelay: 100 }));
 
 describe('where a path is', () => {
   it('is inside a folder only when it really is', () => {

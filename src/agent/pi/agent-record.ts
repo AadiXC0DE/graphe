@@ -6,6 +6,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
 import type { SessionManager } from '@earendil-works/pi-coding-agent';
 
@@ -42,6 +43,11 @@ type Block =
   | { kind: 'person'; text: string; images: readonly ImageCard[] };
 type Result = { ok: boolean; text: string; pictures: readonly ImageCard[] };
 type Written = Parameters<SessionManager['appendMessage']>[0];
+/** What a call was given, which came off a wire and so is JSON already. */
+type JsonArguments = Extract<
+  Extract<Written, { role: 'assistant' }>['content'][number],
+  { type: 'toolCall' }
+>['arguments'];
 
 export type TurnEnd = { how: 'finished' | 'stopped' | 'failed'; because?: string };
 
@@ -240,7 +246,7 @@ export class AgentRecord {
         continue;
       }
       const { id, name, input } = next.call;
-      this.answer([...said, { type: 'toolCall', id, name, arguments: input }], 'toolUse');
+      this.answer([...said, { type: 'toolCall', id, name, arguments: input as JsonArguments }], 'toolUse');
       this.open = next.call;
     }
   }
@@ -352,13 +358,13 @@ export async function openRecord(
     forkFrom !== undefined
       ? Pi.forkFrom(forkFrom, projectRoot, sessionDir)
       : sessionPath !== undefined
-        ? Pi.open(sessionPath)
+        ? Pi.open(sessionPath, dirname(sessionPath))
         : sessionDir === undefined
           ? Pi.inMemory(projectRoot)
           : fresh === true
             ? Pi.create(projectRoot, sessionDir)
             : Pi.continueRecent(projectRoot, sessionDir);
-  return new AgentRecord(manager, (file) => Pi.open(file), agentId, trouble);
+  return new AgentRecord(manager, (file) => Pi.open(file, dirname(file)), agentId, trouble);
 }
 
 /** Which agent last answered a saved conversation, or null for Pi and for a

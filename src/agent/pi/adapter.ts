@@ -3414,7 +3414,9 @@ const MOST_AFTER_SAYINGS = 3;
         folder: options.projectRoot,
         parts: () => {
           const config = pi.getShellConfig(settings.shell);
-          return { shell: config.shell, args: config.args };
+          // Pi hands Git's bash its command in a variable of its own. We put it on
+      // the line, so the arguments have to be the ones that expect it there.
+      return { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args };
         },
         writable: shellBounds(options.projectRoot, options.projectRoot).writable,
         // Only where nobody is watching. A conversation sets nothing, so the
@@ -3492,7 +3494,9 @@ const MOST_AFTER_SAYINGS = 3;
       // A shell fed its command down a pipe is not one we can name on a command
       // line, so it runs unheld rather than wrongly.
       if (config.commandTransport === 'stdin') throw new Error('nothing to name');
-      return { shell: config.shell, args: config.args };
+      // Pi hands Git's bash its command in a variable of its own. We put it on
+      // the line, so the arguments have to be the ones that expect it there.
+      return { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args };
     },
     plain: localShell,
     unrestrictedPlain: fullAccessShell,
@@ -3574,7 +3578,7 @@ const MOST_AFTER_SAYINGS = 3;
           : options.fresh === true
             ? pi.SessionManager.create(options.projectRoot, options.sessionDir)
             : pi.SessionManager.continueRecent(options.projectRoot, options.sessionDir)
-        : pi.SessionManager.open(options.sessionPath);
+        : pi.SessionManager.open(options.sessionPath, dirname(options.sessionPath));
 
   let session;
   try {

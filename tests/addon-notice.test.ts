@@ -273,7 +273,7 @@ describe('a notice nobody was watching for', () => {
       await mkdir(into, { recursive: true });
       await writeFile(
         join(into, 'index.mjs'),
-        `export default function (api) {\n  api.registerTool({ name: 'tally', description: 'Counts.' });\n}\n`,
+        `export default function (api) {\n  api.registerTool({ name: 'tally', description: 'Counts.', parameters: { type: 'object', properties: {} } });\n}\n`,
       );
       await writeFile(
         join(into, 'package.json'),

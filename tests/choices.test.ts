@@ -46,7 +46,7 @@ async function inATemporaryFolder<T>(run: (folder: string) => Promise<T>): Promi
   try {
     return await run(folder);
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   }
 }
 
@@ -284,6 +284,7 @@ describe('D2 — the folder and the editor, one click away', () => {
 
   it('finds the editor most of this audience has, when it is there', async () => {
     const found = await findEditor({
+      platform: 'darwin',
       folders: everywhere,
       exists: installed('/Applications/Visual Studio Code.app'),
     });
@@ -296,6 +297,7 @@ describe('D2 — the folder and the editor, one click away', () => {
 
   it('names whatever it actually found, rather than "your editor"', async () => {
     const found = await findEditor({
+      platform: 'darwin',
       folders: everywhere,
       exists: installed('/Applications/Cursor.app', '/Applications/Zed.app'),
     });
@@ -304,6 +306,7 @@ describe('D2 — the folder and the editor, one click away', () => {
 
   it('prefers VS Code over the rest when several are installed', async () => {
     const found = await findEditor({
+      platform: 'darwin',
       folders: everywhere,
       exists: installed(
         '/Applications/Zed.app',
@@ -316,6 +319,7 @@ describe('D2 — the folder and the editor, one click away', () => {
 
   it('looks in the per-user Applications folder, which people forget', async () => {
     const found = await findEditor({
+      platform: 'darwin',
       folders: everywhere,
       exists: installed('/Users/you/Applications/Nova.app'),
     });
@@ -323,7 +327,7 @@ describe('D2 — the folder and the editor, one click away', () => {
   });
 
   it('offers nothing rather than a button that opens nothing', async () => {
-    const found = await findEditor({ folders: everywhere, exists: installed() });
+    const found = await findEditor({ platform: 'darwin', folders: everywhere, exists: installed() });
     expect(found).toBeNull();
     expect(openInLabel(found)).toBeNull();
   });

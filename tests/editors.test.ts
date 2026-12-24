@@ -18,6 +18,7 @@ const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.me
 
 /** A machine with exactly these bundles on it. */
 const machine = (...bundles: readonly string[]) => ({
+  platform: 'darwin',
   folders: ['/Applications'],
   exists: (path: string) => Promise.resolve(bundles.some((one) => path.endsWith(one))),
 });
@@ -30,6 +31,7 @@ describe('what is installed', () => {
 
   it('finds each one once, however many folders hold it', async () => {
     const found = await findEditors({
+      platform: 'darwin',
       folders: ['/Applications', '/Users/me/Applications'],
       exists: () => Promise.resolve(true),
     });

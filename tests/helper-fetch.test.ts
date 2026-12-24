@@ -6,19 +6,16 @@
  *  somebody might then point another app at — a checked download is only
  *  checked if the check happens before the write. */
 
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { fetchHelper, helperFolder, type Helper } from '../src/agent/pi/helper';
-
-const run = promisify(execFile);
+import { zipOf } from './helpers/zip';
 
 let serving: Server;
 let where: string;
@@ -27,12 +24,7 @@ let zip: Buffer;
 beforeAll(async () => {
   // A zip with the shape the real one has: the file another app is pointed at,
   // beside a folder of the code it runs.
-  const making = await mkdtemp(join(tmpdir(), 'graphe-helper-'));
-  await mkdir(join(making, 'dist'), { recursive: true });
-  await writeFile(join(making, 'manifest.json'), '{"name":"Pretend"}');
-  await writeFile(join(making, 'dist', 'code.js'), 'console.log(1)');
-  await run('/usr/bin/zip', ['-q', '-r', 'made.zip', 'manifest.json', 'dist'], { cwd: making });
-  zip = await readFile(join(making, 'made.zip'));
+  zip = zipOf({ 'manifest.json': '{"name":"Pretend"}', 'dist/code.js': 'console.log(1)' });
 
   serving = createServer((_request, response) => {
     response.writeHead(200, { 'content-type': 'application/zip' }).end(zip);

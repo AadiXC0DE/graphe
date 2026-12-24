@@ -24,12 +24,43 @@ function besideIt(file: string): string {
   return join(dirname(file), `.${String(process.pid)}-${String(beside)}.writing`);
 }
 
+/** Windows refuses to replace a file somebody has open, which a virus scanner
+ *  does for a moment to anything just written. */
+const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const TRIES = process.platform === 'win32' ? 8 : 1;
+
+function heldOpen(cause: unknown, tried: number): boolean {
+  return tried < TRIES && HELD.has((cause as NodeJS.ErrnoException).code ?? '');
+}
+
+async function moved(move: () => Promise<void>): Promise<void> {
+  for (let tried = 1; ; tried += 1) {
+    try {
+      return await move();
+    } catch (cause) {
+      if (!heldOpen(cause, tried)) throw cause;
+      await new Promise((after) => setTimeout(after, 15 * tried));
+    }
+  }
+}
+
+function movedNow(move: () => void): void {
+  for (let tried = 1; ; tried += 1) {
+    try {
+      return move();
+    } catch (cause) {
+      if (!heldOpen(cause, tried)) throw cause;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15 * tried);
+    }
+  }
+}
+
 export async function writeAtomically(file: string, text: string | Uint8Array): Promise<void> {
   const temp = besideIt(file);
   await mkdir(dirname(file), { recursive: true });
   try {
     await writeFile(temp, text);
-    await rename(temp, file);
+    await moved(() => rename(temp, file));
   } catch (cause) {
     // A failed write must not leave its scratch behind: the folder is one a
     // person can open, and a litter of `.writing` files reads as damage.
@@ -44,7 +75,7 @@ export function writeAtomicallySync(file: string, text: string | Uint8Array): vo
   mkdirSync(dirname(file), { recursive: true });
   try {
     writeFileSync(temp, text);
-    renameSync(temp, file);
+    movedNow(() => renameSync(temp, file));
   } catch (cause) {
     try {
       rmSync(temp, { force: true });

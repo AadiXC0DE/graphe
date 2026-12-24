@@ -473,6 +473,8 @@ export function browserTools(
     way ??= findWay(run);
     const found = await way;
     if (found === null) return { ok: false, text: BROWSER_WORDS.noProgram, data: null };
+    if (command[0] === 'close') warm.delete(setup().session);
+    else warm.add(setup().session);
     if (recording === null && command[0] !== 'network' && command[0] !== 'close') {
       // Names and codes only — the bodies would be the size of the page again.
       recording = run(found.tool, [...found.lead, ...browserArgs(['network', 'har', 'start', '--content', 'none'], setup())], {
@@ -830,17 +832,23 @@ export function browserTools(
   ];
 }
 
-/** Close whatever browser this project left open. It is kept warm between
- *  calls, so it outlives the conversation unless somebody says otherwise. */
+/** Browsers this app has started and not closed, by session name. */
+const warm = new Set<string>();
+
+/** Close the browser this project left open, if it opened one. It is kept warm
+ *  between calls, so it outlives the conversation unless told otherwise. */
 export async function closeBrowser(
   projectRoot?: string,
   host?: BrowserHost,
   keeps: string | null = null,
 ): Promise<void> {
-  const run = host ?? defaultHost(projectRoot ?? tmpdir());
+  const setup = setupFrom(process.env, projectRoot, keeps);
+  if (!warm.delete(setup.session)) return;
+  // Not from the project: a program standing in a folder is a folder Windows
+  // will not let anybody move or delete.
+  const run = host ?? defaultHost(tmpdir());
   const found = await findWay(run).catch(() => null);
   if (found === null) return;
-  const setup = setupFrom(process.env, projectRoot, keeps);
   await run(found.tool, [...found.lead, ...browserArgs(['close'], setup)], {
     patience: 30_000,
   }).catch(() => undefined);

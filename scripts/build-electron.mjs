@@ -52,7 +52,7 @@ const external = RUNTIME;
 const shared = {
   bundle: true,
   platform: 'node',
-  target: 'node20',
+  target: 'node24',
   external,
   sourcemap: true,
   logLevel: 'info',

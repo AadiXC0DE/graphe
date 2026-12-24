@@ -8,8 +8,9 @@
 
 import * as noted from './spawned';
 import { execFile } from 'node:child_process';
-import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
+
+import { searchPath } from '../platform/path';
+import { lineShell, startable, type Startable } from '../platform/program';
 
 export type Ran = {
   /** 127 when the helper is not on this computer at all. */
@@ -31,29 +32,9 @@ const NOT_HERE = 127;
  *  wedged helper does not hold a button down all afternoon. */
 const PATIENCE = 8 * 60_000;
 
-/**
- * The places a helper might live, added to whatever we inherited.
- *
- * Same reason as `src/preview/show.ts`: an app opened from the dock inherits
- * almost no path, so everything a person installed is invisible to us while
- * being perfectly visible in their terminal. Exported because a probe that asks
- * "is npm here?" and the child that later runs npm must give the same answer:
- * a check against a narrower path than the one it guards is a check that
- * refuses work the app could have done.
- */
-export function searchPath(): string {
-  const home = homedir();
-  const extra = [
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    join(home, '.volta', 'bin'),
-    join(home, '.local', 'bin'),
-    join(home, '.bun', 'bin'),
-    join(home, '.npm-global', 'bin'),
-  ];
-  const already = (process.env['PATH'] ?? '').split(delimiter).filter(Boolean);
-  return [...new Set([...already, ...extra])].join(delimiter);
-}
+/* Re-exported so a probe that asks "is npm here?" and the child that later
+   runs npm search the same places. */
+export { searchPath };
 
 export type RunOptions = {
   folder: string;
@@ -70,17 +51,27 @@ export type RunOptions = {
   kind?: noted.Kind;
 };
 
+/** One line written for a shell, the way a project writes its checks. */
+export function runLine(line: string, options: RunOptions): Promise<Ran> {
+  return execute(lineShell(line), options);
+}
+
 /** One helper, once. Never throws — a failure is a code and some words. */
 export function runHelper(
   tool: string,
   args: readonly string[],
   options: RunOptions,
 ): Promise<Ran> {
+  return execute(startable(tool, args), options, tool);
+}
+
+function execute(start: Startable, options: RunOptions, tool = start.command): Promise<Ran> {
   return new Promise<Ran>((finished) => {
     const child = execFile(
-      tool,
-      [...args],
+      start.command,
+      start.args,
       {
+        ...start.extra,
         cwd: options.folder,
         timeout: options.patience ?? PATIENCE,
         maxBuffer: 32 * 1024 * 1024,

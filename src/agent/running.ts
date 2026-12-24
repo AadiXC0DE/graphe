@@ -28,6 +28,7 @@
 import * as noted from '../share/spawned';
 import { spawn, type ChildProcess } from 'node:child_process';
 
+import { endTree, endTreeNow, listeningPort } from '../platform/processes';
 import { portEnv } from '../work/ports';
 import { capsNow } from '../work/capacity';
 import { worthShowing, type Answered } from '../lib/showable';
@@ -79,39 +80,6 @@ export function addressIn(output: string): string | null {
     found = `http://${where}:${port}${path === '/' ? '' : path}`;
   }
   return found;
-}
-
-/**
- * The port a process is actually listening on, asked of the computer.
- *
- * Reading the address out of what a server prints is a guess about somebody
- * else's banner, and it fails in a way nobody can see: Python buffers its one
- * line when it is not attached to a terminal, so the address never arrives at
- * all and the piece sits there with no way to open it. Others print a path, a
- * proxy, or nothing.
- *
- * So this asks the operating system instead. It answers for anything that
- * listens — a Rails server, a Go binary, something nobody has thought of —
- * without knowing what any of them print.
- *
- * Null when nothing is listening yet, which is the ordinary answer for a
- * worker or a watcher and not a failure.
- */
-export async function listeningPort(pid: number): Promise<number | null> {
-  const { execFile } = await import('node:child_process');
-  return new Promise((resolve) => {
-    // The child is a shell that started the real thing, so the whole group is
-    // asked about rather than the one process we happen to hold.
-    execFile(
-      'lsof',
-      ['-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-g', String(pid), '-Fn'],
-      { timeout: 4000 },
-      (_error, out) => {
-        const ports = [...String(out).matchAll(/^n.*:(\d{2,5})$/gm)].map((one) => Number(one[1]));
-        resolve(ports.length === 0 ? null : (ports[0] as number));
-      },
-    );
-  });
 }
 
 /**
@@ -483,52 +451,19 @@ function settled(entry: Entry, patience: number): Promise<void> {
 const FORCE_AFTER_MS = 500;
 const STOP_WAIT_MS = 1500;
 
-/** End a process group now, with no grace period and no timer to depend on.
- *  For quit, where there is no later. */
+/** End it now, with no grace period and no timer to depend on. For quit,
+ *  where there is no later. */
 function endNow(child: ChildProcess | null): void {
-  if (child === null || child.pid === undefined) return;
-  const group = process.platform !== 'win32';
-  for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
-    try {
-      if (group) process.kill(-child.pid, signal);
-      else child.kill(signal);
-    } catch {
-      try {
-        child.kill(signal);
-      } catch {
-        // Already gone, which is the result asked for.
-      }
-    }
-  }
+  if (child?.pid !== undefined) endTreeNow(child.pid);
 }
 
-/** End a process group, politely and then not. Killing the shell alone leaves
- * the server it started behind, which is how a port stays busy after a stop. */
+/** End it and everything it started, politely and then not. Killing the shell
+ *  alone leaves the server behind, which is how a port stays busy. */
 function end(child: ChildProcess | null, ended?: Promise<void>): void {
-  if (child === null || child.pid === undefined) return;
-  const hardStop = (): void => {
-    try {
-      if (process.platform !== 'win32') process.kill(-child.pid!, 'SIGKILL');
-      else child.kill('SIGKILL');
-    } catch {
-      try {
-        child.kill('SIGKILL');
-      } catch {
-        // It already went, which is the result Stop wanted.
-      }
-    }
-  };
-  try {
-    if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
-    else child.kill('SIGTERM');
-  } catch {
-    try {
-      child.kill('SIGTERM');
-    } catch {
-      // It may have gone between the check and the signal.
-    }
-  }
-  const hard = setTimeout(hardStop, FORCE_AFTER_MS);
+  const pid = child?.pid;
+  if (pid === undefined) return;
+  endTree(pid, 'SIGTERM');
+  const hard = setTimeout(() => endTree(pid, 'SIGKILL'), FORCE_AFTER_MS);
   hard.unref?.();
   void ended?.then(() => clearTimeout(hard));
 }

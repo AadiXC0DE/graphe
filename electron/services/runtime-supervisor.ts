@@ -104,6 +104,15 @@ const SAID_MOST = 4_000;
  *  cannot be read, which is a missing number rather than a zero. */
 export function rssOf(pid: number): number | null {
   if (!(pid > 0)) return null;
+  if (process.platform === 'win32') {
+    const said = spawnSync('tasklist', ['/FI', `PID eq ${String(pid)}`, '/FO', 'CSV', '/NH'], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    // The last column, in KB, with whatever thousands separator is local.
+    const kilobytes = Number(/"([^"]*)"\s*$/.exec((said.stdout ?? '').trim())?.[1]?.replace(/\D/g, ''));
+    return Number.isFinite(kilobytes) && kilobytes > 0 ? kilobytes * 1024 : null;
+  }
   const read = spawnSync('ps', ['-o', 'rss=', '-p', String(pid)], { encoding: 'utf8' });
   const kb = Number.parseInt((read.stdout ?? '').trim(), 10);
   return Number.isFinite(kb) && kb > 0 ? kb * 1024 : null;

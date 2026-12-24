@@ -46,8 +46,7 @@ const execFileAsync = promisify(execFile);
 import { constants, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { basename, join, resolve, sep } from 'node:path';
-import { dirname } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { patchWorkerThreads } from '../src/agent/pi/node-shim';
@@ -220,7 +219,7 @@ import { keeping, PreferenceFile } from '../src/projects/preferences';
 import { themeFrom } from '../src/lib/theme';
 import { Recents } from '../src/projects/recents';
 import { addressed, Workspaces, type Workspace } from '../src/projects/workspaces';
-import { chosenFrom, findEditors, findTerminals, type Editor } from '../src/shell/editors';
+import { chosenFrom, findEditors, findTerminals, openWith, type Editor } from '../src/shell/editors';
 import { pagesIn, type Page } from '../src/preview/pages';
 import { packageShelf, reloadWords, CANNOT_STOP, npmSetup, type Pack } from '../src/agent/pi/packages';
 import { extensionsIn } from '../src/agent/pi/extension-probe';
@@ -425,7 +424,10 @@ import { gather, saysDiagnostics } from './diagnostics';
 import { MOST_ROWS, SKILL_BUDGET, standingBlock, standingWords, withinBudget } from '../src/agent/pi/standing';
 import { projectContextBlock, sharedFrom } from '../src/agent/pi/project-context';
 import { appWideFor } from './appwide';
-import { notHere, runHelper } from '../src/share/run';
+import { usualPlaces } from '../src/platform/path';
+import { endTree } from '../src/platform/processes';
+import { personalShell } from '../src/platform/program';
+import { notHere, runHelper, runLine } from '../src/share/run';
 import {
   goalWords,
   listForGoal,
@@ -541,34 +543,23 @@ letChildrenRunAsNode();
  * the time anything can, it has come back.
  */
 function widenPath(): void {
-  if (process.platform === 'win32') return;
-  const home = homedir();
-  const known = [
-    '/opt/homebrew/bin',
-    '/opt/homebrew/sbin',
-    '/usr/local/bin',
-    join(home, '.local', 'bin'),
-    join(home, '.volta', 'bin'),
-    join(home, '.bun', 'bin'),
-    join(home, '.cargo', 'bin'),
-    join(home, '.npm-global', 'bin'),
-  ];
   const add = (places: readonly string[]): void => {
-    const already = (process.env['PATH'] ?? '').split(':').filter((one) => one !== '');
-    const seen = new Set(already);
-    const more = places.filter((one) => one !== '' && one.includes('/') && !seen.has(one));
-    if (more.length > 0) process.env['PATH'] = [...already, ...more].join(':');
+    const already = (process.env['PATH'] ?? '').split(delimiter).filter((one) => one !== '');
+    const more = places.filter((one) => isAbsolute(one) && !already.includes(one));
+    if (more.length > 0) process.env['PATH'] = [...already, ...new Set(more)].join(delimiter);
   };
 
-  add(known);
+  add(usualPlaces());
+  // An app started from Explorer inherits the PATH a terminal would have.
+  if (process.platform === 'win32') return;
 
-  const shell = process.env['SHELL'] ?? '/bin/zsh';
+  const shell = personalShell();
   const ask = (how: readonly string[]): Promise<void> =>
     execFileAsync(shell, [...how, 'printf %s "$PATH"'], { encoding: 'utf8', timeout: 10_000 })
       .then(({ stdout }) => {
         const found = stdout.trim();
         if (found === '' || !found.includes('/')) return;
-        add(found.split(':'));
+        add(found.split(delimiter));
       })
       .catch(() => {
         // The list above is the part that had to work, and it already has.
@@ -3424,17 +3415,7 @@ async function endStrayServers(): Promise<number> {
   if (noted.length === 0) return 0;
   const stray = whichServersAreStray(noted, await listRunningPrograms());
   const ended = new Set(stray);
-  for (const pid of stray) {
-    try {
-      process.kill(-pid, 'SIGTERM');
-    } catch {
-      try {
-        process.kill(pid, 'SIGTERM');
-      } catch {
-        // Already gone, or not ours to signal. Either way it is not ours to fix.
-      }
-    }
-  }
+  for (const pid of stray) endTree(pid);
   // Only the ones ended. Clearing the whole note would forget a server started
   // by this copy of the app while the machine was being asked what is running.
   writeNotedServers(readNotedServers().filter((one) => !ended.has(one.pid)));
@@ -4408,7 +4389,7 @@ async function runTheChecks(folder: string): Promise<{ passed: boolean; report: 
       trouble.push(CANVAS_WORDS.refusedCheck(one.name));
       continue;
     }
-    const ran = await runHelper('/bin/sh', ['-c', command], {
+    const ran = await runLine(command, {
       folder,
       patience: CHECK_PATIENCE,
     }).catch(() => null);
@@ -7964,11 +7945,11 @@ function tellThemAbout(because: Because, title: string, body: string, path: stri
   tellThem(title, body, path, sound);
 }
 
-/** The icon in the dock, asking for a person. Nothing at all on a desktop that
- *  has no dock, which is every one but macOS. */
+/** The icon asking for a person: the Dock on macOS, the taskbar elsewhere. */
 function bounceTheDock(): void {
   try {
-    app.dock?.bounce('informational');
+    if (app.dock !== undefined) app.dock.bounce('informational');
+    else if (mainWindow !== null && !mainWindow.isFocused()) mainWindow.flashFrame(true);
   } catch {
     // A dock that will not bounce is not worth a word to anybody.
   }
@@ -7982,19 +7963,39 @@ function makeANoise(): void {
   }
 }
 
+/** The dot Windows draws over a taskbar icon. It takes a picture, not a number. */
+let dot: Electron.NativeImage | null = null;
+function waitingDot(): Electron.NativeImage {
+  if (dot !== null) return dot;
+  const size = 32;
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let at = 0; at < size * size; at += 1) {
+    const x = (at % size) - size / 2 + 0.5;
+    const y = Math.floor(at / size) - size / 2 + 0.5;
+    const edge = Math.max(0, Math.min(1, size / 2 - 1 - Math.hypot(x, y)));
+    // Premultiplied BGRA, which is the order a bitmap is read in here.
+    pixels.set([0x2e, 0x5c, 0xe8, 0xff].map((one) => Math.round(one * edge)), at * 4);
+  }
+  dot = nativeImage.createFromBitmap(pixels, { width: size, height: size });
+  return dot;
+}
+
 /**
- * How many pieces are waiting to be looked at, on the dock icon.
+ * How many pieces are waiting to be looked at, on the app's icon.
  *
  * Every open project's queue counted together, because the icon is one icon.
  * Cleared at zero: a badge saying 0 is a badge saying there is something.
  */
 function showWhatIsWaiting(): void {
   try {
-    if (app.dock === undefined) return;
     const on = preferencesNow?.all().badgeDock !== false;
     let count = 0;
     for (const one of workspaces.open) count += waitingToBeSeen(one.held.review);
-    app.dock.setBadge(badgeFor(count, on));
+    const badge = badgeFor(count, on);
+    if (app.dock !== undefined) app.dock.setBadge(badge);
+    else if (process.platform === 'win32') {
+      mainWindow?.setOverlayIcon(badge === '' ? null : waitingDot(), badge === '' ? '' : `${badge} waiting`);
+    } else app.setBadgeCount(badge === '' ? 0 : count);
   } catch {
     // Nothing about a badge is worth failing anything else over.
   }
@@ -8053,7 +8054,9 @@ function sayNotificationsAreOff(title: string, body: string): void {
     type: 'notice',
     what: `${title} ${body}`,
     because:
-      'This Mac is not letting me send notifications, so I said it here instead. System Settings → Notifications turns them on.',
+      process.platform === 'darwin'
+        ? 'This Mac is not letting me send notifications, so I said it here instead. System Settings → Notifications turns them on.'
+        : 'This computer is not letting me send notifications, so I said it here instead. Its notification settings turn them on.',
   });
 }
 
@@ -9379,13 +9382,7 @@ function register(): void {
       await writeFile(target, ALWAYS_TEMPLATE, { flag: 'wx' }).catch(() => undefined);
     }
     try {
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn('open', ['-a', found.bundle, target], { stdio: 'ignore' });
-        child.on('error', reject);
-        child.on('exit', (code) =>
-          code === 0 ? resolve() : reject(new Error(`open exited with ${String(code)}`)),
-        );
-      });
+      await openWith(found, target);
       return done(null);
     } catch (cause) {
       return fail(couldNotOpenEditor(found.name, cause));
@@ -9410,13 +9407,7 @@ function register(): void {
     const found = await editor();
     if (found === null) return fail(NO_EDITOR);
     try {
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn('open', ['-a', found.bundle, skill.path], { stdio: 'ignore' });
-        child.on('error', reject);
-        child.on('exit', (code) =>
-          code === 0 ? resolve() : reject(new Error(`open exited with ${String(code)}`)),
-        );
-      });
+      await openWith(found, skill.path);
       return done(null);
     } catch (cause) {
       return fail(couldNotOpenEditor(found.name, cause));
@@ -10751,7 +10742,7 @@ function register(): void {
     npmIsHere ??= await npmOnPath();
     if (!npmIsHere) {
       return fail({
-        what: 'Adding an add-on needs npm, and this Mac does not have it on the path.',
+        what: 'Adding an add-on needs npm, and this computer does not have it on the path.',
         because: 'Install Node, or start Graphe from a terminal that has it.',
         actionLabel: 'Got it',
       });

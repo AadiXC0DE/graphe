@@ -36,6 +36,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { endTree } from '../../platform/processes';
 import { developmentServerCommand } from './servers';
 export { developmentServerCommand } from './servers';
 
@@ -117,7 +118,7 @@ export function loginShell(shell: string, fallback: RunShell): RunShell {
     return new Promise<{ exitCode: number | null }>((resolve, reject) => {
       let finished = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const child = spawn(shell, ['-lic', command], {
+      const child = spawn(shell, [...PERSONAL_ARGS, command], {
         cwd,
         env: { ...process.env, ...run.env },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -288,27 +289,19 @@ export type KeepInstead = (command: string, cwd: string) => Promise<string | nul
 export const CANNOT_LISTEN =
   'I did not run that here. A command run this way is waited on until it finishes, and this kind never does, and what I run has no port of its own to be reached on. Start it with the keep_running tool instead: it stays up after this turn, several can run at once, and it comes back with the address it is reachable at. Ask it about them again with running(), and end one with stop_running(id).';
 
-/** End a detached shell's entire process group. Killing its shell alone leaves
- * Vite/npm behind; killing the group is what makes the chat Stop button real. */
+/** End a shell and everything it launched. Killing the shell alone leaves
+ *  Vite and npm behind, and Stop has to be real. */
 function stopProcessGroup(child: ReturnType<typeof spawn>): void {
-  if (process.platform !== 'win32' && child.pid !== undefined) {
-    try {
-      process.kill(-child.pid, 'SIGTERM');
-      setTimeout(() => {
-        try {
-          process.kill(-child.pid!, 'SIGKILL');
-        } catch {
-          // It stopped in the polite window, which is the ordinary outcome.
-        }
-      }, 3000).unref();
-      return;
-    } catch {
-      // It may have stopped between the check and the signal. The ordinary
-      // child kill below is still useful on platforms without process groups.
-    }
-  }
-  if (!child.killed) child.kill('SIGTERM');
+  const pid = child.pid;
+  if (pid === undefined) return;
+  endTree(pid, 'SIGTERM');
+  const hard = setTimeout(() => endTree(pid, 'SIGKILL'), 3000);
+  hard.unref();
 }
+
+/** Login and interactive, so version managers load. Git's bash on Windows is
+ *  handed the environment whole and would only warn about having no terminal. */
+const PERSONAL_ARGS = process.platform === 'win32' ? ['-c'] : ['-lic'];
 
 /**
  * Start a development server in its own process group and give the agent its
@@ -326,7 +319,7 @@ function runDevelopmentServer(
   return new Promise((resolve, reject) => {
     let returned = false;
     let finished = false;
-    const child = spawn(shell, ['-lic', command], {
+    const child = spawn(shell, [...PERSONAL_ARGS, command], {
       cwd,
       env: { ...process.env, ...run.env },
       stdio: ['ignore', 'pipe', 'pipe'],

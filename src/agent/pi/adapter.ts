@@ -63,7 +63,9 @@ import type { VerdictForCall } from './rpc-protocol';
 import { EventRelay } from './events';
 import { RepairCoordinator, repairPrompt } from './repair';
 import { checksAfterChange, saysFailed, sourceAmong } from './verify';
-import { notHere, runHelper } from '../../share/run';
+import { onWindows } from '../../platform/path';
+import { personalShell } from '../../platform/program';
+import { notHere, runHelper, runLine } from '../../share/run';
 import { readdir, realpath } from 'node:fs/promises';
 import {
   NOTES_CARRIED,
@@ -2667,7 +2669,7 @@ const MOST_AFTER_SAYINGS = 3;
         }
         continue;
       }
-      const ran = await runHelper('/bin/sh', ['-c', command], {
+      const ran = await runLine(command, {
         folder: root,
         patience: VERIFY_PATIENCE,
       }).catch(() => null);
@@ -3476,7 +3478,7 @@ const MOST_AFTER_SAYINGS = 3;
   })();
   const localShell = pi.createLocalBashOperations({ shellPath: settings.shell }).exec;
   const fullAccessShell = loginShell(
-    process.env['SHELL'] ?? settings.shell ?? (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash'),
+    settings.shell !== undefined && onWindows ? settings.shell : personalShell(),
     localShell,
   );
   const shell = heldShell({

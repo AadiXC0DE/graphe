@@ -10,10 +10,10 @@
  * machine.
  */
 
-import { execFile } from 'node:child_process';
+import { endTree, listProcesses, readProcesses, type Running } from '../platform/processes';
 
 /** One program the machine says is running. */
-export type Alive = { pid: number; ppid: number; command: string };
+export type Alive = Running;
 
 /**
  * What counts as ours, by the name it runs under.
@@ -40,20 +40,7 @@ export type NotedServer = { pid: number; command: string };
 /** How long one gets to leave politely before it is made to. */
 const GIVE_UP_AFTER_MS = 3000;
 
-/** `ps -A -o pid=,ppid=,args=`, as rows. Anything that does not parse is left
- *  out: a line we cannot read is not a licence to end a program. */
-export function readRunning(text: string): readonly Alive[] {
-  const all: Alive[] = [];
-  for (const line of text.split('\n')) {
-    const match = /^\s*(\d+)\s+(\d+)\s+(.*\S)\s*$/.exec(line);
-    if (match === null) continue;
-    const pid = Number(match[1]);
-    const ppid = Number(match[2]);
-    if (!Number.isFinite(pid) || pid <= 0) continue;
-    all.push({ pid, ppid, command: match[3] ?? '' });
-  }
-  return all;
-}
+export { readProcesses as readRunning };
 
 /**
  * Which of them are helpers with nobody left above them.
@@ -90,10 +77,18 @@ export function whichServersAreStray(
   const byPid = new Map(running.map((one) => [one.pid, one.command]));
   const stray: number[] = [];
   for (const one of noted) {
+    const wanted = one.command.trim();
+    if (wanted === '') continue;
     const command = byPid.get(one.pid);
-    if (command === undefined) continue;
-    if (one.command.trim() === '' || !command.includes(one.command.trim())) continue;
-    stray.push(one.pid);
+    if (command !== undefined) {
+      if (command.includes(wanted)) stray.push(one.pid);
+      continue;
+    }
+    // Windows ends our own child with us and leaves what it started, still
+    // naming the parent it had.
+    for (const left of running) {
+      if (left.ppid === one.pid && left.command.includes(wanted)) stray.push(left.pid);
+    }
   }
   return stray;
 }
@@ -112,21 +107,7 @@ export function stillRunning(pid: number): boolean {
 
 /** What the machine says is running. Empty where it cannot say: nothing is
  *  ended on a guess. */
-export function listRunningPrograms(): Promise<readonly Alive[]> {
-  return running();
-}
-
-function running(): Promise<readonly Alive[]> {
-  return new Promise((resolve) => {
-    try {
-      execFile('ps', ['-A', '-o', 'pid=,ppid=,args='], { maxBuffer: 8 * 1024 * 1024 }, (error, out) => {
-        resolve(error === null ? readRunning(out) : []);
-      });
-    } catch {
-      resolve([]);
-    }
-  });
-}
+export const listRunningPrograms: () => Promise<readonly Alive[]> = listProcesses;
 
 /**
  * End every helper left behind, and say how many.
@@ -135,8 +116,8 @@ function running(): Promise<readonly Alive[]> {
  * ended on a guess.
  */
 export async function endStrays(
-  look: () => Promise<readonly Alive[]> = running,
-  end: (pid: number, signal: NodeJS.Signals) => void = (pid, signal) => process.kill(pid, signal),
+  look: () => Promise<readonly Alive[]> = listProcesses,
+  end: (pid: number, signal: 'SIGTERM' | 'SIGKILL') => void = endTree,
 ): Promise<number> {
   const strays = whichAreStray(await look(), stillRunning);
   for (const pid of strays) {

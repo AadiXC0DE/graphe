@@ -15,6 +15,9 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
 
+import { endTreeNow } from '../../src/platform/processes';
+import { terminalShell } from '../../src/platform/program';
+
 import type {
   TerminalChunk,
   TerminalExit,
@@ -47,12 +50,6 @@ type PtyModule = {
     },
   ): PtyProcess;
 };
-
-/** Where a shell comes from when nothing says otherwise. */
-function loginShell(env: NodeJS.ProcessEnv): string {
-  const chosen = env['SHELL'];
-  return chosen === undefined || chosen.trim() === '' ? '/bin/sh' : chosen;
-}
 
 /**
  * The environment a terminal starts with.
@@ -148,7 +145,7 @@ export class Terminals {
 
     this.made += 1;
     const id = `term-${String(this.made)}`;
-    const shell = loginShell(options.env ?? process.env);
+    const shell = terminalShell(options.env ?? process.env);
     const session: TerminalSession = {
       id,
       kind: options.kind,
@@ -237,6 +234,8 @@ export class Terminals {
   close(id: string): boolean {
     const one = this.live.get(id);
     if (one === undefined) return false;
+    // The tree first: Windows closes the console and leaves what it was running.
+    if (process.platform === 'win32' && one.session.exit === null) endTreeNow(one.pty.pid);
     try {
       one.pty.kill();
     } catch {

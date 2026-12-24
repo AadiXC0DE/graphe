@@ -18,11 +18,12 @@ import {
   sizeOf,
   verdictFor,
 } from '../src/history/opening';
+import { windows } from './helpers/system';
 
 const madeFolders: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 /** A stand-in home folder with the shape macOS gives everybody. */
@@ -67,7 +68,21 @@ describe('O-01 folders that are not a project', () => {
     expect(refusedFolder(path.join(home, 'Library'), home)).toBe(openingWords.system);
   });
 
-  it('refuses the disk, the users folder and the volumes', () => {
+  it.runIf(windows)('refuses the same places on a Windows disk', () => {
+    const home = 'C:\\Users\\designer';
+    expect(refusedFolder('C:\\', home)).toBe(openingWords.disk);
+    expect(refusedFolder('D:\\', home)).toBe(openingWords.disk);
+    expect(refusedFolder('C:\\Users', home)).toBe(openingWords.system);
+    expect(refusedFolder('c:\\windows\\System32', home)).toBe(openingWords.system);
+    expect(refusedFolder('C:\\Program Files\\Thing', home)).toBe(openingWords.system);
+    expect(refusedFolder(`${home}\\AppData\\Local`, home)).toBe(openingWords.system);
+    expect(refusedFolder(`${home}\\OneDrive\\Documents`, home)).toBe(openingWords.kept('Documents'));
+    expect(refusedFolder(tmpdir(), home)).toBe(openingWords.scratch);
+    expect(refusedFolder('C:\\Projects\\site', home)).toBeNull();
+    expect(refusedFolder(`${home}\\OneDrive\\Documents\\site`, home)).toBeNull();
+  });
+
+  it.skipIf(windows)('refuses the disk, the users folder and the volumes', () => {
     const home = '/Users/designer';
     expect(refusedFolder('/', home)).toBe(openingWords.disk);
     expect(refusedFolder('/Users', home)).toBe(openingWords.system);
@@ -93,7 +108,7 @@ describe('O-01 folders that are not a project', () => {
     expect(refusedFolder(inside, home)).toBeNull();
   });
 
-  it('refuses the scratch folder, which is emptied without warning', () => {
+  it.skipIf(windows)('refuses the scratch folder, which is emptied without warning', () => {
     expect(refusedFolder('/tmp', '/Users/designer')).toBe(openingWords.scratch);
     expect(refusedFolder('/private/tmp', '/Users/designer')).toBe(openingWords.scratch);
   });

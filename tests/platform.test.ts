@@ -1,0 +1,159 @@
+/** The one place that knows which system this is.
+ *
+ * What can be decided from text is tested for every system on every system;
+ * what has to start something is tested on the one it is running on.
+ */
+
+import { execFile, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
+import { isWithin, usualPlaces } from '../src/platform/path';
+import {
+  endTree,
+  familyOf,
+  listProcesses,
+  listeningPort,
+  readNetstat,
+  readProcesses,
+  readSs,
+} from '../src/platform/processes';
+import { lineShell, startable, whereIs } from '../src/platform/program';
+import { runHelper, runLine } from '../src/share/run';
+import { whichServersAreStray } from '../src/work/strays';
+import { NODE, windows } from './helpers/system';
+
+const folder = mkdtempSync(join(tmpdir(), 'graphe platform '));
+afterAll(() => rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
+
+describe('where a path is', () => {
+  it('is inside a folder only when it really is', () => {
+    const root = join(folder, 'site');
+    expect(isWithin(root, root)).toBe(true);
+    expect(isWithin(root, join(root, 'src', 'a.ts'))).toBe(true);
+    expect(isWithin(root, join(root, '..config'))).toBe(true);
+    expect(isWithin(root, join(folder, 'site-2', 'a.ts'))).toBe(false);
+    expect(isWithin(root, folder)).toBe(false);
+  });
+
+  it('knows where each system keeps programs', () => {
+    expect(usualPlaces('darwin', '/Users/me', {})).toContain('/opt/homebrew/bin');
+    expect(usualPlaces('linux', '/home/me', {})).toContain('/snap/bin');
+    const onWindows = usualPlaces('win32', 'C:\\Users\\me', { APPDATA: 'C:\\Users\\me\\AppData\\Roaming' });
+    expect(onWindows).toContain(join('C:\\Users\\me\\AppData\\Roaming', 'npm'));
+    expect(onWindows.some((one) => one.startsWith('/opt'))).toBe(false);
+  });
+});
+
+describe('what is running', () => {
+  it('reads a list whichever system wrote it, and skips what it cannot', () => {
+    const said = '  10 1 /sbin/launchd -x\r\n20 10 \n  nonsense\n0 0 [System Process]\n30 20 node a b';
+    expect(readProcesses(said)).toEqual([
+      { pid: 10, ppid: 1, command: '/sbin/launchd -x' },
+      { pid: 20, ppid: 10, command: '' },
+      { pid: 30, ppid: 20, command: 'node a b' },
+    ]);
+  });
+
+  it('finds a whole family, and is not lost in a circle', () => {
+    const all = readProcesses('10 1 a\n20 10 b\n30 20 c\n40 1 d\n10 30 e');
+    expect(familyOf(10, all)).toEqual([10, 20, 30]);
+    expect(familyOf(99, all)).toEqual([99]);
+  });
+
+  it('reads who is listening, in any language Windows speaks', () => {
+    const said = [
+      '  Proto  Local Address          Foreign Address        State           PID',
+      '  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       1284',
+      '  TCP    127.0.0.1:5173         0.0.0.0:0              ABHÖREN         4242',
+      '  TCP    127.0.0.1:52000        127.0.0.1:5173         ESTABLISHED     5000',
+      '  TCP    [::1]:3000             [::]:0                 LISTENING       77',
+    ].join('\r\n');
+    expect([...readNetstat(said)]).toEqual([[1284, 135], [4242, 5173], [77, 3000]]);
+  });
+
+  it('reads the same from Linux', () => {
+    const said =
+      'LISTEN 0 511 127.0.0.1:5173 0.0.0.0:* users:(("node",pid=4242,fd=20))\n' +
+      'LISTEN 0 128 [::]:22 [::]:* users:(("sshd",pid=9,fd=4),("sshd",pid=8,fd=4))';
+    expect([...readSs(said)]).toEqual([[4242, 5173], [9, 22], [8, 22]]);
+  });
+
+  it('finds a server whose own parent went away with the app', () => {
+    const running = readProcesses('501 400 bash -c npm run dev\n502 501 node vite\n600 400 bash -c other');
+    expect(whichServersAreStray([{ pid: 400, command: 'npm run dev' }], running)).toEqual([501]);
+    // The number belongs to somebody else now.
+    expect(whichServersAreStray([{ pid: 400, command: 'npm run dev' }], [...running, { pid: 400, ppid: 1, command: 'mail' }])).toEqual([]);
+  });
+});
+
+describe('starting something', () => {
+  it('finds a program on the path, and says null rather than guessing', () => {
+    expect(whereIs('git')).not.toBeNull();
+    expect(whereIs('no-such-program-anywhere')).toBeNull();
+  });
+
+  it('hands every argument over exactly as it was given', async () => {
+    const script = join(folder, windows ? 'say it.cmd' : 'say it');
+    writeFileSync(join(folder, 'say.mjs'), 'console.log(JSON.stringify(process.argv.slice(2)))');
+    writeFileSync(
+      script,
+      windows
+        ? `@"${process.execPath}" "%~dp0say.mjs" %*\r\n`
+        : `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/say.mjs" "$@"\n`,
+      { mode: 0o755 },
+    );
+    const given = ['plain', 'two words', '"quoted"', 'a&b|c>d<e', '^caret^', '%PATH%', 'C:\\dir\\', '!bang!', '(x)', ''];
+    const start = startable(script, given);
+    const said = await new Promise<string>((resolve, reject) => {
+      execFile(start.command, start.args, { ...start.extra }, (bad, out) => (bad === null ? resolve(out) : reject(bad)));
+    });
+    expect(JSON.parse(said)).toEqual(given);
+  });
+
+  it('runs npm, which is not a program on Windows', async () => {
+    const ran = await runHelper('npm', ['--version'], { folder });
+    expect(ran.code).toBe(0);
+    expect(ran.out.trim()).toMatch(/^\d+\./);
+  }, 60_000);
+
+  it('runs a line the way a project writes one', async () => {
+    const ran = await runLine(`${NODE} -e "console.log(6*7)" && echo done`, { folder });
+    expect(ran.said).toMatch(/42[\s\S]*done/);
+    expect((await runLine('exit 3', { folder })).code).toBe(3);
+  });
+});
+
+describe('ending something', () => {
+  it('takes what it started with it, and knows the port while it is up', async () => {
+    writeFileSync(
+      join(folder, 'server.mjs'),
+      "import { createServer } from 'node:http';\n" +
+        "const s = createServer((_q, r) => r.end()).listen(0, '127.0.0.1', () => console.log(process.pid, s.address().port));\n",
+    );
+    const line = lineShell(`${NODE} server.mjs; echo over`);
+    const child = spawn(line.command, line.args, {
+      ...line.extra,
+      cwd: folder,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true,
+      detached: !windows,
+    });
+    const [server, port] = await new Promise<number[]>((resolve) => {
+      child.stdout.once('data', (said: Buffer) => resolve(said.toString().trim().split(' ').map(Number)));
+    });
+    expect(server).not.toBe(child.pid);
+    expect(familyOf(child.pid!, await listProcesses())).toContain(server);
+    expect(await listeningPort(child.pid!)).toBe(port);
+
+    endTree(child.pid!);
+    await vi.waitFor(() => expect(() => process.kill(server!, 0)).toThrow(), { timeout: 5_000 });
+  }, 60_000);
+
+  it('never touches this process, or anything that is not a number', () => {
+    for (const pid of [0, 1, -1, Number.NaN, process.pid]) endTree(pid);
+    expect(true).toBe(true);
+  });
+});

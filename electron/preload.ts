@@ -1028,8 +1028,18 @@ const api: GrapheApi = {
     };
   },
 
-  connection(fresh?: boolean): Promise<Result<ConnectionState>> {
-    return ipcRenderer.invoke(CHANNEL.connection, fresh === true) as Promise<Result<ConnectionState>>;
+  connection(fresh?: boolean, where?: Where): Promise<Result<ConnectionState>> {
+    return ipcRenderer.invoke(CHANNEL.connection, fresh === true, named(where)) as Promise<
+      Result<ConnectionState>
+    >;
+  },
+
+  onConnectionChanged(listener: () => void): () => void {
+    const forward = (): void => listener();
+    ipcRenderer.on(CHANNEL.connectionChanged, forward);
+    return () => {
+      ipcRenderer.off(CHANNEL.connectionChanged, forward);
+    };
   },
 
   connect(providerId: string, method: ProviderMethod): Promise<Result<ConnectOutcome>> {

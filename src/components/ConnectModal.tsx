@@ -4,9 +4,12 @@ import type {
   ConnectionState,
   FoundAccount,
   ModelChoice,
+  ProviderAuth,
   ProviderMethod,
 } from '../lib/ipc';
+import { AGENT_DEFAULT } from '../lib/ipc';
 import { connectBilling } from '../cost/phrasing';
+import { copyText } from '../lib/copying';
 import './ConnectModal.css';
 
 type Props = {
@@ -35,6 +38,8 @@ type Props = {
   onImport: (account: FoundAccount) => void;
   onSelect: (choice: ModelChoice) => void;
   onDisconnect: (providerId: string) => void;
+  /** Open a page in the person's own browser. */
+  onOpen?: (url: string) => void;
 };
 
 /**
@@ -68,6 +73,7 @@ export default function ConnectModal({
   onSelect,
   onDisconnect,
   onRefresh,
+  onOpen,
 }: Props) {
   /** Whether a look-again is in flight. Only ever this screen's own state. */
   const [refreshing, setRefreshing] = useState(false);
@@ -92,7 +98,7 @@ export default function ConnectModal({
      about, and hunting for them in an alphabetical list of forty is the thing
      that made it unusable. Otherwise the shell's own order is kept. */
   const providers = useMemo(() => {
-    const all = [...(state?.providers ?? [])];
+    const all = (state?.providers ?? []).filter((one) => one.agent === undefined);
     const needle = query.trim().toLowerCase();
     const matching =
       needle === ''
@@ -104,6 +110,11 @@ export default function ConnectModal({
           );
     return matching.sort((a, b) => Number(b.connected) - Number(a.connected));
   }, [state, query]);
+
+  const agents = useMemo(
+    () => (state?.providers ?? []).filter((one) => one.agent !== undefined),
+    [state],
+  );
 
   if (!open) return null;
 
@@ -119,9 +130,9 @@ export default function ConnectModal({
           <div className="connectmodal__titlewrap">
             <h2 className="connectmodal__title">Choose a model</h2>
             <p className="connectmodal__sub">
-              One account, or a key from a service you already pay for. Open any
-              of them to see its models, or change model later from the chip
-              beside the box you type in.
+              An agent already on this computer, an account, or a key. Each
+              conversation keeps its own, and the chip beside the box you type
+              in changes it.
             </p>
           </div>
           {/* Models arrive from outside this app — pi's own catalogue refresh,
@@ -173,6 +184,24 @@ export default function ConnectModal({
         )}
 
         <div className="connectmodal__body scroll--auto">
+          {agents.length === 0 || searching ? null : (
+            <section className="connectmodal__agents" aria-label="Agents on this computer">
+              <h3 className="connectmodal__foundsub">Agents on this computer</h3>
+              {agents.map((one) => (
+                <AgentRow
+                  key={one.providerId}
+                  one={one}
+                  chosen={state?.chosen?.providerId === one.providerId}
+                  onUse={() => {
+                    onSelect({ providerId: one.providerId, modelId: AGENT_DEFAULT });
+                    onClose();
+                  }}
+                  {...(onOpen === undefined ? {} : { onOpen })}
+                />
+              ))}
+            </section>
+          )}
+
           {discovered.length > 0 ? (
             <section className="connectmodal__found" aria-label="Accounts already saved by other tools">
               <h3 className="connectmodal__foundsub">Already on this computer</h3>
@@ -359,6 +388,57 @@ export default function ConnectModal({
           )}
         </footer>
       </div>
+    </div>
+  );
+}
+
+/** One agent: what is here to use, how to sign in to it, or where to get it. */
+function AgentRow({
+  one,
+  chosen,
+  onUse,
+  onOpen,
+}: {
+  one: ProviderAuth;
+  chosen: boolean;
+  onUse: () => void;
+  onOpen?: (url: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const { asksFirst, signIn, page } = one.agent ?? { asksFirst: false, signIn: null, page: null };
+  return (
+    <div className={`connectmodal__agent ${one.connected ? '' : 'connectmodal__agent--away'}`}>
+      <div className="connectmodal__foundtext">
+        <span className="connectmodal__foundname">{one.name}</span>
+        <span className="connectmodal__foundsource">
+          {!one.connected
+            ? 'Not installed'
+            : asksFirst
+              ? 'Uses your own sign-in. Asks before it changes anything.'
+              : 'Uses your own sign-in. Changes files without asking, from a restore point.'}
+        </span>
+      </div>
+      {one.connected && signIn !== null ? (
+        <button
+          type="button"
+          className="connectmodal__quiet"
+          title={`Copy “${signIn}” to run in a terminal`}
+          onClick={() => {
+            void copyText(signIn).then((ok) => setCopied(ok));
+          }}
+        >
+          {copied ? 'Copied' : 'Copy sign-in'}
+        </button>
+      ) : null}
+      {one.connected ? (
+        <button type="button" className="connectmodal__action" onClick={onUse} disabled={chosen}>
+          {chosen ? 'In use' : 'Use'}
+        </button>
+      ) : page !== null && onOpen !== undefined ? (
+        <button type="button" className="connectmodal__quiet" onClick={() => onOpen(page)}>
+          Install
+        </button>
+      ) : null}
     </div>
   );
 }

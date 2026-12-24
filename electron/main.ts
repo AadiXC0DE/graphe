@@ -71,7 +71,6 @@ import {
   type OurAuthInteraction,
 } from '../src/agent/pi/adapter';
 import type { AgentEvent, ImageCard, Money } from '../src/agent/types';
-import { openSession } from '../src/agent/pi/child-session';
 import type { TokenUsageView } from '../src/lib/token-days';
 import { Running } from '../src/agent/running';
 import { fleet, readCeiling } from '../src/cost/fleet';
@@ -142,6 +141,7 @@ import {
   type ConnectOutcome,
   type ConnectStep,
   type ConnectionState,
+  type ProviderAuth,
   type Fetched,
   type FilesRead,
   type GitBranch,
@@ -215,7 +215,7 @@ import { capture, forgetEverything } from '../src/diff/capture';
  *  panel and the continue-conversation handoff are drawn from. */
 import { filesWrittenBy } from '../src/diff/changed';
 import { isTrusted, trusting } from '../src/projects/carried';
-import { keeping, PreferenceFile } from '../src/projects/preferences';
+import { asCustomAgents, keeping, PreferenceFile } from '../src/projects/preferences';
 import { themeFrom } from '../src/lib/theme';
 import { Recents } from '../src/projects/recents';
 import { addressed, Workspaces, type Workspace } from '../src/projects/workspaces';
@@ -437,6 +437,7 @@ import {
   type Goal,
 } from '../src/work/goal';
 import { openingFor, openingIn, type Opening } from '../src/agent/pi/conversations';
+import { Answering, choiceFor, sameRuntime } from './services/answering';
 import { artifactsAmong, paletteFrom } from '../src/design/artifacts';
 import { capsNow } from '../src/work/capacity';
 import { bothChanged, holdWords, nothingToTake, Workbench, type PieceOfWork } from '../src/history/attempts';
@@ -6128,9 +6129,14 @@ async function startConversationUnlocked(
     ...(held.childRepos.length >= SEVERAL_CHILDREN ? await childRepoNotes(held.childRepos) : []),
     ...(seeded === null ? [] : [seedWords.told(seeded.carried, installHere)]),
   ];
+  const chosen = await choiceFor(
+    savedSessionPath,
+    chosenHere(asked) ?? chosenHere(written?.conversationId),
+    prefs.model,
+  );
   let session: GrapheSession;
   try {
-    session = await openSession({
+    session = await answering.open({
       runtime: prefs.runtime,
       // An evicted conversation is `unloaded`, not `idle`: its runtime is gone,
       // and a row that said idle would read as one sitting still.
@@ -6152,7 +6158,7 @@ async function startConversationUnlocked(
             // folder with no repository of its own.
             (held.timeline ?? undefined)
           : await Timeline.open(checkout.folder),
-      model: prefs.model,
+      model: chosen,
       advisor: prefs.advisor,
       advisorThinking: prefs.advisorThinking,
       advisorGates: prefs.advisorGates,
@@ -6289,6 +6295,58 @@ async function startConversationUnlocked(
     // window has no thread to put it in until this call has answered.
     ...(overIt.length === 0 ? {} : { note: overIt.join('\n\n') }),
   });
+}
+
+/**
+ * Give a conversation to another model.
+ *
+ * Within one runtime that is a setting. Between Pi and an agent, or between two
+ * agents, the session is put down and opened again on the same transcript: the
+ * new one is told what was said, and the window's conversation stays the one it
+ * was.
+ */
+async function answerWith(
+  open: Workspace<Held>,
+  here: Workspace<GrapheSession>,
+  choice: ModelChoice,
+  level: ThinkingLevel,
+): Promise<Result<null>> {
+  const session = here.held;
+  const before = chosenHere(here.path) ?? session.model;
+  if (sameRuntime(before, choice)) {
+    if (!(await session.useModel(choice))) return fail(couldNotUseModel(choice.modelId, 1));
+    session.setThinking(level);
+    await rememberChoice(here.path, choice, level);
+    return done(null);
+  }
+  if (session.working) {
+    return fail({
+      what: 'This conversation is still working.',
+      because: 'Changing who answers starts it with somebody else. Stop it, or wait for it to finish.',
+      actionLabel: 'Got it',
+    });
+  }
+  const rung = session.howFar;
+  const kept = chosenHere(here.path);
+  await rememberChoice(here.path, choice, level);
+  putDown(open.held, here.path);
+  const again = await startConversation(open, { kind: 'carry-on', path: here.path }, here.path);
+  if (again.ok) {
+    again.value.session.goAsFarAs(rung);
+    return done(null);
+  }
+  // Back to the one that was working, so a conversation is never left with
+  // nobody to answer it.
+  await loadWorkspaceIndex();
+  const record = workspaceIndex.conversations[here.path];
+  if (record !== undefined) {
+    workspaceIndex = updateConversation(workspaceIndex, here.path, {
+      overrides: { ...record.overrides, model: kept },
+    });
+    await saveWorkspaceIndex();
+  }
+  await startConversation(open, { kind: 'carry-on', path: here.path }, here.path);
+  return fail(again.trouble);
 }
 
 /** A conversation's history with one thing said over it, as the window folds
@@ -8041,6 +8099,7 @@ function onePreference(which: unknown, value: unknown): Partial<Preferences> | n
   ) {
     return typeof value === 'boolean' ? { [which]: value } : null;
   }
+  if (which === 'customAgents') return { customAgents: asCustomAgents(value) };
   return null;
 }
 
@@ -8174,7 +8233,7 @@ async function runOne(desk: AwayDesk, piece: PieceOfWork): Promise<void> {
   let goalTimer: ReturnType<typeof setTimeout> | undefined;
 
   try {
-    session = await openSession({
+    session = await answering.open({
       projectRoot: folder,
       guard: { computerUse: await computerUseFacts() },
       browserSites: () => preferencesNow?.all().computerUse.browserSites ?? [],
@@ -8737,9 +8796,46 @@ function balancedModel(
   );
 }
 
+/** Who can answer: the accounts Pi has, and the agents on this computer. */
+const answering = new Answering(
+  join(app.getPath('userData'), 'agents.json'),
+  () => preferencesNow?.all().customAgents ?? [],
+  () => {
+    if (mainWindow === null || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send(CHANNEL.connectionChanged);
+  },
+);
+
+/** Everybody who can answer, Pi's own accounts first. */
+async function whoCanAnswer(options: { fresh?: boolean } = {}): Promise<readonly ProviderAuth[]> {
+  await pathIsWide();
+  const [accounts, agents] = await Promise.all([
+    readConnection(await defaultAgentDir(), options),
+    answering.providers(),
+  ]);
+  return [...accounts, ...agents];
+}
+
+/** What one conversation chose for itself, or null while it has chosen nothing. */
+function chosenHere(address: string | null | undefined): ModelChoice | null {
+  if (address == null) return null;
+  return workspaceIndex.conversations[address]?.overrides.model ?? null;
+}
+
+/** Write down what a conversation answers with, so it opens the same way. */
+async function rememberChoice(address: string, model: ModelChoice, thinking: ThinkingLevel): Promise<void> {
+  await loadWorkspaceIndex();
+  const record = workspaceIndex.conversations[address];
+  if (record === undefined) return;
+  workspaceIndex = updateConversation(workspaceIndex, address, {
+    overrides: { ...record.overrides, model, thinking },
+  });
+  await saveWorkspaceIndex();
+}
+
 async function chooseAModelIfNoneIs(): Promise<void> {
   const prefs = await preferences();
-  const providers = await readConnection(await defaultAgentDir());
+  const providers = await whoCanAnswer();
 
   const chosen = prefs.all().model;
   const stillGood =
@@ -11778,7 +11874,7 @@ function register(): void {
     const from: Speaking = { address: null };
     let session: GrapheSession;
     try {
-      session = await openSession({
+      session = await answering.open({
         runtime: prefs.runtime,
         onRuntimeUnloaded: () => {
           if (from.address !== null) states.move(named(from.address), 'unloaded', Date.now());
@@ -12820,12 +12916,16 @@ function register(): void {
     // `fresh` is somebody pressing refresh: read the catalogue off disk again
     // rather than the copy this app loaded when it started.
     const fresh = args[0] === true;
-    const [providers, prefs] = await Promise.all([
-      readConnection(await defaultAgentDir(), { fresh }),
-      preferences(),
-    ]);
+    const [providers, prefs] = await Promise.all([whoCanAnswer({ fresh }), preferences()]);
     const all = prefs.all();
-    const selected = all.model;
+    const where = whereIn(args);
+    const open = projectAt(where);
+    const here = open === null ? null : conversationAt(open.held, where);
+    const kept = chosenHere(here?.path);
+    // The conversation in front answers with what it was given, whatever new
+    // ones have been set to since.
+    const live = here?.held.model ?? null;
+    const selected = kept ?? (here !== null && !sameRuntime(live, all.model) ? live : all.model);
     const model =
       selected === null
         ? null
@@ -12835,7 +12935,7 @@ function register(): void {
     const chosenThinking =
       selected === null
         ? 'off'
-        : all.thinking[modelKey(selected)] ?? model?.thinking[0] ?? 'off';
+        : all.thinking[modelKey(selected)] ?? model?.thinking?.[0] ?? 'off';
     return done({ providers, chosen: selected, chosenThinking });
   });
 
@@ -12905,54 +13005,33 @@ function register(): void {
     const prefs = await preferences();
     if (typeof providerId !== 'string' || typeof modelId !== 'string') return done(prefs.all());
     // A model that does not exist is not a preference. The list the window
-    // drew is the list the shell reads, so a stray id means a stale window —
-    // the shell's answer is to keep what was already chosen.
-    const providers = await readConnection(await defaultAgentDir());
-    const known = providers.some(
-      (provider) => provider.providerId === providerId && provider.models.some((model) => model.id === modelId),
-    );
-    if (!known) return done(prefs.all());
-    const choice = { providerId, modelId };
-    const model = providers
+    // drew is the list the shell reads, so a stray id means a stale window.
+    const model = (await whoCanAnswer())
       .find((provider) => provider.providerId === providerId)
       ?.models.find((one) => one.id === modelId);
+    if (model === undefined) return done(prefs.all());
+    const choice = { providerId, modelId };
+    const levels = model.thinking ?? ['off'];
     const current = prefs.all();
     const remembered = current.thinking[modelKey(choice)];
     const level =
-      remembered !== undefined && model?.thinking.includes(remembered)
-        ? remembered
-        : model?.thinking[0] ?? 'off';
-    const saved = await prefs.change({
-      model: choice,
-      thinking: { ...current.thinking, [modelKey(choice)]: level },
-    });
-    // And on the conversation already in front of somebody, not only on the
-    // next one they open. Choosing a model and finding the old one still
-    // answering — with no way to tell, because nothing on screen said which was
-    // which — was the whole of this bug. A session that will not take the model
-    // keeps the one it had; the preference is still saved, so opening the
-    // project again picks it up.
-    // Every conversation of this project, not only the one in front: the picker
-    // is one control for the whole window, so leaving a tab behind on the old
-    // model would make it show one thing and answer as another.
+      remembered !== undefined && levels.includes(remembered) ? remembered : (levels[0] ?? 'off');
+
+    // The conversation in front first: a choice it cannot take is said, and is
+    // not then what every new conversation starts with.
     const where = whereIn(args);
     const open = projectAt(where);
-    const refused: string[] = [];
-    for (const one of open?.held.sessions.open ?? []) {
-      const took = await one.held.useModel(choice);
-      if (took) one.held.setThinking(level);
-      else refused.push(one.path);
+    const here = open === null ? null : conversationAt(open.held, where);
+    if (open !== null && here !== null) {
+      const moved = await answerWith(open, here, choice, level);
+      if (!moved.ok) return fail(moved.trouble);
     }
-    // Said rather than swallowed. The preference is still saved — opening the
-    // project again picks it up — but a conversation still answering as the old
-    // model while the chip names the new one is the failure this reports.
-    // Any refusal at all, not only all of them: one conversation still answering
-    // as the old model while the chip names the new one is the whole failure,
-    // and it is no less true when the tab beside it took the change.
-    if (refused.length > 0) {
-      return fail(couldNotUseModel(model?.label ?? modelId, refused.length));
-    }
-    return done(saved);
+    return done(
+      await prefs.change({
+        model: choice,
+        thinking: { ...current.thinking, [modelKey(choice)]: level },
+      }),
+    );
   });
 
   handle<Preferences>(CHANNEL.selectAdvisor, async (_event, args) => {
@@ -13418,11 +13497,10 @@ function register(): void {
       return done(prefs.all());
     }
     const choice = { providerId, modelId };
-    const providers = await readConnection(await defaultAgentDir());
-    const model = providers
+    const model = (await whoCanAnswer())
       .find((provider) => provider.providerId === providerId)
       ?.models.find((one) => one.id === modelId);
-    if (model === undefined || !model.thinking.includes(level as ThinkingLevel)) return done(prefs.all());
+    if (model?.thinking?.includes(level as ThinkingLevel) !== true) return done(prefs.all());
     const saved = await prefs.change({
       thinking: { ...prefs.all().thinking, [modelKey(choice)]: level as ThinkingLevel },
     });

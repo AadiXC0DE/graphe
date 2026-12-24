@@ -44,6 +44,8 @@ import { createLimit } from '../cost/limits';
 import { daysFromUsage, type TokenUsageView } from '../lib/token-days';
 import { money } from '../cost/money';
 import {
+  AGENT_DEFAULT,
+  type ProviderAuth,
   showWords,
   modelKey,
   type AgentNotice,
@@ -824,6 +826,7 @@ let previewPlanMode = false;
     advisor: null,
     advisorThinking: null,
     advisorGates: { completionGate: false, loopGate: false },
+    customAgents: [],
     addons: 'on',
     editor: null,
     terminal: null,
@@ -2195,6 +2198,10 @@ let previewPlanMode = false;
       return Promise.resolve(done(previewCeiling));
     },
 
+    onConnectionChanged(): () => void {
+      return () => undefined;
+    },
+
     onConnectStep(listener: (step: ConnectStep) => void): () => void {
       connecting.add(listener);
       return () => {
@@ -2460,6 +2467,24 @@ function emptyPutBack(): PutBack {
 /* An account and some models, for a tab with no shell under it                */
 /* -------------------------------------------------------------------------- */
 
+/** An agent as the shell would offer it. */
+function previewAgent(id: string, name: string, connected: boolean, asksFirst: boolean): ProviderAuth {
+  return {
+    providerId: `acp:${id}`,
+    name,
+    methods: [],
+    oauthLabel: null,
+    apiKeyLabel: null,
+    connected,
+    available: connected,
+    subscription: true,
+    models: [
+      { id: AGENT_DEFAULT, label: name, available: connected, rates: null, contextWindow: null, thinking: ['off'] },
+    ],
+    agent: { asksFirst, signIn: `${id} login`, page: 'https://usegraphe.com' },
+  };
+}
+
 /**
  * Who can think for this tab: the same three providers a real computer offers,
  * in the same shape — Anthropic with an account already there, the other two
@@ -2513,6 +2538,10 @@ const PREVIEW_CONNECTION: ConnectionState = {
         { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', available: false, rates: { input: 1.25, output: 10 }, contextWindow: 1048576, thinking: ['off', 'low', 'high'] },
       ],
     },
+    previewAgent('claude-code', 'Claude Code', true, true),
+    previewAgent('codex', 'Codex', true, true),
+    previewAgent('opencode', 'OpenCode', true, false),
+    previewAgent('gemini', 'Gemini CLI', false, true),
   ],
   chosen: { providerId: 'anthropic', modelId: 'claude-sonnet-4-5' },
   chosenThinking: 'medium',
@@ -2697,7 +2726,8 @@ function connect(): Bridge {
     onWindowState: (listener) => api.onWindowState(listener),
     onShowProgress: (listener) => api.onShowProgress(listener),
     onEvent: (listener) => api.onEvent(listener),
-    connection: (fresh) => api.connection(fresh),
+    connection: (fresh, where) => api.connection(fresh, where),
+    onConnectionChanged: (listener) => api.onConnectionChanged(listener),
     connect: (providerId, method) => api.connect(providerId, method),
     connectAnswer: (promptId, value) => api.connectAnswer(promptId, value),
     cancelConnect: () => api.cancelConnect(),

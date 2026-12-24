@@ -12,10 +12,10 @@
  * anybody. What a note *means* is src/work/written.ts, which has no disk in it.
  */
 
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 
+import { writeAtomically, writeAtomicallySync } from '../lib/atomic';
 import { readWritten, type Written } from './written';
 
 /** A folder name for a project path: readable enough to recognise, and carrying
@@ -42,9 +42,6 @@ function fileNameFor(id: string): string {
 type Stored = { version: 1; work: Written };
 
 export class Notebook {
-  /** Enough to keep two writes of the same note from meeting in the same
-   *  half-written file. */
-  #writing = 0;
 
   constructor(private readonly root: string) {
     this.root = resolve(root);
@@ -57,29 +54,15 @@ export class Notebook {
 
   /** Write one note down, replacing whatever was there for that piece of work. */
   async note(one: Written): Promise<void> {
-    const page = this.pageFor(one.project);
-    const file = join(page, fileNameFor(one.id));
-    this.#writing += 1;
-    const half = `${file}.${String(process.pid)}-${String(this.#writing)}.writing`;
-    try {
-      await mkdir(page, { recursive: true });
-      await writeFile(half, `${JSON.stringify(stored(one), null, 2)}\n`, 'utf8');
-      await rename(half, file);
-    } catch {
-      await rm(half, { force: true }).catch(() => undefined);
-    }
+    const file = join(this.pageFor(one.project), fileNameFor(one.id));
+    await writeAtomically(file, `${JSON.stringify(stored(one), null, 2)}\n`).catch(() => undefined);
   }
 
   /** The same, from somewhere that cannot wait — the app on its way out. */
   noteNow(one: Written): void {
-    const page = this.pageFor(one.project);
-    const file = join(page, fileNameFor(one.id));
-    this.#writing += 1;
-    const half = `${file}.${String(process.pid)}-${String(this.#writing)}.writing`;
+    const file = join(this.pageFor(one.project), fileNameFor(one.id));
     try {
-      mkdirSync(page, { recursive: true });
-      writeFileSync(half, `${JSON.stringify(stored(one), null, 2)}\n`, 'utf8');
-      renameSync(half, file);
+      writeAtomicallySync(file, `${JSON.stringify(stored(one), null, 2)}\n`);
     } catch {
       // Gone with the quit, and nothing else changes.
     }

@@ -16,7 +16,7 @@ import type {
 } from '@agentclientprotocol/sdk';
 
 import { describeCall } from '../../lib/describe';
-import type { ModelChoice, ThinkingLevel } from '../../lib/ipc';
+import { AGENT_DEFAULT, type ModelChoice, type ThinkingLevel } from '../../lib/ipc';
 import { admit } from '../../work/admission';
 import type { Answers } from '../asking';
 import type { GuardFacts, HowFar } from '../guard/policy';
@@ -71,6 +71,12 @@ import { handover, type Spoken } from './handover';
 export { agentOf } from '../pi/agent-record';
 
 export type Timing = Patience & {
+  /** Open at once and start the agent behind it, telling this when it is up.
+   *  A first start fetches the adapter, which is a minute nobody should spend
+   *  looking at a chat that has not opened. */
+  ready: ((session: AcpSession) => void) | null;
+  /** How long a start may take before the conversation says it is starting. */
+  slow: number;
   /** How long a stop waits for the agent before its process is ended. */
   stop: number;
   /** How long a call is held back in case a permission request is behind it,
@@ -78,13 +84,17 @@ export type Timing = Patience & {
   hold: number;
 };
 
-const TIMING: Timing = { ...PATIENCE, stop: 5_000, hold: 400 };
+const TIMING: Timing = { ...PATIENCE, ready: null, slow: 4_000, stop: 5_000, hold: 400 };
 
 /** Joins a line to a turn already running. Agents that take one say so. */
 const STEER = '_session/steering';
 
 const LOOK_FIRST =
   'Before doing any of this: look through the project and answer with a short numbered list of the steps you would take. Change nothing yet. If something you cannot settle from the project would change that list, finish with a line reading "Questions:" and at most three of them, one per line.';
+
+/** Said when a start takes long enough to look like nothing. */
+export const startingWords = (name: string): string =>
+  `Starting ${name}. The first time takes a minute, while what connects it to Graphe is fetched.`;
 
 const NOT_OPEN = 'That project is no longer open.';
 
@@ -110,6 +120,12 @@ export async function openAcpSession(
     }),
   );
   session = new AcpSession(options, agent, guard, record, { ...TIMING, ...timing });
+  // Whatever goes wrong here goes wrong again for the first message, which is
+  // where somebody is waiting to be told.
+  if (timing.ready != null) {
+    void session.connect().catch(() => undefined);
+    return session;
+  }
   try {
     await session.connect();
   } catch (cause) {
@@ -181,8 +197,19 @@ export class AcpSession implements GrapheSession {
 
   /* -- reaching the agent -------------------------------------------------- */
 
-  /** Start the agent and open its side of this conversation. */
-  async connect(): Promise<void> {
+  /** Start the agent and open its side of this conversation. Asked for twice
+   *  while it is starting, it is started once. */
+  connect(): Promise<void> {
+    this.connecting ??= this.reach().finally(() => {
+      this.connecting = null;
+    });
+    return this.connecting;
+  }
+
+  private connecting: Promise<void> | null = null;
+
+  private async reach(): Promise<void> {
+    if (this.closed) throw new AdapterError(NOT_OPEN);
     const connection = this.connection?.alive === true ? this.connection : this.begin();
     try {
       if (connection !== this.connection) {
@@ -199,6 +226,9 @@ export class AcpSession implements GrapheSession {
       throw cause;
     }
     await this.settle();
+    // Put down while it was starting.
+    if (this.closed) await connection.dispose();
+    else this.timing.ready?.(this);
   }
 
   private begin(): AcpConnection {
@@ -627,9 +657,14 @@ export class AcpSession implements GrapheSession {
     }
     let end: { how: 'finished' | 'stopped' | 'failed'; because?: string } = { how: 'finished' };
     try {
+      const slow = setTimeout(
+        () => this.say({ type: 'notice', what: startingWords(this.agent.name) }),
+        this.timing.slow,
+      );
       try {
         await this.connect();
       } finally {
+        clearTimeout(slow);
         // After, or it would be told about this message as well as sent it;
         // whatever happens, because the words are the person's.
         this.record.person(text, images);
@@ -880,6 +915,16 @@ export class AcpSession implements GrapheSession {
       return true;
     }
     if (choice.providerId !== providerOf(this.agent)) return false;
+    // Its own choice, said before it has told us what that is.
+    if (choice.modelId === AGENT_DEFAULT && !this.models.some((one) => one.id === AGENT_DEFAULT)) {
+      this.wanted.model = null;
+      return true;
+    }
+    // Still starting, so there is no list to check it against yet.
+    if (this.models.length === 0) {
+      this.wanted.model = choice.modelId;
+      return true;
+    }
     if (!this.models.some((one) => one.id === choice.modelId)) return false;
     if (this.connection === null) this.assume('model', choice.modelId);
     else if (!(await this.choose(this.choices.model, choice.modelId))) return false;
@@ -901,6 +946,10 @@ export class AcpSession implements GrapheSession {
   }
 
   setThinking(level: ThinkingLevel): ThinkingLevel {
+    if (this.choices.thinking === null && this.sessionId === null && !this.closed) {
+      this.wanted.thinking = level;
+      return level;
+    }
     if (this.closed || !this.thinkingLevels.includes(level) || this.choices.thinking === null) {
       return this.thinking;
     }

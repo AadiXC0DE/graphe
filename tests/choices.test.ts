@@ -161,6 +161,7 @@ describe('D1 — the real name of what just happened', () => {
           advisor: null,
           advisorThinking: null,
           advisorGates: { completionGate: false, loopGate: false },
+          customAgents: [],
           addons: 'on',
           editor: null,
           terminal: null,

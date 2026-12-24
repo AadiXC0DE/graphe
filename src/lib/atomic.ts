@@ -55,11 +55,17 @@ function movedNow(move: () => void): void {
   }
 }
 
-export async function writeAtomically(file: string, text: string | Uint8Array): Promise<void> {
+/** `mode` is for a file only its owner may read. Windows keeps that in the
+ *  folder's access list instead and ignores it. */
+export async function writeAtomically(
+  file: string,
+  text: string | Uint8Array,
+  options: { mode?: number } = {},
+): Promise<void> {
   const temp = besideIt(file);
   await mkdir(dirname(file), { recursive: true });
   try {
-    await writeFile(temp, text);
+    await writeFile(temp, text, options);
     await moved(() => rename(temp, file));
   } catch (cause) {
     // A failed write must not leave its scratch behind: the folder is one a

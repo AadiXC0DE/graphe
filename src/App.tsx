@@ -731,6 +731,7 @@ function Conversation() {
     model: null,
     advisor: null,
     advisorThinking: null,
+    customAgents: [],
     advisorGates: { completionGate: false, loopGate: false },
     editor: null,
     terminal: null,
@@ -771,6 +772,7 @@ function Conversation() {
     discovered,
     importing,
     setState: setConnection,
+    about: askAbout,
     refresh: refreshConnection,
     show: openConnect,
     close: closeConnect,
@@ -906,6 +908,17 @@ function Conversation() {
   }, [startScreen]);
 
 
+
+  /* Each conversation answers with its own model, so the chip follows the one
+     in front. */
+  const inFrontOf = desk?.path;
+  const answeringHere = desk?.address;
+  useEffect(() => {
+    askAbout({
+      ...(inFrontOf === undefined ? {} : { project: inFrontOf }),
+      ...(answeringHere == null ? {} : { conversation: answeringHere }),
+    });
+  }, [askAbout, inFrontOf, answeringHere]);
 
   const changeThinking = useCallback(
     (choice: ModelChoice, level: ThinkingLevel) => {
@@ -1613,7 +1626,10 @@ function Conversation() {
   const selectModel = useCallback(
     (choice: ModelChoice) => {
       const here = currentDesk(desksNow.current);
-      const where: Where = here === null ? {} : { project: here.path };
+      const where: Where = {
+        ...(here === null ? {} : { project: here.path }),
+        ...(here?.address == null ? {} : { conversation: here.address }),
+      };
       void bridge.selectModel(choice, where).then((answer) => {
         // Said, not swallowed: a chip naming one model while the conversation
         // answers as another is the thing this reports.
@@ -7257,6 +7273,7 @@ function Conversation() {
           onImport={importAccount}
           onSelect={selectModel}
           onDisconnect={disconnect}
+          onOpen={(url) => void bridge.openLink(url)}
           onRefresh={() => refreshConnection(true)}
         />
       </Suspense>

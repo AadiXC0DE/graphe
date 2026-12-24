@@ -196,6 +196,54 @@
   border-bottom: 1px solid var(--border);
 }
 
+.connectmodal__agents {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.connectmodal__agents .connectmodal__foundsub {
+  padding-bottom: var(--space-2);
+}
+
+.connectmodal__agent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2) 0;
+}
+
+.connectmodal__agent + .connectmodal__agent {
+  border-top: 1px solid var(--border);
+}
+
+.connectmodal__agent .connectmodal__foundtext {
+  flex: 1;
+}
+
+.connectmodal__agent--away .connectmodal__foundname {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.connectmodal__quiet {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.connectmodal__quiet:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .connectmodal__foundsub {
   margin: 0;
   font-size: var(--text-2xs);
@@ -744,6 +792,11 @@
   .connectmodal__action:hover,
   .connectmodal__selectoption:hover {
     border-color: var(--text-faint);
+    background: var(--border);
+  }
+
+  .connectmodal__quiet:hover {
+    color: var(--text);
     background: var(--border);
   }
 

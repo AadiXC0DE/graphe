@@ -114,8 +114,8 @@ describe('the tool exists only where somebody is watching', () => {
     // never be able to park. Without this line it would be given the tool.
     expect(shell).toContain('unattended: true,');
     const at = shell.indexOf('unattended: true,');
-    // Every session is opened by `openSession`, whichever process hosts it.
-    const started = shell.lastIndexOf('await openSession({', at);
+    // Every session is opened by `answering.open`, whichever process hosts it.
+    const started = shell.lastIndexOf('await answering.open({', at);
     expect(started).toBeGreaterThan(-1);
     expect(at - started).toBeLessThan(600);
   });

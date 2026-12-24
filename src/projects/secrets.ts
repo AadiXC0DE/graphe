@@ -23,8 +23,10 @@
  * thing to say about somebody's account.
  */
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+import { writeAtomically } from '../lib/atomic';
 
 /** The two operations this needs from whatever holds the lock. `available` is
  *  asked every time, because a keychain can be locked after the app started. */
@@ -182,15 +184,9 @@ export class SecretFile {
     }
 
     const stored: Stored = { version: 1, secrets };
-    const temporary = join(dirname(this.file), `.${basename(this.file)}.writing`);
     try {
-      await mkdir(dirname(this.file), { recursive: true });
       // Locked already; readable by this login only is the belt to that brace.
-      await writeFile(temporary, `${JSON.stringify(stored, null, 2)}\n`, {
-        encoding: 'utf8',
-        mode: 0o600,
-      });
-      await rename(temporary, this.file);
+      await writeAtomically(this.file, `${JSON.stringify(stored, null, 2)}\n`, { mode: 0o600 });
       return true;
     } catch {
       return false;
@@ -281,11 +277,8 @@ export async function writeProviderAuth(
   if (Object.keys(all).length === 0) return null;
 
   const file = authPathIn(userData);
-  const temporary = join(dirname(file), `.${basename(file)}.writing`);
   try {
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(temporary, `${JSON.stringify(all, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
-    await rename(temporary, file);
+    await writeAtomically(file, `${JSON.stringify(all, null, 2)}\n`, { mode: 0o600 });
     return file;
   } catch {
     return null;

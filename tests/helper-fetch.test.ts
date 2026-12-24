@@ -62,7 +62,7 @@ describe('the piece another app needs', () => {
 
   it('is named for its version, so a newer one is a different folder', async () => {
     const under = await somewhere();
-    expect(helperFolder(under, right())).toMatch(/helpers\/pretend-1\.0\.0$/);
+    expect(helperFolder(under, right())).toMatch(/helpers[\\/]pretend-1\.0\.0$/);
   });
 
   it('costs nothing to ask for twice — this runs on a press', async () => {

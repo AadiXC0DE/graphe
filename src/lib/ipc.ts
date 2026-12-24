@@ -708,6 +708,8 @@ export type Preferences = {
    *  "report"; asking it every time a command repeats fires on running the
    *  tests three times. */
   advisorGates: { completionGate: boolean; loopGate: boolean };
+  /** Agents added by hand: any program that speaks the Agent Client Protocol. */
+  customAgents: readonly { name: string; command: string; args: readonly string[] }[];
   /** How much of an add-on that starts turns of its own runs. `tools-only`
    *  keeps its tools and drops the hooks — Graphe is already deciding when a
    *  turn begins, and two of those is the bug; `off` leaves it out entirely. */
@@ -972,7 +974,21 @@ export type ProviderAuth = {
    *  no per-use figure about it can be honest. */
   subscription: boolean;
   models: readonly ModelOption[];
+  /** Set when this is an agent installed on this computer rather than an
+   *  account. It brings its own sign-in, tools and models. */
+  agent?: {
+    /** Whether it can be told to ask before it acts. Without that, one restore
+     *  point is taken before each turn and its steps are its own. */
+    asksFirst: boolean;
+    /** The command that signs in to it, or null where there is none. */
+    signIn: string | null;
+    /** Where to get it. */
+    page: string | null;
+  };
 };
+
+/** The model an agent picks for itself, before it has said which it has. */
+export const AGENT_DEFAULT = 'default';
 
 /** The whole state of "who can think for me", asked for by the window and
  *  rebuilt by the shell each time — credentials change on another machine's
@@ -1726,6 +1742,7 @@ export const CHANNEL = {
   spendLimit: 'graphe:spend-limit',
   setSpendLimit: 'graphe:set-spend-limit',
   connectStep: 'graphe:connect-step',
+  connectionChanged: 'graphe:connection-changed',
   discoveredAccounts: 'graphe:discovered-accounts',
   importAccount: 'graphe:import-account',
   openLink: 'graphe:open-link',
@@ -2263,7 +2280,9 @@ export type GrapheApi = {
   /** Everything the window knows about who can think for it. */
   /** Who can think for this computer. `fresh` re-reads the model catalogue off
    *  disk, for the moment somebody has just added one somewhere else. */
-  connection(fresh?: boolean): Promise<Result<ConnectionState>>;
+  connection(fresh?: boolean, where?: Where): Promise<Result<ConnectionState>>;
+  /** The list of who can answer changed underneath: ask for it again. */
+  onConnectionChanged(listener: () => void): () => void;
   /** Sign in to a provider, or paste its API key. Follows along while it
    *  happens via `onConnectStep`; ask for `connectAnswer` when a step asks a
    *  question. Resolves when the whole attempt is over. */

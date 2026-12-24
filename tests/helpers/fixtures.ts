@@ -13,6 +13,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { linksFiles } from './system';
 import {
   appendFile,
   chmod,
@@ -71,7 +72,7 @@ function built(root: string): Built {
     dispose: async () => {
       if (gone) return;
       gone = true;
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     },
   };
 }
@@ -232,7 +233,7 @@ export async function gitRepo(opts: GitRepoOpts = {}): Promise<GitRepo> {
     await writeFile(at(FILES.script), '#!/bin/sh\necho fixture\n');
     await chmod(at(FILES.script), 0o755);
   }
-  if (opts.symlink !== false) await symlink(FILES.committed, at(FILES.link));
+  if (opts.symlink !== false && linksFiles) await symlink(FILES.committed, at(FILES.link));
   if (opts.ignored !== false) {
     await mkdir(at('node_modules/probe'), { recursive: true });
     await writeFile(at('node_modules/probe/package.json'), '{"name":"probe","version":"1.0.0"}\n');
@@ -349,7 +350,7 @@ export async function missingWorktree(): Promise<MissingWorktree> {
     );
   }
   const recorded = checkout.value.folder;
-  await rm(recorded, { recursive: true, force: true });
+  await rm(recorded, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   return { ...made, repo, recorded, branch: checkout.value.branch };
 }
 

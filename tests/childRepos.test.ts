@@ -23,7 +23,7 @@ async function repo(name: string): Promise<string> {
 }
 
 afterAll(async () => {
-  if (root !== undefined) await rm(root, { recursive: true, force: true });
+  if (root !== undefined) await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 describe('finding child repositories', () => {
@@ -63,7 +63,7 @@ describe('finding child repositories', () => {
     await writeFile(join(root, 'a-file.txt'), 'not a folder');
     // Points at a real repository — followed, it would be counted twice under
     // two names. The link itself is what gets skipped.
-    await symlink(join(root!, 'real'), join(root!, 'linked'));
+    await symlink(join(root!, 'real'), join(root!, 'linked'), 'junction');
 
     const found = await childRepos(root!);
     expect(found.map((one) => one.rel)).toEqual(['real']);

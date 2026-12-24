@@ -326,7 +326,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await runtime?.stop().catch(() => undefined);
   delete process.env['GRAPHE_RUNTIME_CHILD'];
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 }, 60_000);
 
 /** A model that answers Pi's own message protocol, so the child really boots

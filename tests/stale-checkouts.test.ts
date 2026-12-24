@@ -65,7 +65,7 @@ describe('checking stored rows against the checkouts that exist', () => {
       expect(checked.putAway).toEqual([]);
       expect(checked.rows.get('one')).toEqual({ ...made.value, named: true });
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -84,7 +84,7 @@ describe('checking stored rows against the checkouts that exist', () => {
       expect(checked.rows.get('one')?.branch).toBe(made.value.branch);
       expect(checked.rows.get('one')?.away).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -103,8 +103,8 @@ describe('checking stored rows against the checkouts that exist', () => {
       expect(checked.putAway).toEqual(['one']);
       expect(checked.rows.get('one')?.away).toBe(true);
     } finally {
-      await rm(here, { recursive: true, force: true });
-      await rm(elsewhere, { recursive: true, force: true });
+      await rm(here, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      await rm(elsewhere, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -120,7 +120,7 @@ describe('checking stored rows against the checkouts that exist', () => {
       expect(checked.putAway).toEqual([]);
       expect(checked.rows.get('one')?.away).toBeUndefined();
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -135,7 +135,7 @@ describe('checking stored rows against the checkouts that exist', () => {
       expect(checked.putAway).toEqual([]);
       expect(checked.rows).toBe(rows);
     } finally {
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 

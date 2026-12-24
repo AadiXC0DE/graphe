@@ -45,7 +45,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await rm(parent, { recursive: true, force: true }).catch(() => undefined);
+  await rm(parent, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }).catch(() => undefined);
 });
 
 async function isRepo(folder: string): Promise<boolean> {

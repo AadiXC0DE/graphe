@@ -29,7 +29,7 @@ import { gitIn } from './helpers/fixtures';
 const scratch: string[] = [];
 
 afterEach(async () => {
-  for (const one of scratch.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of scratch.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** A folder to build in, resolved: macOS hands out `/var` paths that are really
@@ -81,7 +81,7 @@ async function collidingPair(): Promise<{ parent: string; one: string; two: stri
 /** A checkout of one of them, holding a page its project ignores. */
 async function checkoutWith(repo: string, text: string): Promise<string> {
   const copy = await temporary('graphe-rescue-copy-');
-  await rm(copy, { recursive: true, force: true });
+  await rm(copy, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   await gitIn(repo, 'worktree', 'add', '-b', `graphe/wrote-${String(Date.now())}`, copy);
   await mkdir(join(copy, 'notes'), { recursive: true });
   await writeFile(join(copy, 'notes', 'audit.md'), text);
@@ -133,7 +133,7 @@ describe('the root a rescue goes in', () => {
   });
 
   it('is somewhere a person can be sent, named after the project', async () => {
-    expect(rescueFolder('/profile', '/work/my-site', 'p-1')).toMatch(
+    expect(rescueFolder('/profile', '/work/my-site', 'p-1').replaceAll('\\', '/')).toMatch(
       /kept-aside\/my-site-[0-9a-f]{8}$/,
     );
   });

@@ -380,7 +380,7 @@ function dispose(app: ElectronApplication, profile: string, project?: string): (
       for (const folder of [profile, project]) {
         if (folder === undefined) continue;
         try {
-          rmSync(folder, { recursive: true, force: true });
+          rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
         } catch (cause) {
           reportCleanup(`cleanup could not remove ${folder}: ${String(cause)}`);
         }

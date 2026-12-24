@@ -425,7 +425,7 @@ describe('T11: one name, two projects, and a folder reached by two paths', () =>
     const repo = await gitRepo({ dirty: false });
     made.push(repo);
     const alias = join(repo.root, '..', `${String(Date.now())}-alias`);
-    await symlink(repo.root, alias);
+    await symlink(repo.root, alias, 'junction');
     const first = ensureProject(emptyIndex(), repo.root);
 
     expect(canonical(alias)).toBe(canonical(repo.root));

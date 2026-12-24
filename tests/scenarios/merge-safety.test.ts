@@ -21,6 +21,7 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 import { createWorktree, landWorktree, worktreeWords, type RunGit } from '../../src/history/worktree';
 import { gitIn, gitRepo, type Built, type GitRepo } from '../helpers/fixtures';
+import { linksFiles } from '../helpers/system';
 
 const made: Built[] = [];
 
@@ -111,7 +112,7 @@ describe('T14: a merge asked for while the project has work in it', () => {
 /* -------------------------------------------------------------------------- */
 
 describe('T15: the awkward kinds of change, brought in', () => {
-  it('carries bytes, a rename, a deletion, a mode and a symlink across whole', async () => {
+  it.runIf(linksFiles)('carries bytes, a rename, a deletion, a mode and a symlink across whole', async () => {
     const { repo, folder } = await isolated();
     const at = (path: string): string => join(folder, path);
 

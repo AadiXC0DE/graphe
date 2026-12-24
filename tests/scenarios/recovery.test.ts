@@ -9,7 +9,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -46,6 +46,8 @@ import { KEEP_DAYS, sweep, whatToSweep, type Sweepable } from '../../src/work/st
 import { createWorktree, holdsWork, type RunGit } from '../../src/history/worktree';
 import { gitIn, gitRepo, type Built } from '../helpers/fixtures';
 
+const ATLAS = resolve('/work/atlas');
+
 const NOW = Date.UTC(2026, 8, 1);
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -54,7 +56,7 @@ const folders: string[] = [];
 
 afterEach(async () => {
   for (const one of made.splice(0)) await one.dispose();
-  for (const one of folders.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of folders.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function scratch(): Promise<string> {
@@ -221,10 +223,10 @@ describe('T57: deleting a chat, and archiving one', () => {
   });
 
   it('archives without touching the folder either, and can be brought back', async () => {
-    const project = ensureProject(emptyIndex(), '/work/atlas');
+    const project = ensureProject(emptyIndex(), ATLAS);
     const workspace = addWorkspace(project.index, {
       projectId: project.project.projectId,
-      path: '/work/atlas',
+      path: ATLAS,
       kind: 'local',
       managed: false,
       now: NOW,
@@ -237,7 +239,7 @@ describe('T57: deleting a chat, and archiving one', () => {
 
     const archived = updateConversation(chat.index, 'chat-a', { archived: true });
     expect(conversationById(archived, 'chat-a')?.archived).toBe(true);
-    expect(workspaceForConversation(archived, 'chat-a')?.cwd).toBe('/work/atlas');
+    expect(workspaceForConversation(archived, 'chat-a')?.cwd).toBe(ATLAS);
     const back = updateConversation(archived, 'chat-a', { archived: false });
     expect(conversationById(back, 'chat-a')?.archived).toBe(false);
     // The record is still the same conversation: an archive flag is not a new
@@ -247,10 +249,10 @@ describe('T57: deleting a chat, and archiving one', () => {
   });
 
   it('writes down a workspace as gone without losing which folder it was', () => {
-    const project = ensureProject(emptyIndex(), '/work/atlas');
+    const project = ensureProject(emptyIndex(), ATLAS);
     const workspace = addWorkspace(project.index, {
       projectId: project.project.projectId,
-      path: '/work/atlas',
+      path: ATLAS,
       kind: 'local',
       managed: false,
       now: NOW,
@@ -258,7 +260,7 @@ describe('T57: deleting a chat, and archiving one', () => {
     const deleted = markDeleted(workspace.index, workspace.workspace.workspaceId);
     const record = deleted.workspaces[workspace.workspace.workspaceId];
     expect(record?.state).toBe('deleted');
-    expect(record?.cwd).toBe('/work/atlas');
+    expect(record?.cwd).toBe(ATLAS);
   });
 });
 

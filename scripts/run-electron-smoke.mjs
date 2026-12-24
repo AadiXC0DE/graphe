@@ -16,6 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tool } from './tools.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -33,8 +34,8 @@ const NEEDED = [
  *  suite is about an app in a window, not about whether every other file in the
  *  tree compiles. The Typecheck job owns that. */
 const STEPS = [
-  ['the renderer', ['npx', ['vite', 'build']]],
-  ['the shell', ['npm', ['run', 'app:build']]],
+  ['the renderer', tool('vite', ['build'])],
+  ['the shell', [process.execPath, ['scripts/build-electron.mjs']]],
 ];
 
 for (const [what, [command, args]] of STEPS) {
@@ -61,7 +62,7 @@ if (missing.length > 0) {
 }
 
 console.log('\n▸ the app in a real window, on a profile nothing else uses\n');
-const ran = spawnSync('npx', ['vitest', 'run', 'tests/electron/smoke.test.ts'], {
+const ran = spawnSync(...tool('vitest', ['run', 'tests/electron/smoke.test.ts']), {
   cwd: root,
   stdio: 'inherit',
   shell: false,

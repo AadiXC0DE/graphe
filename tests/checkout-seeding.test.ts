@@ -26,6 +26,11 @@ import {
   WORKTREE_INCLUDE,
 } from '../src/history/seeding';
 import { createWorktree, holdsWork, writingLeftBehind, type RunGit } from '../src/history/worktree';
+import { linksFiles, windows } from './helpers/system';
+
+/** What the owner's own mode reads back as. Windows keeps this in the folder's
+ *  access list rather than in a mode, and answers with a made-up one. */
+const OWNER_ONLY = windows ? 0o666 : 0o600;
 
 const spawn = promisify(execFile);
 
@@ -134,7 +139,7 @@ describe('what a checkout is missing', () => {
 
     await seedCheckout(git(), repo, folder, WANTED);
 
-    for (const name of WANTED) expect(await modeOf(path.join(folder, name))).toBe(0o600);
+    for (const name of WANTED) expect(await modeOf(path.join(folder, name))).toBe(OWNER_ONLY);
   });
 
   it('carries a file from a folder inside the project', async () => {
@@ -145,7 +150,7 @@ describe('what a checkout is missing', () => {
     const folder = await checkoutOf(repo);
     const seeded = await seedCheckout(git(), repo, folder, ['apps/web/.env.local']);
     expect(seeded.carried).toEqual(['apps/web/.env.local']);
-    expect(await modeOf(path.join(folder, 'apps/web/.env.local'))).toBe(0o600);
+    expect(await modeOf(path.join(folder, 'apps/web/.env.local'))).toBe(OWNER_ONLY);
   });
 
   it('leaves the ignore rules exactly as the project wrote them', async () => {
@@ -227,7 +232,7 @@ describe('what a checkout is missing', () => {
 
   /* As root, a file with no permissions is readable anyway, and this proves
      nothing either way. */
-  it.runIf(process.getuid?.() !== 0)(
+  it.runIf(!windows && process.getuid?.() !== 0)(
     'leaves nothing half-written when a file cannot be read',
     async () => {
       const repo = await projectWith({ '.env': 'REAL=1\n' }, ['.env']);
@@ -243,7 +248,7 @@ describe('what a checkout is missing', () => {
 });
 
 describe('what must not arrive through somebody else’s folder', () => {
-  it('refuses a file that is a link out of the project', async () => {
+  it.runIf(linksFiles)('refuses a file that is a link out of the project', async () => {
     const outside = await somewhereElse('real.env', 'STRIPE_KEY=live\n');
     const repo = await projectWith({}, ['.env']);
     await symlink(path.join(outside, 'real.env'), path.join(repo, '.env'));
@@ -264,7 +269,7 @@ describe('what must not arrive through somebody else’s folder', () => {
     const folder = await checkoutOf(repo);
     // A link where the checkout keeps its config: a recursive copy would follow
     // it and write the file into somebody else's folder entirely.
-    await symlink(outside, path.join(folder, 'config'));
+    await symlink(outside, path.join(folder, 'config'), 'junction');
 
     const seeded = await seedCheckout(git(), repo, folder, ['config/app.local']);
 

@@ -19,6 +19,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './tools.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -175,7 +176,7 @@ async function readAll(stream) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-if (process.argv[1] !== undefined && import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const versionAt = args.indexOf('--version');
   const version = versionAt === -1 ? null : (args[versionAt + 1] ?? null);

@@ -40,6 +40,7 @@ import { cpus, loadavg, release, tmpdir, totalmem } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
+import { tool } from './tools.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const BUILT_RENDERER = join(here, 'dist');
@@ -141,8 +142,8 @@ function gapsBetween(times) {
 
 if (BUILD) {
   for (const [what, command, commandArgs] of [
-    ['the renderer', 'npx', ['vite', 'build']],
-    ['the shell', 'npm', ['run', 'app:build']],
+    ['the renderer', ...tool('vite', ['build'])],
+    ['the shell', process.execPath, ['scripts/build-electron.mjs']],
   ]) {
     console.log(`\n> building ${what}: ${command} ${commandArgs.join(' ')}`);
     const built = spawnSync(command, commandArgs, { cwd: here, stdio: 'inherit', shell: false });

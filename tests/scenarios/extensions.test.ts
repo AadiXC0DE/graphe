@@ -37,7 +37,7 @@ import {
 const made: string[] = [];
 
 afterEach(async () => {
-  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   forgetOverruns();
   forgetRunning();
 });

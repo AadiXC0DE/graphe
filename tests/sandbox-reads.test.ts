@@ -21,7 +21,7 @@ const made: string[] = [];
 const outside = join(homedir(), `.graphe-read-proof-${String(process.pid)}`);
 
 afterAll(() => {
-  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+  for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   rmSync(outside, { force: true });
 });
 

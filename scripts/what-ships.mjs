@@ -18,6 +18,7 @@
 import { readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './tools.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -268,7 +269,7 @@ export async function leaveOutTheLanguages(context) {
   console.log(`  • left out ${gone} translations of Chromium's own interface`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const carried = await carriedAlong();
   const dropped = await leaveOut();
   console.log(`carried (${carried.length}):\n  ${carried.join('\n  ')}`);

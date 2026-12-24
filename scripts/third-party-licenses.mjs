@@ -44,6 +44,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './tools.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outFile = join(root, 'THIRD-PARTY-LICENSES.md');
@@ -285,7 +286,7 @@ export function render(collected, at = new Date(), lock = 'unknown') {
 
 /* -------------------------------------------------------------------------- */
 
-if (process.argv[1] !== undefined && import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const lock = await lockFingerprint();
   const existing = await readFile(outFile, 'utf8').catch(() => '');
   const sameTree = fingerprintIn(existing) === lock;

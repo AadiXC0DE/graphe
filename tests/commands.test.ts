@@ -43,7 +43,7 @@ function newFolder(): string {
 }
 
 afterAll(() => {
-  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+  for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** A stand-in for the runtime's own runner that only writes down what it was

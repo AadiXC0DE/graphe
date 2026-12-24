@@ -102,7 +102,7 @@ describe('the folder one call is about', () => {
 /* --------------------------------------------------------- the real git --- */
 
 const ROOT = mkdtempSync(join(tmpdir(), 'graphe-overview-roots-'));
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
+afterAll(() => rmSync(ROOT, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
 
 /** A repository with one commit on a branch of its own, and whatever is changed
  *  in it since. */

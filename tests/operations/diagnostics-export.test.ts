@@ -20,7 +20,7 @@ import { folderSizes, gather, LOG_LINES, saysDiagnostics, type Gathering } from 
 const folders: string[] = [];
 
 afterAll(() => {
-  for (const folder of folders) rmSync(folder, { recursive: true, force: true });
+  for (const folder of folders) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 function scratch(): string {

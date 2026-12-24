@@ -22,6 +22,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import ReviewsView, { SAYS } from '../src/components/ReviewsView';
 import type { RepoLook } from '../src/lib/ipc';
+import { usualPlaces } from '../src/platform/path';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -127,11 +128,11 @@ describe('the tools an app opened from the dock has to find', () => {
   it('adds where things are actually installed, without asking anything first', () => {
     // A Finder-launched app inherits /usr/bin:/bin:/usr/sbin:/sbin, which has
     // git and almost nothing else. gh lives in Homebrew.
-    expect(WIDEN).toContain('/opt/homebrew/bin');
-    expect(WIDEN).toContain('/usr/local/bin');
+    expect(usualPlaces('darwin')).toContain('/opt/homebrew/bin');
+    expect(usualPlaces('darwin')).toContain('/usr/local/bin');
     // Before the shell is asked, so a shell that never answers cannot take the
     // common case down with it.
-    expect(WIDEN.indexOf('add(known)')).toBeLessThan(WIDEN.indexOf('execFileAsync'));
+    expect(WIDEN.indexOf('add(usualPlaces())')).toBeLessThan(WIDEN.indexOf('execFileAsync'));
   });
 
   it('does not give up on everything when the shell does not answer', () => {

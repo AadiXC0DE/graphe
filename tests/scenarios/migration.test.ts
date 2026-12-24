@@ -44,7 +44,7 @@ const folders: string[] = [];
 
 afterEach(async () => {
   for (const one of made.splice(0)) await one.dispose();
-  for (const one of folders.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of folders.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function scratch(): Promise<string> {

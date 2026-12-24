@@ -9,20 +9,21 @@
  */
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
+import { NODE, SH } from './helpers/system';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { Running, addressIn, labelFor } from '../src/agent/running';
 import { runningTools } from '../src/agent/pi/tools';
 import { PORT_WORDS } from '../src/work/ports';
 import { whichServersAreStray } from '../src/work/strays';
 
-const PARTS = { shell: '/bin/bash', args: ['-c'] as const };
+const PARTS = SH;
 const kept: Running[] = [];
 
 afterAll(() => {
-  for (const one of kept) one.stopAll();
+  for (const one of kept) one.stopAllNow();
 });
 
 function register(): Running {
@@ -44,7 +45,7 @@ s.listen(Number(process.env.PORT ?? 0), '127.0.0.1', () => {
 `,
     'utf8',
   );
-  return { folder, command: `${process.execPath} server.mjs` };
+  return { folder, command: `${NODE} server.mjs` };
 }
 
 /* ========================================================================== */
@@ -163,7 +164,10 @@ describe('RU-02 something that stays up', () => {
     running.stopAll();
 
     expect(running.list()).toHaveLength(0);
-    await expect(fetch(`${piece.address ?? ''}/`)).rejects.toThrow();
+    await vi.waitFor(
+      () => expect(fetch(`${piece.address ?? ''}/`)).rejects.toThrow(),
+      { timeout: 5_000 },
+    );
   }, 30_000);
 
   it('never starts another server after the project has closed', async () => {
@@ -209,7 +213,7 @@ s.listen(0, '127.0.0.1', () => console.log('http://localhost:' + s.address().por
       'utf8',
     );
     const piece = await running.start({
-      command: `${process.execPath} stubborn.mjs`,
+      command: `${NODE} stubborn.mjs`,
       folder,
       parts: PARTS,
       writable: [folder],

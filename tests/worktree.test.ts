@@ -105,7 +105,7 @@ describe('createWorktree', () => {
       // Started where the work would have — on the current commit.
       expect((await raw(made.value.folder, 'show', 'HEAD:a.txt')).trim()).toBe('a one');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -120,7 +120,7 @@ describe('createWorktree', () => {
       if (!made.ok || made.value === null) return;
       expect((await raw(made.value.folder, 'show', 'HEAD:a.txt')).trim()).toBe('a one');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -130,7 +130,7 @@ describe('createWorktree', () => {
       const made = await createWorktree(git(), root, 'review', null);
       expect(made.ok).toBe(false);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -156,7 +156,7 @@ describe('landWorktree — a conversation returns its work home', () => {
       const list = await raw(repo, 'worktree', 'list');
       expect(list).not.toContain('.graphe/worktrees');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -174,7 +174,7 @@ describe('landWorktree — a conversation returns its work home', () => {
       const landed = await landWorktree(git(), repo, made.value.folder);
       expect(landed.ok).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -194,7 +194,7 @@ describe('landWorktree — a conversation returns its work home', () => {
       expect(readFileSync(path.join(made.value.folder, 'a.txt'), 'utf8')).toBe('unfinished in the tab\n');
       expect((await raw(repo, 'log', '--oneline')).trim().split('\n')).toHaveLength(1);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -215,7 +215,7 @@ describe('landWorktree — a conversation returns its work home', () => {
       expect(landed.ok).toBe(false);
       expect(existsSync(path.join(made.value.folder, 'notes', 'keep.md'))).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -233,7 +233,7 @@ describe('dropWorktree', () => {
       const list = await raw(repo, 'worktree', 'list');
       expect(list).not.toContain('.graphe/worktrees');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -292,7 +292,7 @@ describe('bringBack — Cursor-style Apply, files come home uncommitted', () => 
       expect((await raw(repo, 'show', 'HEAD:a.txt')).trim()).toBe('a one');
       expect(readFileContent(repo, 'a.txt')).toBe('changed in the tab\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -323,7 +323,7 @@ describe('bringBack — Cursor-style Apply, files come home uncommitted', () => 
       // Nothing arrived under a name with quotes or escapes still in it.
       for (const name of applied.value.applied) expect(name).not.toContain('"');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -343,7 +343,7 @@ describe('bringBack — Cursor-style Apply, files come home uncommitted', () => 
       expect(applied.value.applied).toContain('a.txt');
       expect(applied.value.conflicted).not.toContain('a.txt');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -365,7 +365,7 @@ describe('bringBack — Cursor-style Apply, files come home uncommitted', () => 
       // The main checkout keeps its own version rather than being overwritten.
       expect(readFileContent(repo, 'a.txt')).toBe('mine on main\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -384,7 +384,7 @@ describe('bringBack — Cursor-style Apply, files come home uncommitted', () => 
       expect(applied.value.conflicted).toContain('new.txt');
       expect(readFileContent(repo, 'new.txt')).toBe('mine on main\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -401,7 +401,7 @@ describe('bringBack — Cursor-style Apply, files come home uncommitted', () => 
       if (applied.ok) expect(applied.value.applied).toContain('brand-new.ts');
       expect(readFileContent(repo, 'brand-new.ts')).toBe('export const x = 1;\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -434,7 +434,7 @@ describe('parallel isolation — the reference behaviour in miniature', () => {
       expect(readFileContent(repo, 'a.txt')).toBe('a from primary\n');
       expect((await raw(repo, 'status', '--porcelain')).includes('b.txt')).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -458,7 +458,7 @@ describe('parallel isolation — the reference behaviour in miniature', () => {
       expect(applied.value.conflicted).toContain('a.txt');
       expect(readFileContent(repo, 'a.txt')).toBe('primary version\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -487,7 +487,7 @@ describe('shared base — a folder that commits ahead is still protected', () =>
       expect(applied.value.conflicted).toContain('a.txt');
       expect(readFileContent(repo, 'a.txt')).toBe('primary committed this\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -513,7 +513,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       expect(await holdsWork(git(), folder)).toBe(false);
       expect(await writingLeftBehind(git(), folder)).toEqual({ files: ['notes/audit.md'], tooBig: false });
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -527,7 +527,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       }
       expect(await writingLeftBehind(git(), folder)).toEqual({ files: [], tooBig: false });
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -543,7 +543,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       }
       expect(await writingLeftBehind(git(), folder)).toEqual({ files: ['notes/audit.md'], tooBig: false });
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -563,7 +563,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       expect(away.put).toBe(false);
       expect(existsSync(folder)).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -582,7 +582,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       const away = await putAwayWorktree(git(), repo, folder, { rescue: async () => true });
       expect(away.put).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -600,7 +600,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       expect(away.put).toBe(false);
       expect(existsSync(folder)).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -620,7 +620,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       expect(saved).toEqual(['notes/audit.md']);
       expect(existsSync(folder)).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -639,7 +639,7 @@ describe('writing nothing else would keep — the report a restart deleted', () 
       expect(given).toEqual([folder]);
       expect(saved).toEqual(['notes/audit.md']);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -652,7 +652,7 @@ describe('holdsWork — what a sweep is not allowed to destroy', () => {
       if (!made.ok || made.value === null) return;
       expect(await holdsWork(git(), made.value.folder)).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -664,7 +664,7 @@ describe('holdsWork — what a sweep is not allowed to destroy', () => {
       await writeFile(path.join(made.value.folder, 'a.txt'), 'half a thought\n');
       expect(await holdsWork(git(), made.value.folder)).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -677,7 +677,7 @@ describe('holdsWork — what a sweep is not allowed to destroy', () => {
       await raw(made.value.folder, 'commit', '-am', 'the tab saves');
       expect(await holdsWork(git(), made.value.folder)).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -693,7 +693,7 @@ describe('holdsWork — what a sweep is not allowed to destroy', () => {
       await writeFile(path.join(made.value.folder, 'release', 'app.dmg'), 'pretend this is 240MB\n');
       expect(await holdsWork(git(), made.value.folder)).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -716,7 +716,7 @@ describe('sweepCheckouts — the copies a finished conversation left behind', ()
       // And git is not left with a note pointing at a folder that has gone.
       expect(await raw(repo, 'worktree', 'list')).not.toContain(made.value.folder);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -733,7 +733,7 @@ describe('sweepCheckouts — the copies a finished conversation left behind', ()
       expect(existsSync(made.value.folder)).toBe(true);
       expect(readFileContent(made.value.folder, 'a.txt')).toBe('half a thought\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -750,7 +750,7 @@ describe('sweepCheckouts — the copies a finished conversation left behind', ()
       expect(given).toEqual([]);
       expect(existsSync(made.value.folder)).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -774,7 +774,7 @@ describe('sweepCheckouts — the copies a finished conversation left behind', ()
         expect((await raw(repo, 'rev-parse', '--verify', `graphe/${name}`)).trim()).not.toBe('');
       }
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -799,7 +799,7 @@ describe('putting a conversation away and asking for it again', () => {
       expect((await raw(folder, 'rev-parse', '--abbrev-ref', 'HEAD')).trim()).toBe(branch);
       expect(readFileContent(folder, 'a.txt')).toBe('what the tab did\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -827,7 +827,7 @@ describe('putting a conversation away and asking for it again', () => {
       expect(existsSync(path.join(folder, 'a.txt'))).toBe(true);
       expect(existsSync(path.join(folder, 'node_modules'))).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -842,7 +842,7 @@ describe('putting a conversation away and asking for it again', () => {
       expect(existsSync(made.value.folder)).toBe(true);
       expect(readFileContent(made.value.folder, 'a.txt')).toBe('half a thought\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -856,7 +856,7 @@ describe('putting a conversation away and asking for it again', () => {
       expect(await putAwayWorktree(git(), repo, made.value.folder)).toEqual({ put: false });
       expect(readFileContent(made.value.folder, 'scratch.txt')).toBe('not committed anywhere\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -877,7 +877,7 @@ describe('putting a conversation away and asking for it again', () => {
       // Nothing invented to stand in for it.
       expect(existsSync(folder)).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -900,7 +900,7 @@ describe('putting a conversation away and asking for it again', () => {
       // Three rounds of work, all of it still on the one branch.
       expect((await raw(repo, 'log', '--oneline', branch)).trim().split('\n')).toHaveLength(4);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -920,7 +920,7 @@ describe('putting a conversation away and asking for it again', () => {
       expect(landed.ok).toBe(true);
       expect(readFileContent(repo, 'a.txt')).toBe('the tab decided this\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -940,7 +940,7 @@ describe('renameCheckoutBranch — naming one after what it turned out to be', (
       expect(await branchNames(git(), repo)).toContain('graphe/dark-mode');
       expect(await branchNames(git(), repo)).not.toContain(branch);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -955,7 +955,7 @@ describe('renameCheckoutBranch — naming one after what it turned out to be', (
         false,
       );
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -974,7 +974,7 @@ describe('renameCheckoutBranch — naming one after what it turned out to be', (
       expect(await renameCheckoutBranch(git(), folder, branch, 'graphe/dark-mode')).toBe(false);
       expect((await raw(folder, 'rev-parse', '--abbrev-ref', 'HEAD')).trim()).toBe(branch);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -989,7 +989,7 @@ describe('renameCheckoutBranch — naming one after what it turned out to be', (
       expect(await renameCheckoutBranch(git(), folder, branch, 'graphe/dark-mode')).toBe(false);
       expect((await raw(folder, 'rev-parse', '--abbrev-ref', 'HEAD')).trim()).toBe(branch);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

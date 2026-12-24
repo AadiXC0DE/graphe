@@ -34,6 +34,7 @@ import {
   ensureProject,
   verifyWorkspace,
 } from "../electron/services/workspace-registry";
+import { resolve } from "node:path";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const MAIN = readFileSync(`${here}electron/main.ts`, "utf8");
@@ -41,7 +42,7 @@ const APP = readFileSync(`${here}src/App.tsx`, "utf8");
 const COMPOSER = readFileSync(`${here}src/components/Composer.tsx`, "utf8");
 
 const NOW = 1_700_000_000_000;
-const WORKTREE = "/work/atlas-copy";
+const WORKTREE = resolve("/work/atlas-copy");
 
 /** A profile with one project, one worktree conversation, whose folder is gone.
  *  Written through the registry's own operations rather than by hand, so the

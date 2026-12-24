@@ -7,7 +7,7 @@
 
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -27,7 +27,7 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 const madeFolders: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function newFolder(): Promise<string> {
@@ -50,8 +50,8 @@ async function storage(root: string, args: string[]): Promise<string> {
     cwd: root,
     env: {
       ...process.env,
-      GIT_CONFIG_GLOBAL: devNull,
-      GIT_CONFIG_SYSTEM: devNull,
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_SYSTEM: '/dev/null',
       GIT_AUTHOR_NAME: 'A Developer',
       GIT_AUTHOR_EMAIL: 'developer@example.com',
       GIT_COMMITTER_NAME: 'A Developer',

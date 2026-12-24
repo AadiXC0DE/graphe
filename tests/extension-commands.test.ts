@@ -29,7 +29,7 @@ import {
 const made: string[] = [];
 
 afterAll(async () => {
-  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 const fixture = (which: string): string =>

@@ -31,7 +31,7 @@ function scratch(): string {
 }
 
 afterAll(() => {
-  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  for (const dir of made) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 const NOW = Date.parse('2026-09-15T12:00:00Z');

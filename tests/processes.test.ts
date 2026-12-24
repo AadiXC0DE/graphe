@@ -12,6 +12,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import { importable } from './helpers/system';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -184,7 +185,7 @@ async function newFolder(): Promise<string> {
 /** A connected tool server that answers nothing and stays up until it is
  *  closed. Enough to have a real child on the other end of a real transport. */
 async function stubServer(): Promise<string> {
-  const sdk = resolve('node_modules/@modelcontextprotocol/sdk/dist/esm');
+  const sdk = importable(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'));
   const file = join(await newFolder(), 'server.mjs');
   await writeFile(
     file,
@@ -217,7 +218,7 @@ process.stdin.on('end', () => {
 }
 
 afterAll(async () => {
-  await Promise.all(folders.splice(0).map((one) => rm(one, { recursive: true, force: true })));
+  await Promise.all(folders.splice(0).map((one) => rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 /** The seam every corner of `src/` starts a process through. Real children

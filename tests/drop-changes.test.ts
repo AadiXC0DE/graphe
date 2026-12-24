@@ -19,7 +19,7 @@ import { diffOf, parseDiff } from '../src/diff/hunks';
 const spawn = promisify(execFile);
 const made: string[] = [];
 afterAll(async () => {
-  await Promise.all(made.map((one) => rm(one, { recursive: true, force: true })));
+  await Promise.all(made.map((one) => rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function raw(cwd: string, ...args: string[]): Promise<string> {

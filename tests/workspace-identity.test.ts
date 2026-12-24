@@ -52,6 +52,7 @@ import {
   type Entry,
 } from '../src/work/reviewqueue';
 import { gitIn, gitRepo, type Built, type GitRepo } from './helpers/fixtures';
+import { linksFiles } from './helpers/system';
 
 const NOW = 1_700_000_000_000;
 
@@ -60,7 +61,7 @@ const scratch: string[] = [];
 
 afterEach(async () => {
   for (const one of made.splice(0)) await one.dispose();
-  for (const one of scratch.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of scratch.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 function runner(): RunGit {
@@ -313,7 +314,7 @@ describe('a checkout seeded from what the project chose', () => {
     expect(notes.join(' ')).toContain(repo.root);
   });
 
-  it('says which chosen file did not arrive, and why', async () => {
+  it.runIf(linksFiles)('says which chosen file did not arrive, and why', async () => {
     const repo = await gitRepo({ dirty: false });
     made.push(repo);
     const profile = await mkdtemp(join(tmpdir(), 'graphe-profile-'));

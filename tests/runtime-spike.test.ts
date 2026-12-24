@@ -212,7 +212,7 @@ afterAll(async () => {
   for (const one of running.splice(0)) await one.stop().catch(() => undefined);
   delete process.env['GRAPHE_RUNTIME_CHILD'];
   await model?.stop();
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 }, 60_000);
 
 /**

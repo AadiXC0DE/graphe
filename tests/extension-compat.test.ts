@@ -66,7 +66,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function scratch(): Promise<string> {
@@ -802,7 +802,7 @@ describe('a tool running while its add-on is taken away', () => {
     const addon = await hosted('removed-midrun');
     const running = addon.tools[0]?.execute('call-1', {});
 
-    await rm(join(entry, '..'), { recursive: true, force: true });
+    await rm(join(entry, '..'), { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     const result = await running;
 
     expect(translatePiEvent(ended('long_haul', result))).toEqual({

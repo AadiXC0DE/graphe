@@ -43,12 +43,15 @@ import type { Turn } from '../src/lib/thread';
 import { MOST_REMEMBERED, Recents, nameOf } from '../src/projects/recents';
 import { Workspaces } from '../src/projects/workspaces';
 
+/** A folder as this system writes it. */
+const at = (folder: string): string => path.resolve(folder);
+
 /* ------------------------------------------------------------------ scaffolding */
 
 const madeFolders: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function newFolder(): Promise<string> {
@@ -77,11 +80,11 @@ describe('P-01 remembering projects', () => {
 
   it('remembers a folder by its own name', async () => {
     const recents = await Recents.open(await newListFile());
-    await recents.remember({ path: '/Users/you/Sites/paper-street' });
+    await recents.remember({ path: at('/Users/you/Sites/paper-street') });
 
     expect(recents.list()).toEqual([
       {
-        path: '/Users/you/Sites/paper-street',
+        path: at('/Users/you/Sites/paper-street'),
         name: 'paper-street',
         lastOpenedAt: expect.any(Number),
         lastSpend: null,
@@ -92,24 +95,24 @@ describe('P-01 remembering projects', () => {
   it('survives the quit', async () => {
     const file = await newListFile();
     const first = await Recents.open(file);
-    await first.remember({ path: '/Users/you/Sites/paper-street' }, 1000);
-    await first.remember({ path: '/Users/you/Sites/atlas-studio' }, 2000);
+    await first.remember({ path: at('/Users/you/Sites/paper-street') }, 1000);
+    await first.remember({ path: at('/Users/you/Sites/atlas-studio') }, 2000);
 
     // A second launch, reading what the first one left.
     const next = await Recents.open(file);
     expect(next.list().map((one) => one.name)).toEqual(['atlas-studio', 'paper-street']);
-    expect(next.mostRecent()?.path).toBe('/Users/you/Sites/atlas-studio');
+    expect(next.mostRecent()?.path).toBe(at('/Users/you/Sites/atlas-studio'));
   });
 
   it('moves a project to the top without losing what it cost last time', async () => {
     const recents = await Recents.open(await newListFile());
-    await recents.remember({ path: '/a/one' }, 1000);
-    await recents.remember({ path: '/a/two' }, 2000);
-    await recents.recordSpend('/a/one', usd(62));
+    await recents.remember({ path: at('/a/one') }, 1000);
+    await recents.remember({ path: at('/a/two') }, 2000);
+    await recents.recordSpend(at('/a/one'), usd(62));
 
-    await recents.remember({ path: '/a/one' }, 3000);
+    await recents.remember({ path: at('/a/one') }, 3000);
 
-    expect(recents.list().map((one) => one.path)).toEqual(['/a/one', '/a/two']);
+    expect(recents.list().map((one) => one.path)).toEqual([at('/a/one'), at('/a/two')]);
     expect(recents.list()[0]?.lastSpend).toEqual(usd(62));
   });
 
@@ -121,24 +124,24 @@ describe('P-01 remembering projects', () => {
 
   it('forgets one without touching the rest', async () => {
     const recents = await Recents.open(await newListFile());
-    await recents.remember({ path: '/a/one' }, 1000);
-    await recents.remember({ path: '/a/two' }, 2000);
+    await recents.remember({ path: at('/a/one') }, 1000);
+    await recents.remember({ path: at('/a/two') }, 2000);
 
-    await recents.forget('/a/one');
+    await recents.forget(at('/a/one'));
 
-    expect(recents.list().map((one) => one.path)).toEqual(['/a/two']);
+    expect(recents.list().map((one) => one.path)).toEqual([at('/a/two')]);
   });
 
   it('keeps a dozen and lets the rest fall off the end', async () => {
     const recents = await Recents.open(await newListFile());
     for (let index = 0; index < MOST_REMEMBERED + 6; index += 1) {
-      await recents.remember({ path: `/a/project-${index}` }, index * 1000);
+      await recents.remember({ path: at(`/a/project-${index}`) }, index * 1000);
     }
 
     const list = recents.list();
     expect(list).toHaveLength(MOST_REMEMBERED);
-    expect(list[0]?.path).toBe(`/a/project-${MOST_REMEMBERED + 5}`);
-    expect(list.some((one) => one.path === '/a/project-0')).toBe(false);
+    expect(list[0]?.path).toBe(at(`/a/project-${MOST_REMEMBERED + 5}`));
+    expect(list.some((one) => one.path === at('/a/project-0'))).toBe(false);
   });
 
   it('treats a file somebody has broken as an empty list, and carries on', async () => {
@@ -149,7 +152,7 @@ describe('P-01 remembering projects', () => {
     expect(recents.list()).toEqual([]);
 
     // And the next thing written puts it right, rather than compounding it.
-    await recents.remember({ path: '/a/one' });
+    await recents.remember({ path: at('/a/one') });
     expect((await Recents.open(file)).list()).toHaveLength(1);
   });
 
@@ -160,27 +163,27 @@ describe('P-01 remembering projects', () => {
       JSON.stringify({
         version: 1,
         projects: [
-          { path: '/a/real', name: 'real', lastOpenedAt: 5 },
+          { path: at('/a/real'), name: 'real', lastOpenedAt: 5 },
           { path: 'not-absolute', name: 'no' },
           { name: 'no path at all' },
           null,
           42,
           // The same folder twice. Keeping both would show one project as two.
-          { path: '/a/real', name: 'real again', lastOpenedAt: 9 },
+          { path: at('/a/real'), name: 'real again', lastOpenedAt: 9 },
         ],
       }),
       'utf8',
     );
 
     const recents = await Recents.open(file);
-    expect(recents.list().map((one) => one.path)).toEqual(['/a/real']);
+    expect(recents.list().map((one) => one.path)).toEqual([at('/a/real')]);
   });
 
   it('leaves nothing behind it on disk but the list', async () => {
     const file = await newListFile();
     const recents = await Recents.open(file);
-    await recents.remember({ path: '/a/one' });
-    await recents.forget('/a/one');
+    await recents.remember({ path: at('/a/one') });
+    await recents.forget(at('/a/one'));
 
     // The write goes to a neighbour and is renamed over the target, so a
     // half-written file can never be what is on disk. Nothing is left over.
@@ -189,8 +192,8 @@ describe('P-01 remembering projects', () => {
   });
 
   it('names a folder the way a person would', () => {
-    expect(nameOf('/Users/you/Sites/paper-street')).toBe('paper-street');
-    expect(nameOf('/Users/you/Sites/paper-street/')).toBe('paper-street');
+    expect(nameOf(('/Users/you/Sites/paper-street'))).toBe('paper-street');
+    expect(nameOf(('/Users/you/Sites/paper-street/'))).toBe('paper-street');
   });
 });
 
@@ -209,50 +212,50 @@ describe('P-02 open projects, in the shell', () => {
   } {
     const closed: Purse[] = [];
     const workspaces = new Workspaces<Purse>({ close: (held) => closed.push(held) });
-    workspaces.adopt({ path: '/a/one', name: 'one', held: { spent: 0 } });
-    workspaces.adopt({ path: '/a/two', name: 'two', held: { spent: 0 } });
+    workspaces.adopt({ path: at('/a/one'), name: 'one', held: { spent: 0 } });
+    workspaces.adopt({ path: at('/a/two'), name: 'two', held: { spent: 0 } });
     return { workspaces, closed };
   }
 
   it('spends into one project and never into the other', () => {
     const { workspaces } = twoOpen();
 
-    workspaces.find('/a/one')!.held.spent += 62;
-    workspaces.find('/a/two')!.held.spent += 214;
+    workspaces.find(at('/a/one'))!.held.spent += 62;
+    workspaces.find(at('/a/two'))!.held.spent += 214;
 
-    expect(workspaces.find('/a/one')!.held.spent).toBe(62);
-    expect(workspaces.find('/a/two')!.held.spent).toBe(214);
+    expect(workspaces.find(at('/a/one'))!.held.spent).toBe(62);
+    expect(workspaces.find(at('/a/two'))!.held.spent).toBe(214);
   });
 
   it('comes back to a project exactly where it was left', () => {
     const { workspaces } = twoOpen();
-    workspaces.find('/a/one')!.held.spent = 62;
+    workspaces.find(at('/a/one'))!.held.spent = 62;
 
     // Away to the other one, and back.
-    expect(workspaces.current?.path).toBe('/a/two');
-    const resumed = workspaces.resume('/a/one');
+    expect(workspaces.current?.path).toBe(at('/a/two'));
+    const resumed = workspaces.resume(at('/a/one'));
 
     expect(resumed?.held.spent).toBe(62);
-    expect(workspaces.current?.path).toBe('/a/one');
+    expect(workspaces.current?.path).toBe(at('/a/one'));
   });
 
   it('never hands back the nearest project when the one asked for is not open', () => {
     const { workspaces } = twoOpen();
-    expect(workspaces.find('/a/three')).toBeNull();
-    expect(workspaces.resume('/a/three')).toBeNull();
+    expect(workspaces.find(at('/a/three'))).toBeNull();
+    expect(workspaces.resume(at('/a/three'))).toBeNull();
     // And asking for something that is not there does not disturb what is.
-    expect(workspaces.current?.path).toBe('/a/two');
+    expect(workspaces.current?.path).toBe(at('/a/two'));
   });
 
   it('lets go of one without disturbing the others', () => {
     const { workspaces, closed } = twoOpen();
-    workspaces.find('/a/two')!.held.spent = 214;
+    workspaces.find(at('/a/two'))!.held.spent = 214;
 
-    workspaces.close('/a/one');
+    workspaces.close(at('/a/one'));
 
     expect(closed).toHaveLength(1);
-    expect(workspaces.find('/a/one')).toBeNull();
-    expect(workspaces.find('/a/two')!.held.spent).toBe(214);
+    expect(workspaces.find(at('/a/one'))).toBeNull();
+    expect(workspaces.find(at('/a/two'))!.held.spent).toBe(214);
   });
 
   it('closes the oldest when there are too many, and never the one in front', () => {
@@ -262,12 +265,12 @@ describe('P-02 open projects, in the shell', () => {
       limit: 2,
     });
 
-    workspaces.adopt({ path: '/a/one', name: 'one', held: { name: 'one' } });
-    workspaces.adopt({ path: '/a/two', name: 'two', held: { name: 'two' } });
-    workspaces.adopt({ path: '/a/three', name: 'three', held: { name: 'three' } });
+    workspaces.adopt({ path: at('/a/one'), name: 'one', held: { name: 'one' } });
+    workspaces.adopt({ path: at('/a/two'), name: 'two', held: { name: 'two' } });
+    workspaces.adopt({ path: at('/a/three'), name: 'three', held: { name: 'three' } });
 
     expect(closed).toEqual(['one']);
-    expect(workspaces.open.map((one) => one.path)).toEqual(['/a/three', '/a/two']);
+    expect(workspaces.open.map((one) => one.path)).toEqual([at('/a/three'), at('/a/two')]);
   });
 
   it('temporarily exceeds the soft limit rather than closing protected live work', () => {
@@ -278,9 +281,9 @@ describe('P-02 open projects, in the shell', () => {
       limit: 2,
     });
 
-    workspaces.adopt({ path: '/a/one', name: 'one', held: { name: 'one', active: true } });
-    workspaces.adopt({ path: '/a/two', name: 'two', held: { name: 'two', active: true } });
-    workspaces.adopt({ path: '/a/three', name: 'three', held: { name: 'three', active: true } });
+    workspaces.adopt({ path: at('/a/one'), name: 'one', held: { name: 'one', active: true } });
+    workspaces.adopt({ path: at('/a/two'), name: 'two', held: { name: 'two', active: true } });
+    workspaces.adopt({ path: at('/a/three'), name: 'three', held: { name: 'three', active: true } });
 
     expect(closed).toEqual([]);
     expect(workspaces.open).toHaveLength(3);
@@ -294,9 +297,9 @@ describe('P-02 open projects, in the shell', () => {
       limit: 2,
     });
 
-    workspaces.adopt({ path: '/a/one', name: 'one', held: { name: 'one', active: false } });
-    workspaces.adopt({ path: '/a/two', name: 'two', held: { name: 'two', active: true } });
-    workspaces.adopt({ path: '/a/three', name: 'three', held: { name: 'three', active: true } });
+    workspaces.adopt({ path: at('/a/one'), name: 'one', held: { name: 'one', active: false } });
+    workspaces.adopt({ path: at('/a/two'), name: 'two', held: { name: 'two', active: true } });
+    workspaces.adopt({ path: at('/a/three'), name: 'three', held: { name: 'three', active: true } });
 
     expect(closed).toEqual(['one']);
   });
@@ -308,10 +311,10 @@ describe('P-02 open projects, in the shell', () => {
       limit: 2,
     });
 
-    workspaces.adopt({ path: '/a/one', name: 'one', held: { name: 'one' } });
-    workspaces.adopt({ path: '/a/two', name: 'two', held: { name: 'two' } });
-    workspaces.resume('/a/one');
-    workspaces.adopt({ path: '/a/three', name: 'three', held: { name: 'three' } });
+    workspaces.adopt({ path: at('/a/one'), name: 'one', held: { name: 'one' } });
+    workspaces.adopt({ path: at('/a/two'), name: 'two', held: { name: 'two' } });
+    workspaces.resume(at('/a/one'));
+    workspaces.adopt({ path: at('/a/three'), name: 'three', held: { name: 'three' } });
 
     expect(closed).toEqual(['two']);
   });
@@ -320,11 +323,11 @@ describe('P-02 open projects, in the shell', () => {
     const { workspaces, closed } = twoOpen();
     const replacement = { spent: 0 };
 
-    workspaces.adopt({ path: '/a/one', name: 'one', held: replacement });
+    workspaces.adopt({ path: at('/a/one'), name: 'one', held: replacement });
 
     expect(closed).toHaveLength(1);
-    expect(workspaces.open.filter((one) => one.path === '/a/one')).toHaveLength(1);
-    expect(workspaces.find('/a/one')?.held).toBe(replacement);
+    expect(workspaces.open.filter((one) => one.path === at('/a/one'))).toHaveLength(1);
+    expect(workspaces.find(at('/a/one'))?.held).toBe(replacement);
   });
 
   it('lets everything go on the way out, once each', () => {
@@ -342,8 +345,8 @@ describe('P-02 open projects, in the shell', () => {
 /* ========================================================================== */
 
 describe('P-03 desks, in the window', () => {
-  const ONE = { path: '/a/one', name: 'one' };
-  const TWO = { path: '/a/two', name: 'two' };
+  const ONE = { path: at('/a/one'), name: 'one' };
+  const TWO = { path: at('/a/two'), name: 'two' };
 
   const spent = (minor: number): AgentEvent => ({
     type: 'spend',
@@ -443,7 +446,7 @@ describe('P-03 desks, in the window', () => {
 
   it('ignores an event for a project that is not open rather than inventing one', () => {
     const desks = twoDesks();
-    const after = receive(desks, to('/a/never-opened', heard('hello?')));
+    const after = receive(desks, to(at('/a/never-opened'), heard('hello?')));
 
     expect(after).toBe(desks);
     expect(Object.keys(after.byPath)).toHaveLength(2);

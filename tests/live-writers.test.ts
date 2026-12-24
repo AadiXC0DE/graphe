@@ -111,7 +111,7 @@ describe('a folder somebody is writing in is not swept, and is named', () => {
       expect(live.who(idle.value.folder)).toBeNull();
       expect(live.who(busy.value.folder)).toBe('conversation B');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -163,7 +163,7 @@ describe('a folder somebody is writing in is not swept, and is named', () => {
       expect(given).toEqual([]);
       expect(existsSync(made.value.folder)).toBe(true);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -182,15 +182,15 @@ describe('a folder somebody is writing in is not swept, and is named', () => {
     const link = `${real}-link`;
     try {
       await mkdir(path.join(real, 'copy'), { recursive: true });
-      await symlink(real, link);
+      await symlink(real, link, 'junction');
       const locks = new WorkspaceLocks();
       locks.request(ticket(path.join(real, 'copy'), 'run-1', 'conversation A'));
 
       const live = liveFor(locks);
       expect(live.who(path.join(link, 'copy'))).toBe('conversation A');
     } finally {
-      await rm(real, { recursive: true, force: true });
-      await rm(link, { recursive: true, force: true });
+      await rm(real, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      await rm(link, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -212,7 +212,7 @@ describe('the sweep that decides, not only the sweep that removes', () => {
       expect(await sweep([taken])).toEqual({ removed: 0, freed: 0 });
       expect(existsSync(folder)).toBe(true);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

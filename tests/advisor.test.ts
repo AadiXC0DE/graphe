@@ -240,7 +240,7 @@ describe('remembering the choice', () => {
   };
 
   afterEach(async () => {
-    for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+    for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('starts with nobody advising', async () => {

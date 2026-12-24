@@ -153,7 +153,7 @@ describe('a decision per file', () => {
       // The file kept as yours is untouched, which is the whole promise.
       expect(await readFile(path.join(repo, 'two.txt'), 'utf8')).toBe('two\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 

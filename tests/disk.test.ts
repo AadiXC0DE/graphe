@@ -10,6 +10,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { canClear, folderNamed, measureFolders, whatToSweep, type Sweepable } from '../src/work/storage';
@@ -40,7 +42,7 @@ describe('the storage rows', () => {
   });
 
   it('know where each row is, and nothing at all for a name they do not have', () => {
-    expect(folderNamed('/data', 'Scratch')).toBe('/data/scratch');
+    expect(folderNamed('/data', 'Scratch')).toBe(join('/data', 'scratch'));
     expect(folderNamed('/data', 'Nothing')).toBeNull();
   });
 

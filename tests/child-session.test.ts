@@ -205,7 +205,7 @@ afterAll(async () => {
   delete process.env['GRAPHE_RUNTIME_CHILD'];
   delete process.env['GRAPHE_SPIKE_MODEL'];
   await model?.stop();
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 }, 60_000);
 
 /** What the shell would pass for a real conversation, narrowed to the two

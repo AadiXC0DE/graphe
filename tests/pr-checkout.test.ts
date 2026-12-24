@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(scratch, { recursive: true, force: true });
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** A remote publishing pull requests the way GitHub does. */
@@ -323,7 +323,7 @@ describe('taking a review checkout away', () => {
     expect(removed.ok).toBe(false);
     expect(removed.ok ? '' : removed.because).toContain(one.folder);
     expect(existsSync(one.folder)).toBe(true);
-    expect(git(['worktree', 'list', '--porcelain'])).toContain(one.folder);
+    expect(git(['worktree', 'list', '--porcelain'])).toContain(one.folder.replaceAll('\\', '/'));
     expect(git(['rev-parse', `refs/heads/${one.branch}`]).trim()).toBe(head);
   });
 
@@ -351,7 +351,7 @@ describe('taking a review checkout away', () => {
 
     expect(removed).toEqual({ ok: true });
     expect(existsSync(one.folder)).toBe(false);
-    expect(git(['worktree', 'list', '--porcelain'])).not.toContain(one.folder);
+    expect(git(['worktree', 'list', '--porcelain'])).not.toContain(one.folder.replaceAll('\\', '/'));
     // The branch is where the head is kept, so it stays.
     expect(git(['rev-parse', `refs/heads/${one.branch}`]).trim()).toBe(head);
   });

@@ -49,7 +49,7 @@ describe('import end to end', () => {
     } finally {
       if (oldData === undefined) delete process.env.XDG_DATA_HOME;
       else process.env.XDG_DATA_HOME = oldData;
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, REALLY_RUNS);
 });
@@ -69,7 +69,7 @@ describe('what the connect screen is allowed to offer', () => {
       expect(anthropic?.methods).not.toContain('oauth');
       expect(anthropic?.methods).toContain('api-key');
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, REALLY_RUNS);
 
@@ -83,7 +83,7 @@ describe('what the connect screen is allowed to offer', () => {
       // there says who it is rather than pretending to be somebody else.
       expect(codex?.methods).toContain('oauth');
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, REALLY_RUNS);
 });

@@ -140,7 +140,7 @@ describe('a symlink that leaves the project', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'graphe-adapter-workspace-'));
     const outside = mkdtempSync(join(tmpdir(), 'graphe-adapter-outside-'));
     try {
-      symlinkSync(outside, join(workspace, 'escape'), 'dir');
+      symlinkSync(outside, join(workspace, 'escape'), 'junction');
       const { order, events, runThroughPi } = harness({
         guardFacts: { projectRoot: workspace, howFar: 'changing' },
       });
@@ -151,8 +151,8 @@ describe('a symlink that leaves the project', () => {
       expect(order).toEqual(['blocked']);
       expect(events.some((event) => event.type === 'tool-start')).toBe(false);
     } finally {
-      rmSync(workspace, { recursive: true, force: true });
-      rmSync(outside, { recursive: true, force: true });
+      rmSync(workspace, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(outside, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -160,15 +160,15 @@ describe('a symlink that leaves the project', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'graphe-adapter-workspace-'));
     const outside = mkdtempSync(join(tmpdir(), 'graphe-adapter-outside-'));
     try {
-      symlinkSync(outside, join(workspace, 'escape'), 'dir');
+      symlinkSync(outside, join(workspace, 'escape'), 'junction');
       const { order, runThroughPi } = harness({ guardFacts: { projectRoot: workspace } });
       const outcome = await runThroughPi(call('read', { path: 'escape/canary.txt' }));
 
       expect(outcome?.block).toBe(true);
       expect(order).toEqual(['blocked']);
     } finally {
-      rmSync(workspace, { recursive: true, force: true });
-      rmSync(outside, { recursive: true, force: true });
+      rmSync(workspace, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(outside, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -886,8 +886,8 @@ describe('the interception point', () => {
       // In memory unless a path was given: nothing landed in the project.
       expect(readdirSync(projectRoot)).toEqual([]);
     } finally {
-      rmSync(projectRoot, { recursive: true, force: true });
-      rmSync(agentDir, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 
@@ -950,9 +950,9 @@ describe('the interception point', () => {
       expect(started.history).toEqual([]);
       started.dispose();
     } finally {
-      rmSync(projectRoot, { recursive: true, force: true });
-      rmSync(agentDir, { recursive: true, force: true });
-      rmSync(sessionDir, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(sessionDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 

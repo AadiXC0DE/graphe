@@ -37,7 +37,7 @@ import { noteOf, type Owner, type Written } from '../../src/work/written';
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function scratch(what: string): Promise<string> {

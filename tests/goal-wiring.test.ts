@@ -41,7 +41,7 @@ describe('the goal file is addressed by conversation', () => {
   });
 
   afterEach(async () => {
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('gives two conversations in one project two files', () => {

@@ -50,7 +50,7 @@ async function scratch(): Promise<string> {
 }
 
 afterAll(async () => {
-  for (const dir of made) await rm(dir, { recursive: true, force: true });
+  for (const dir of made) await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 const AT = 1_700_000_000_000;

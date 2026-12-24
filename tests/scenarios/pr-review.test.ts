@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(scratch, { recursive: true, force: true });
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** One commit published as pull request `number`, on top of `from` when it is
@@ -161,7 +161,7 @@ describe('T13: two fetches asked for at once', () => {
     // One of them made it and the other found it; neither repointed anything,
     // and the folder is at the fetched commit either way.
     expect([one.reused, two.reused].sort()).toEqual([false, true]);
-    expect(git(['worktree', 'list', '--porcelain']).split('\n').filter((line) => line === `worktree ${one.folder}`)).toHaveLength(1);
+    expect(git(['worktree', 'list', '--porcelain']).split('\n').filter((line) => line === `worktree ${one.folder.replaceAll('\\', '/')}`)).toHaveLength(1);
     expect(git(['rev-parse', 'HEAD'], one.folder).trim()).toBe(head);
   });
 

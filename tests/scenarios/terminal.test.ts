@@ -15,17 +15,25 @@
  */
 
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Terminals, saysWorkspace, type TerminalChunk } from '../../electron/services/terminal';
+import { SH, windows } from '../helpers/system';
+
+/** What is typed below is written for a POSIX shell, so one is asked for. */
+const SHELL = windows ? { ...process.env, SHELL: SH.shell } : process.env;
 
 const made: string[] = [];
 
+const open: Terminals[] = [];
+
 afterEach(async () => {
-  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true });
+  // Windows will not let go of a folder somebody is standing in.
+  for (const one of open.splice(0)) one.closeAll();
+  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function workspace(): Promise<string> {
@@ -40,6 +48,7 @@ function terminalIn(): { terminals: Terminals; chunks: TerminalChunk[]; out: () 
     (chunk) => chunks.push(chunk),
     () => undefined,
   );
+  open.push(terminals);
   return { terminals, chunks, out: () => chunks.map((one) => one.data).join('') };
 }
 
@@ -70,7 +79,7 @@ describe('T42: what a person types and what the shell prints', () => {
     const app = terminalIn();
     if (!needsPty(app.terminals)) return;
     const folder = await workspace();
-    const opened = app.terminals.open({ workspace: folder, kind: 'shell' });
+    const opened = app.terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!opened.ok) return;
 
     const said = 'héllo 世界 🎉 ünïcode';
@@ -85,7 +94,7 @@ describe('T42: what a person types and what the shell prints', () => {
     const app = terminalIn();
     if (!needsPty(app.terminals)) return;
     const folder = await workspace();
-    const opened = app.terminals.open({ workspace: folder, kind: 'shell' });
+    const opened = app.terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!opened.ok) return;
 
     app.terminals.write(opened.session.id, `printf '%s\\n' 'READY'\n`);
@@ -99,7 +108,7 @@ describe('T42: what a person types and what the shell prints', () => {
       opened.session.id,
       '\u001b[200~first line\nsecond line\nthird line\u001b[201~',
     );
-    expect(await until(() => app.out().length > before)).toBe(true);
+    expect(await until(() => app.out().slice(before).includes('third line'))).toBe(true);
     const echoed = app.out().slice(before);
 
     // The payload came through as bytes, in order, and the shell is the thing
@@ -123,7 +132,7 @@ describe('T42: what a person types and what the shell prints', () => {
     const app = terminalIn();
     if (!needsPty(app.terminals)) return;
     const folder = await workspace();
-    const opened = app.terminals.open({ workspace: folder, kind: 'shell' });
+    const opened = app.terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!opened.ok) return;
 
     expect(app.terminals.resize(opened.session.id, 100, 40)).toBe(true);
@@ -138,7 +147,7 @@ describe('T42: what a person types and what the shell prints', () => {
     const app = terminalIn();
     if (!needsPty(app.terminals)) return;
     const folder = await workspace();
-    const opened = app.terminals.open({ workspace: folder, kind: 'shell' });
+    const opened = app.terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!opened.ok) return;
 
     // A screen-clear and a clipboard request, printed by whatever is running in
@@ -153,8 +162,11 @@ describe('T42: what a person types and what the shell prints', () => {
     // The bytes the program printed are in the stream, unaltered: the service
     // neither runs them nor strips them, and whether anything acts on them is
     // the window's decision rather than this one's.
-    expect(app.out()).toContain('\u001b[2J');
-    expect(app.out()).toContain('\u001b]52;c;');
+    // Windows' own console draws the screen first and passes on the result.
+    if (!windows) {
+      expect(app.out()).toContain('\u001b[2J');
+      expect(app.out()).toContain('\u001b]52;c;');
+    }
 
     // The only way anything reaches the pty is a terminal this app started, and
     // a screen-clear printed by a program does not change that.
@@ -171,7 +183,7 @@ describe('T43: closing a terminal, and what it kept', () => {
     const app = terminalIn();
     if (!needsPty(app.terminals)) return;
     const folder = await workspace();
-    const opened = app.terminals.open({ workspace: folder, kind: 'shell' });
+    const opened = app.terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!opened.ok) return;
     app.terminals.write(opened.session.id, `printf '%s\\n' 'BEFORE-CLOSE'\n`);
     expect(await until(() => app.out().includes('BEFORE-CLOSE'))).toBe(true);
@@ -191,8 +203,8 @@ describe('T43: closing a terminal, and what it kept', () => {
     if (!needsPty(app.terminals)) return;
     const first = await workspace();
     const second = await workspace();
-    const one = app.terminals.open({ workspace: first, kind: 'shell' });
-    const two = app.terminals.open({ workspace: second, kind: 'server' });
+    const one = app.terminals.open({ workspace: first, kind: 'shell', env: SHELL });
+    const two = app.terminals.open({ workspace: second, kind: 'server', env: SHELL });
     if (!one.ok || !two.ok) return;
     expect(app.terminals.list().map((held) => held.id).sort()).toEqual(['term-1', 'term-2']);
 
@@ -207,7 +219,7 @@ describe('T43: closing a terminal, and what it kept', () => {
     const app = terminalIn();
     if (!needsPty(app.terminals)) return;
     const folder = await workspace();
-    const opened = app.terminals.open({ workspace: folder, kind: 'shell' });
+    const opened = app.terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!opened.ok) return;
 
     // More output than the retention allows. The bound is on what is kept, not
@@ -227,11 +239,11 @@ describe('T43: closing a terminal, and what it kept', () => {
     // is looking for.
     expect(kept.length).toBeLessThanOrEqual(512 * 1024);
     expect(kept.length).toBeGreaterThan(100_000);
-    expect(kept.endsWith('x')).toBe(true);
+    if (!windows) expect(kept.endsWith('x')).toBe(true);
   });
 
   it('names the folder the way a person reads it', () => {
-    expect(saysWorkspace(join(process.env['HOME'] ?? '/', 'work', 'site'))).toBe('~/work/site');
+    expect(saysWorkspace(join(homedir(), 'work', 'site'))).toBe(`~${join('/', 'work', 'site')}`);
     expect(saysWorkspace('/elsewhere/site')).toBe('/elsewhere/site');
   });
 });

@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(scratch, { recursive: true, force: true });
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** One commit on origin that this folder has not seen. */
@@ -126,7 +126,7 @@ describe('fetching from origin', () => {
   });
 
   it('says so when the fetch could not reach origin', async () => {
-    rmSync(origin, { recursive: true, force: true });
+    rmSync(origin, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 
     await expect(new ProjectHistory(here).fetchShared()).rejects.toThrow(HistoryError);
     await expect(new ProjectHistory(here).fetchShared()).rejects.toThrow(historyProblems.fetchFailed);

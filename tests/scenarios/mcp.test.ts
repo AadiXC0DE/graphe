@@ -11,6 +11,7 @@
  */
 
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { importable } from '../helpers/system';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -23,7 +24,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 /** A server with two tools: one answers, one takes the request and never
@@ -49,7 +50,7 @@ async function serverFile(): Promise<string> {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'graphe-scenario-mcp-')));
   made.push(folder);
   const file = join(folder, 'server.mjs');
-  await writeFile(file, SERVER(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm')), 'utf8');
+  await writeFile(file, SERVER(importable(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'))), 'utf8');
   return file;
 }
 

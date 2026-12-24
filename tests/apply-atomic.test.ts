@@ -23,6 +23,7 @@ import {
   createWorktree,
   type RunGit,
 } from '../src/history/worktree';
+import { windows } from './helpers/system';
 
 const spawn = promisify(execFile);
 
@@ -94,7 +95,7 @@ describe('a file arrives whole or not at all', () => {
       );
       expect(writingLeftInside(repo)).toEqual([]);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -119,11 +120,12 @@ describe('a file arrives whole or not at all', () => {
         '.nav { display: flex; }\n',
       );
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
-  it('keeps a script runnable on the way home', async () => {
+  // Windows has no execute bit to keep.
+  it.skipIf(windows)('keeps a script runnable on the way home', async () => {
     const repo = await freshRepo();
     try {
       const made = await createWorktree(git(), repo, 'review', null);
@@ -139,7 +141,7 @@ describe('a file arrives whole or not at all', () => {
       const landed = await stat(path.join(repo, 'deploy.sh'));
       expect(landed.mode & 0o111).not.toBe(0);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -156,7 +158,7 @@ describe('a file arrives whole or not at all', () => {
       expect((await bringBack(git(), repo, folder)).ok).toBe(true);
       expect(await readFile(path.join(repo, 'logo.png'))).toEqual(bytes);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -175,7 +177,7 @@ describe('a file arrives whole or not at all', () => {
       await expect(stat(path.join(repo, 'hero.css'))).rejects.toThrow();
       expect(writingLeftInside(repo)).toEqual([]);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 

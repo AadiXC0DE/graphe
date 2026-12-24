@@ -42,7 +42,7 @@ async function newFolder(): Promise<string> {
 }
 
 afterAll(() => {
-  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+  for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 function run(command: string, args: readonly string[]): Promise<number> {
@@ -264,7 +264,7 @@ describe('when it cannot be applied', () => {
     }
   });
 
-  it('refuses to pretend when there is nowhere to bind', async () => {
+  it.skipIf(process.platform === 'win32')('refuses to pretend when there is nowhere to bind', async () => {
     const bound = await hold('/bin/sh', [], { writable: ['/no/such/folder/anywhere'], reach: 'nothing' });
     expect(bound.held).toBe(false);
     if (bound.held) return;

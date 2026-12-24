@@ -241,7 +241,7 @@ describe('the gate closes the moment work begins', () => {
     );
     screened.workBegan(call('browserclick', { selector: '#go' }));
     expect(screened.gate()).toBe('open');
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('is closed on every road a call takes to actually running', () => {
@@ -300,7 +300,7 @@ describe('the gate closes the moment work begins', () => {
     expect(events.some((one) => one.type === 'asked-first')).toBe(true);
     guard.asking.abandonAll();
     expect(await first).toBe(askWords.skipped);
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('reopens for a new request and never for a message landing mid-run', () => {
@@ -332,7 +332,7 @@ describe('the gate closes the moment work begins', () => {
     // And there is exactly one place the session opens it.
     const opens = adapter.split('\n').filter((line) => /reopenGate\(\);/.test(line));
     expect(opens).toHaveLength(1);
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 });
 
@@ -442,7 +442,7 @@ describe('every question has an ending', () => {
         'guard.releaseEverything()',
       );
     }
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('says out loud that the card has been taken away', () => {

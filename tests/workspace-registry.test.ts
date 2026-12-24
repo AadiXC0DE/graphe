@@ -52,7 +52,7 @@ function scratch(): string {
 }
 
 afterAll(() => {
-  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  for (const dir of made) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 const NOW = 1_700_000_000_000;
@@ -69,7 +69,7 @@ describe('a project seen twice', () => {
   it('is found again through a symlink to the same folder', () => {
     const root = scratch();
     const link = join(scratch(), 'alias');
-    symlinkSync(root, link);
+    symlinkSync(root, link, 'junction');
     const first = ensureProject(emptyIndex(), root);
     expect(projectAtPath(first.index, link)?.projectId).toBe(first.project.projectId);
     expect(canonical(link)).toBe(canonical(root));
@@ -127,7 +127,7 @@ describe('a workspace', () => {
   it('is the one its folder resolves to, symlink or not', () => {
     const root = scratch();
     const link = join(scratch(), 'alias');
-    symlinkSync(root, link);
+    symlinkSync(root, link, 'junction');
     const project = ensureProject(emptyIndex(), root);
     const added = addWorkspace(project.index, {
       projectId: project.project.projectId,

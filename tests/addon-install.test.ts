@@ -28,7 +28,7 @@ import { runHelper } from '../src/share/run';
 const made: string[] = [];
 
 afterEach(async () => {
-  for (const folder of made.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const folder of made.splice(0)) await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** A package on this disk, so nothing here reaches a registry. */

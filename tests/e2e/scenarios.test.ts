@@ -622,7 +622,7 @@ describe('S-11 a goal set through the shell rather than through the harness', ()
       });
       expect(await GoalFile.read('/work/site', base, '/sessions/b.jsonl')).toBeNull();
     } finally {
-      await rm(base, { recursive: true, force: true });
+      await rm(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 

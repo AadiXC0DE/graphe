@@ -41,7 +41,7 @@ vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 const spawn = promisify(execFile);
@@ -117,7 +117,7 @@ let fresh: string | null = null;
 
 beforeAll(async () => {
   const out = await scratch('graphe-ops-build-');
-  await spawn('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir'], {
+  await spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', out, '--emptyOutDir'], {
     cwd: process.cwd(),
     maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, NODE_ENV: 'production' },

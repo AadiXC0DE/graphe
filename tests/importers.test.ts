@@ -155,7 +155,7 @@ describe('the file readers', () => {
       ]);
       expect(found).toHaveLength(2);
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -191,7 +191,7 @@ describe('credentialFor', () => {
       );
       expect(token?.secret).toBe('sess-1');
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -207,7 +207,7 @@ describe('credentialFor', () => {
       );
       expect(gone).toBeNull();
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

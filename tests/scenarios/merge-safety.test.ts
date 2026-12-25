@@ -112,7 +112,8 @@ describe('T14: a merge asked for while the project has work in it', () => {
 /* -------------------------------------------------------------------------- */
 
 describe('T15: the awkward kinds of change, brought in', () => {
-  it.runIf(linksFiles)('carries bytes, a rename, a deletion, a mode and a symlink across whole', async () => {
+  // Git for Windows keeps links as text unless it was installed otherwise.
+  it.runIf(linksFiles && process.platform !== 'win32')('carries bytes, a rename, a deletion, a mode and a symlink across whole', async () => {
     const { repo, folder } = await isolated();
     const at = (path: string): string => join(folder, path);
 

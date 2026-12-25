@@ -1,3 +1,5 @@
+import { picturesIn } from '../diff/pictures';
+import PictureDiff from './PictureDiff';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { foldIn, foldUnchanged } from '../diff/collapse';
@@ -580,6 +582,8 @@ export default function DiffView({
     }
 
     if (entry.kind === 'whole') {
+      const names = picturesIn(entry.file);
+      if (names !== null) return <PictureDiff names={names} otherwise={WORDS.whole} />;
       return (
         <p className="diffview__whole">
           {entry.file.binary ? WORDS.whole : DIFF_SAYS.onlyMoved}

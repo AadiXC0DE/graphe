@@ -15,6 +15,7 @@ export type { ExtensionAnswer, ExtensionAsk };
  * see.
  */
 
+import type { PictureNames, PictureSides } from '../diff/pictures';
 import type { Appearance } from '../design/appearance';
 
 export type { Appearance };
@@ -1630,6 +1631,7 @@ export const CHANNEL = {
   repoLook: 'graphe:repo-look',
   repoComment: 'graphe:repo-comment',
   prDiff: 'graphe:pr-diff',
+  diffPictures: 'graphe:diff-pictures',
   prChecks: 'graphe:pr-checks',
   prCheckout: 'graphe:pr-checkout',
   prComments: 'graphe:pr-comments',
@@ -1920,6 +1922,8 @@ export type GrapheApi = {
   repoComment(number: number, body: string, where?: Where): Promise<Result<null>>;
   /** Every line one pull request changes, as unified diff text. */
   prDiff(number: number, where?: Where): Promise<Result<string>>;
+  /** Both versions of a changed picture. */
+  diffPictures(names: PictureNames, where?: Where): Promise<Result<PictureSides>>;
   /** What the checks on a pull request came to. An empty list means github said
    *  there are none; a refusal means it could not be asked. */
   prChecks(number: number, where?: Where): Promise<Result<readonly PullCheck[]>>;

@@ -15,6 +15,7 @@
  * never be the only thing standing between a typo and a session.
  */
 
+import type { PictureNames, PictureSides } from '../src/diff/pictures';
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
 import {
   CHANNEL,
@@ -279,6 +280,10 @@ const api: GrapheApi = {
 
   repoComment(number: number, body: string, where?: Where): Promise<Result<null>> {
     return ipcRenderer.invoke(CHANNEL.repoComment, number, body, named(where)) as Promise<Result<null>>;
+  },
+
+  diffPictures(names: PictureNames, where?: Where): Promise<Result<PictureSides>> {
+    return ipcRenderer.invoke(CHANNEL.diffPictures, names, named(where)) as Promise<Result<PictureSides>>;
   },
 
   prDiff(number: number, where?: Where): Promise<Result<string>> {

@@ -645,10 +645,20 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       // It was told what had been said before it arrived.
       expect(readFileSync(join(state, 'heard.jsonl'), 'utf8')).toContain('the first question');
 
+      // Chosen before a word was said, it is still this project's conversation.
+      await window.getByRole('button', { name: 'New conversation' }).first().click();
+      await window.locator('.welcome__title').first().waitFor();
+      // The chip names who will answer, before anybody has.
+      await vi.waitFor(async () => expect(await window.locator('.thinking__label').first().innerText()).toBe('Scripted agent'), { timeout: 30_000 });
+      const listed = await window.locator('.shelf__list li').count();
+      await ask('hello', 'Hello there.');
+      await vi.waitFor(async () => expect(await window.locator('.shelf__list li').count()).toBe(listed + 1), { timeout: 30_000 });
+      await window.locator('.tabs__title').first().click();
+
       await choose('Scripted replies');
       await ask('the last question', 'Pi again.');
       expect(await window.locator('.message--graphe').count()).toBe(3);
-      expect(await window.locator('.tabs__title').count()).toBe(1);
+      expect(await window.locator('.tabs__title').count()).toBe(2);
 
       expect(errorsIn(await readWhenWritten(join(profile, 'logs', 'graphe.log')))).toEqual([]);
       expect(thrown).toEqual([]);

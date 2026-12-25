@@ -350,6 +350,39 @@
   color: var(--text-muted);
 }
 
+.diffview__pictures {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.diffview__picture {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* One height, so the rows below do not move when a picture arrives. The checks
+   show where it is see-through. */
+.diffview__frame {
+  display: grid;
+  place-items: center;
+  height: 260px;
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: repeating-conic-gradient(var(--bg-sunken) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px;
+}
+
+.diffview__frame img {
+  max-width: 100%;
+  max-height: 258px;
+  object-fit: contain;
+}
+
 .diffview__piece {
   display: flex;
   align-items: center;

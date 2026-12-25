@@ -35,6 +35,7 @@
  */
 
 import type { GuardFacts } from '../guard/policy';
+import { folderIfNew } from './agent-record';
 import {
   asksAboutTheScreen,
   changesAnything,
@@ -3578,7 +3579,11 @@ const MOST_AFTER_SAYINGS = 3;
           : options.fresh === true
             ? pi.SessionManager.create(options.projectRoot, options.sessionDir)
             : pi.SessionManager.continueRecent(options.projectRoot, options.sessionDir)
-        : pi.SessionManager.open(options.sessionPath, dirname(options.sessionPath));
+        : pi.SessionManager.open(
+            options.sessionPath,
+            dirname(options.sessionPath),
+            folderIfNew(options.sessionPath, options.projectRoot),
+          );
 
   let session;
   try {

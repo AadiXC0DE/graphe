@@ -154,7 +154,7 @@ export default memo(function Turnstile({
             question={turn.question}
             detail={turn.detail}
             consequence={turn.consequence}
-            technical={showMe ? turn.real : undefined}
+            technical={turn.real}
             confirmLabel="Yes, go ahead"
             cancelLabel="No, leave it"
             onConfirm={() => onRespond(turn.id, turn.callId, "yes")}

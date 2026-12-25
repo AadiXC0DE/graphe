@@ -20,6 +20,7 @@
  * drifts away from the thing it is standing in for.
  */
 
+import type { PictureSides } from '../diff/pictures';
 import { readAppearance, type Appearance } from '../design/appearance';
 import type { AgentEvent, RunningPiece } from '../agent/types';
 import { themeFrom } from './theme';
@@ -1182,6 +1183,10 @@ let previewPlanMode = false;
 
     prDiff(): Promise<Result<string>> {
       return Promise.resolve(previewFail<string>());
+    },
+
+    diffPictures(): Promise<Result<PictureSides>> {
+      return Promise.resolve(done({ before: null, after: null }));
     },
 
     prChecks(): Promise<Result<readonly PullCheck[]>> {
@@ -2600,6 +2605,7 @@ function connect(): Bridge {
     repoLook: (where) => api.repoLook(where),
     repoComment: (number, body, where) => api.repoComment(number, body, where),
     prDiff: (number, where) => api.prDiff(number, where),
+    diffPictures: (names, where) => api.diffPictures(names, where),
     prChecks: (number, where) => api.prChecks(number, where),
     prCheckout: (number, where) => api.prCheckout(number, where),
     prComments: (number, where) => api.prComments(number, where),

@@ -104,7 +104,7 @@ async function resolveFrom(name, fromDir) {
     const manifest = await readJson(join(candidate, 'package.json'));
     if (manifest !== null) return { dir: candidate, manifest };
     const parent = dirname(dir);
-    if (parent === dir || !dir.startsWith(root.replace(/\/$/, ''))) return null;
+    if (parent === dir || !`${dir}${sep}`.startsWith(root)) return null;
     dir = parent;
   }
 }
@@ -253,20 +253,38 @@ export async function unpackRules() {
  *  framework where the translations actually are. Runs before the ad-hoc
  *  signature is applied, because it changes bytes the signature covers. */
 export async function leaveOutTheLanguages(context) {
-  if (context.electronPlatformName !== 'darwin') return;
-  const at = join(
-    context.appOutDir,
-    `${context.packager.appInfo.productFilename}.app`,
-    'Contents/Frameworks/Electron Framework.framework/Versions/A/Resources',
-  );
-  const kept = ['en.lproj'];
+  const mac = context.electronPlatformName === 'darwin';
+  const at = mac
+    ? join(
+        context.appOutDir,
+        `${context.packager.appInfo.productFilename}.app`,
+        'Contents/Frameworks/Electron Framework.framework/Versions/A/Resources',
+      )
+    : join(context.appOutDir, 'locales');
+  const isOne = (name) => name.endsWith(mac ? '.lproj' : '.pak');
+  // Chromium will not start without the language it falls back to.
+  const kept = mac ? 'en.lproj' : 'en-US.pak';
   let gone = 0;
   for (const name of await readdir(at)) {
-    if (!name.endsWith('.lproj') || kept.includes(name)) continue;
+    if (!isOne(name) || name === kept) continue;
     await rm(join(at, name), { recursive: true, force: true });
     gone += 1;
   }
   console.log(`  • left out ${gone} translations of Chromium's own interface`);
+}
+
+/** Terminal binaries for the systems this build is not for. */
+export async function leaveOutOtherSystems(context) {
+  const resources =
+    context.electronPlatformName === 'darwin'
+      ? join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents/Resources')
+      : join(context.appOutDir, 'resources');
+  const at = join(resources, 'app.asar.unpacked/node_modules/node-pty/prebuilds');
+  // electron-builder numbers architectures: 1 is x64, 3 is arm64.
+  const kept = `${context.electronPlatformName}-${context.arch === 3 ? 'arm64' : 'x64'}`;
+  for (const name of await readdir(at).catch(() => [])) {
+    if (name !== kept) await rm(join(at, name), { recursive: true, force: true });
+  }
 }
 
 if (isMain(import.meta.url)) {

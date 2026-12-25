@@ -35,7 +35,7 @@
     "licenses:check": "node scripts/third-party-licenses.mjs --check",
     "icon": "node scripts/make-icon.mjs",
     "package": "node scripts/package-app.mjs",
-    "package:quick": "node scripts/package-app.mjs --arm64",
+    "package:quick": "node scripts/package-app.mjs --quick",
     "verify:package": "node scripts/verify-package.mjs",
     "eval": "node scripts/eval.mjs",
     "eval:json": "node scripts/eval.mjs --json",

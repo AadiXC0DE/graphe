@@ -37,7 +37,7 @@ import { join } from 'node:path';
 
 import adhocSign from './scripts/adhoc-sign.mjs';
 import { squeezeDiskImages } from './scripts/squeeze-dmg.mjs';
-import { leaveOut, leaveOutTheLanguages, unpackRules } from './scripts/what-ships.mjs';
+import { leaveOut, leaveOutOtherSystems, leaveOutTheLanguages, unpackRules } from './scripts/what-ships.mjs';
 
 /**
  * Keep this version's source maps where a stack trace can still be read.
@@ -91,6 +91,8 @@ export default async function config() {
       '!node_modules/@earendil-works/pi-coding-agent/{docs,examples}/**',
       '!node_modules/**/{test,tests,__tests__,example,examples}/**',
       '!node_modules/**/*.map',
+      '!node_modules/**/*.pdb',
+      '!node_modules/node-pty/{deps,src,third_party}/**',
       // Everything already compiled into dist/ and dist-electron/. Worked out
       // from the tree on disk, because a written list goes stale silently.
       ...(await leaveOut()),
@@ -106,10 +108,8 @@ export default async function config() {
       'skills',
     ],
 
-    // Nothing in the tree compiles. The .node files that are in there are
-    // prebuilt binaries belonging to Pi's terminal interface, which this app
-    // never loads, and a rebuild against Electron's headers would be several
-    // minutes spent producing the same files.
+    // Nothing here needs rebuilding: node-pty is N-API, so the copy npm
+    // installed already loads in Electron.
     npmRebuild: false,
 
     asar: true,
@@ -131,6 +131,7 @@ export default async function config() {
     afterPack: async (context) => {
       await keepTheMaps(context.packager.appInfo.version);
       await leaveOutTheLanguages(context);
+      await leaveOutOtherSystems(context);
       await adhocSign(context);
     },
 
@@ -140,7 +141,6 @@ export default async function config() {
       // category describes what the app does to a machine, not who it is for.
       category: 'public.app-category.developer-tools',
       icon: 'build/icon.icns',
-      // Placeholder artwork — see build/README.md.
       darkModeSupport: true,
       identity: null,
       // Both of these are only meaningful with a real Developer ID, and leaving
@@ -174,6 +174,32 @@ export default async function config() {
           'Graphe listens only while you hold the button, so you can say a change instead of typing it.',
         NSCameraUsageDescription: false,
       },
+    },
+
+    win: {
+      icon: 'build/icon.ico',
+      target: [{ target: 'nsis' }, { target: 'zip' }],
+      // No certificate, so there is nothing to sign with; SmartScreen says so
+      // on first run and the README tells people what they will see.
+      signExecutable: false,
+    },
+
+    nsis: {
+      // One folder for this account, no administrator prompt.
+      oneClick: false,
+      perMachine: false,
+      allowToChangeInstallationDirectory: true,
+      artifactName: '${productName}-${version}-win-${arch}-setup.${ext}',
+    },
+
+    linux: {
+      icon: 'build/icons',
+      category: 'Development',
+      synopsis: 'Agentic coding platform for the desktop',
+      maintainer: 'Graphe contributors',
+      executableName: 'graphe',
+      artifactName: '${productName}-${version}-linux-${arch}.${ext}',
+      target: [{ target: 'AppImage' }, { target: 'deb' }],
     },
 
     dmg: {

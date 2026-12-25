@@ -56,7 +56,7 @@ export const RUNTIME = [
  *
  *  Matched as a prefix, because sharp's binaries arrive as a scope of
  *  per-platform packages rather than one folder. */
-const NEVER_LOADED = ['onnxruntime-node', 'sharp', '@img/'];
+export const NEVER_LOADED = ['onnxruntime-node', 'sharp', '@img/'];
 
 /** Files inside a package that is otherwise carried.
  *

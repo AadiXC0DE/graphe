@@ -9,7 +9,7 @@ what we depend on and why lives in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.
 Graphe is not a fork of any of these projects. We depend on them as published packages and have
 not modified their source. Their names and marks belong to their respective owners.
 
-326 packages, generated 2026-12-24 from package-lock.json 6cfd68308ddccca4.
+308 packages, generated 2026-12-25 from package-lock.json 6cfd68308ddccca4.
 
 ## Summary
 
@@ -51,8 +51,6 @@ not modified their source. Their names and marks belong to their respective owne
 | [@huggingface/jinja](https://github.com/huggingface/huggingface.js) | 0.5.13 | MIT |
 | [@huggingface/tokenizers](https://github.com/huggingface/tokenizers.js#readme) | 0.2.0 | Apache-2.0 |
 | [@huggingface/transformers](https://github.com/huggingface/transformers.js#readme) | 4.3.2 | Apache-2.0 |
-| [@img/colour](https://github.com/lovell/colour) | 1.1.0 | MIT |
-| [@img/sharp-win32-x64](https://sharp.pixelplumbing.com) | 0.35.6 | Apache-2.0 AND LGPL-3.0-or-later |
 | [@isaacs/nonrecursive-glob-match](https://github.com/isaacs/nonrecursive-glob-match) | 1.1.10 | BlueOak-1.0.0 |
 | [@mermaid-js/core](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
 | [@mermaid-js/diagram-agentflow](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
@@ -125,7 +123,6 @@ not modified their source. Their names and marks belong to their respective owne
 | [@ungap/structured-clone](https://github.com/ungap/structured-clone#readme) | 1.4.1 | ISC |
 | [@xterm/xterm](https://github.com/xtermjs/xterm.js) | 6.0.0 | MIT |
 | [accepts](https://github.com/jshttp/accepts) | 2.0.0 | MIT |
-| [adm-zip](https://github.com/cthackers/adm-zip) | 0.6.1 | MIT |
 | [agent-base](https://github.com/TooTallNate/proxy-agents) | 7.1.4 | MIT |
 | [agent-base](https://github.com/TooTallNate/proxy-agents) | 9.0.0 | MIT |
 | [ajv](https://ajv.js.org) | 8.20.0 | MIT |
@@ -154,11 +151,8 @@ not modified their source. Their names and marks belong to their respective owne
 | [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | 7.1.2 | MIT |
 | [data-uri-to-buffer](https://github.com/TooTallNate/node-data-uri-to-buffer) | 4.0.1 | MIT |
 | [debug](https://github.com/debug-js/debug) | 4.4.3 | MIT |
-| [define-data-property](https://github.com/ljharb/define-data-property#readme) | 1.1.4 | MIT |
-| [define-properties](https://github.com/ljharb/define-properties) | 1.2.1 | MIT |
 | [depd](https://github.com/dougwilson/nodejs-depd) | 2.0.0 | MIT |
 | [dequal](https://github.com/lukeed/dequal) | 2.0.3 | MIT |
-| [detect-libc](https://github.com/lovell/detect-libc) | 2.1.2 | Apache-2.0 |
 | [devlop](https://github.com/wooorm/devlop) | 1.1.0 | MIT |
 | [diff](https://github.com/kpdecker/jsdiff) | 8.0.4 | BSD-3-Clause |
 | [dunder-proto](https://github.com/es-shims/dunder-proto#readme) | 1.0.1 | MIT |
@@ -169,7 +163,6 @@ not modified their source. Their names and marks belong to their respective owne
 | [es-errors](https://github.com/ljharb/es-errors#readme) | 1.3.0 | MIT |
 | [es-object-atoms](https://github.com/ljharb/es-object-atoms#readme) | 1.1.2 | MIT |
 | [escape-html](https://github.com/component/escape-html) | 1.0.3 | MIT |
-| [escape-string-regexp](https://github.com/sindresorhus/escape-string-regexp) | 4.0.0 | MIT |
 | [etag](https://github.com/jshttp/etag) | 1.8.1 | MIT |
 | [eventsource](https://github.com/EventSource/eventsource#readme) | 3.0.7 | MIT |
 | [eventsource-parser](https://github.com/rexxars/eventsource-parser#readme) | 3.1.1 | MIT |
@@ -190,14 +183,11 @@ not modified their source. Their names and marks belong to their respective owne
 | [get-east-asian-width](https://github.com/sindresorhus/get-east-asian-width) | 1.6.0 | MIT |
 | [get-intrinsic](https://github.com/ljharb/get-intrinsic#readme) | 1.3.0 | MIT |
 | [get-proto](https://github.com/ljharb/get-proto#readme) | 1.0.1 | MIT |
-| [global-agent](https://github.com/gajus/global-agent) | 4.1.11 | BSD-3-Clause |
-| [globalthis](https://github.com/ljharb/System.global) | 1.0.4 | MIT |
 | [google-auth-library](https://github.com/googleapis/google-cloud-node/tree/main/core/packages/google-auth-library-nodejs) | 10.9.1 | Apache-2.0 |
 | [google-logging-utils](https://github.com/googleapis/google-cloud-node-core/tree/main/dev-packages/logging-utils) | 1.1.3 | Apache-2.0 |
 | [gopd](https://github.com/ljharb/gopd#readme) | 1.2.0 | MIT |
 | [graceful-fs](https://github.com/isaacs/node-graceful-fs) | 4.2.12 | BlueOak-1.0.0 |
 | [guid-typescript](https://github.com/NicolasDeveloper/guid-typescript) | 1.0.9 | ISC |
-| [has-property-descriptors](https://github.com/inspect-js/has-property-descriptors#readme) | 1.0.2 | MIT |
 | [has-symbols](https://github.com/ljharb/has-symbols#readme) | 1.1.0 | MIT |
 | [hasown](https://github.com/inspect-js/hasOwn#readme) | 2.0.4 | MIT |
 | [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | 9.0.7 | MIT |
@@ -231,7 +221,6 @@ not modified their source. Their names and marks belong to their respective owne
 | [marked](https://marked.js.org) | 18.0.11 | MIT |
 | [marked](https://marked.js.org) | 18.4.4 | MIT |
 | [marked-cjk-friendly](https://github.com/tats-u/markdown-cjk-friendly) | 0.1.2 | MIT |
-| [matcher](https://github.com/sindresorhus/matcher) | 4.0.0 | MIT |
 | [math-intrinsics](https://github.com/es-shims/math-intrinsics#readme) | 1.1.0 | MIT |
 | [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | 13.2.2 | MIT |
 | [media-typer](https://github.com/jshttp/media-typer) | 1.1.1 | MIT |
@@ -253,14 +242,11 @@ not modified their source. Their names and marks belong to their respective owne
 | [node-pty](https://github.com/microsoft/node-pty) | 1.1.0 | MIT |
 | [object-assign](https://github.com/sindresorhus/object-assign) | 4.1.1 | MIT |
 | [object-inspect](https://github.com/inspect-js/object-inspect) | 1.14.0 | MIT |
-| [object-keys](https://github.com/ljharb/object-keys) | 1.1.1 | MIT |
 | [on-finished](https://github.com/jshttp/on-finished) | 2.4.2 | MIT |
 | [once](https://github.com/isaacs/once) | 1.4.0 | ISC |
 | [oniguruma-parser](https://github.com/slevithan/oniguruma-parser) | 0.12.2 | MIT |
 | [oniguruma-to-es](https://github.com/slevithan/oniguruma-to-es) | 4.3.6 | MIT |
-| [onnxruntime-common](https://github.com/Microsoft/onnxruntime) | 1.30.0 | MIT |
 | [onnxruntime-common](https://github.com/Microsoft/onnxruntime) | 1.31.0-dev.20260911-2a43ec07e | MIT |
-| [onnxruntime-node](https://github.com/Microsoft/onnxruntime) | 1.30.0 | MIT |
 | [onnxruntime-web](https://github.com/Microsoft/onnxruntime) | 1.31.0-dev.20260914-8d85527a0 | MIT |
 | [openai](https://github.com/openai/openai-node) | 7.59.0 | Apache-2.0 |
 | [p-retry](https://github.com/sindresorhus/p-retry) | 4.6.2 | MIT |
@@ -293,12 +279,9 @@ not modified their source. Their names and marks belong to their respective owne
 | [safer-buffer](https://github.com/ChALkeR/safer-buffer) | 2.1.2 | MIT |
 | [scheduler](https://react.dev/) | 0.28.0 | MIT |
 | [semver](https://github.com/npm/node-semver) | 7.8.5 | ISC |
-| [semver](https://github.com/npm/node-semver) | 7.8.6 | ISC |
 | [send](https://github.com/pillarjs/send) | 1.2.1 | MIT |
-| [serialize-error](https://github.com/sindresorhus/serialize-error) | 8.1.0 | MIT |
 | [serve-static](https://github.com/expressjs/serve-static) | 2.2.1 | MIT |
 | [setprototypeof](https://github.com/wesleytodd/setprototypeof) | 1.2.0 | ISC |
-| [sharp](https://sharp.pixelplumbing.com) | 0.35.6 | Apache-2.0 |
 | [shebang-command](https://github.com/kevva/shebang-command) | 2.0.0 | MIT |
 | [shebang-regex](https://github.com/sindresorhus/shebang-regex) | 3.0.0 | MIT |
 | [shiki](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
@@ -316,7 +299,6 @@ not modified their source. Their names and marks belong to their respective owne
 | [trim-lines](https://github.com/wooorm/trim-lines) | 3.0.1 | MIT |
 | [ts-algebra](https://github.com/ThomasAribart/ts-algebra#readme) | 2.0.0 | MIT |
 | [tslib](https://www.typescriptlang.org/) | 2.9.1 | 0BSD |
-| [type-fest](https://github.com/sindresorhus/type-fest) | 0.20.2 | (MIT OR CC0-1.0) |
 | [type-is](https://github.com/jshttp/type-is) | 2.1.0 | MIT |
 | [typebox](https://github.com/sinclairzx81/typebox) | 1.3.27 | MIT |
 | [typebox](https://github.com/sinclairzx81/typebox) | 1.4.12 | MIT |
@@ -341,36 +323,6 @@ not modified their source. Their names and marks belong to their respective owne
 | [zod](https://zod.dev) | 4.6.7 | MIT |
 | [zod-to-json-schema](https://github.com/StefanTerdell/zod-to-json-schema) | 3.25.2 | ISC |
 | [zwitch](https://github.com/wooorm/zwitch) | 2.0.4 | MIT |
-
-## Not installed on this machine
-
-Optional dependencies for other platforms. They are not in this build, so nothing of theirs
-is redistributed by it — listed only so the absence is deliberate rather than a gap.
-
-- `@img/sharp-darwin-arm64`
-- `@img/sharp-darwin-x64`
-- `@img/sharp-freebsd-wasm32`
-- `@img/sharp-libvips-darwin-arm64`
-- `@img/sharp-libvips-darwin-x64`
-- `@img/sharp-libvips-linux-arm`
-- `@img/sharp-libvips-linux-arm64`
-- `@img/sharp-libvips-linux-ppc64`
-- `@img/sharp-libvips-linux-riscv64`
-- `@img/sharp-libvips-linux-s390x`
-- `@img/sharp-libvips-linux-x64`
-- `@img/sharp-libvips-linuxmusl-arm64`
-- `@img/sharp-libvips-linuxmusl-x64`
-- `@img/sharp-linux-arm`
-- `@img/sharp-linux-arm64`
-- `@img/sharp-linux-ppc64`
-- `@img/sharp-linux-riscv64`
-- `@img/sharp-linux-s390x`
-- `@img/sharp-linux-x64`
-- `@img/sharp-linuxmusl-arm64`
-- `@img/sharp-linuxmusl-x64`
-- `@img/sharp-webcontainers-wasm32`
-- `@img/sharp-win32-arm64`
-- `@img/sharp-win32-ia32`
 
 ## Licence texts
 
@@ -718,26 +670,6 @@ Licence: Apache-2.0
 <https://github.com/huggingface/transformers.js#readme>
 
 Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @img/colour 1.1.0
-
-<https://github.com/lovell/colour>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @img/sharp-win32-x64 0.35.6
-
-<https://sharp.pixelplumbing.com>
-
-Licence: Apache-2.0 AND LGPL-3.0-or-later
 
 ```
 [object Object]
@@ -1463,16 +1395,6 @@ Licence: MIT
 [object Object]
 ```
 
-### adm-zip 0.6.1
-
-<https://github.com/cthackers/adm-zip>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### agent-base 7.1.4
 
 <https://github.com/TooTallNate/proxy-agents>
@@ -1750,26 +1672,6 @@ Licence: MIT
 [object Object]
 ```
 
-### define-data-property 1.1.4
-
-<https://github.com/ljharb/define-data-property#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### define-properties 1.2.1
-
-<https://github.com/ljharb/define-properties>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### depd 2.0.0
 
 <https://github.com/dougwilson/nodejs-depd>
@@ -1785,16 +1687,6 @@ Licence: MIT
 <https://github.com/lukeed/dequal>
 
 Licence: MIT
-
-```
-[object Object]
-```
-
-### detect-libc 2.1.2
-
-<https://github.com/lovell/detect-libc>
-
-Licence: Apache-2.0
 
 ```
 [object Object]
@@ -1893,16 +1785,6 @@ Licence: MIT
 ### escape-html 1.0.3
 
 <https://github.com/component/escape-html>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### escape-string-regexp 4.0.0
-
-<https://github.com/sindresorhus/escape-string-regexp>
 
 Licence: MIT
 
@@ -2110,26 +1992,6 @@ Licence: MIT
 [object Object]
 ```
 
-### global-agent 4.1.11
-
-<https://github.com/gajus/global-agent>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### globalthis 1.0.4
-
-<https://github.com/ljharb/System.global>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### google-auth-library 10.9.1
 
 <https://github.com/googleapis/google-cloud-node/tree/main/core/packages/google-auth-library-nodejs>
@@ -2178,16 +2040,6 @@ Licence: ISC
 
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
-
-### has-property-descriptors 1.0.2
-
-<https://github.com/inspect-js/has-property-descriptors#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
 
 ### has-symbols 1.1.0
 
@@ -2517,16 +2369,6 @@ Licence: MIT
 [object Object]
 ```
 
-### matcher 4.0.0
-
-<https://github.com/sindresorhus/matcher>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### math-intrinsics 1.1.0
 
 <https://github.com/es-shims/math-intrinsics#readme>
@@ -2737,16 +2579,6 @@ Licence: MIT
 [object Object]
 ```
 
-### object-keys 1.1.1
-
-<https://github.com/ljharb/object-keys>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### on-finished 2.4.2
 
 <https://github.com/jshttp/on-finished>
@@ -2787,25 +2619,7 @@ Licence: MIT
 [object Object]
 ```
 
-### onnxruntime-common 1.30.0
-
-<https://github.com/Microsoft/onnxruntime>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
 ### onnxruntime-common 1.31.0-dev.20260911-2a43ec07e
-
-<https://github.com/Microsoft/onnxruntime>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### onnxruntime-node 1.30.0
 
 <https://github.com/Microsoft/onnxruntime>
 
@@ -3132,29 +2946,9 @@ Licence: ISC
 [object Object]
 ```
 
-### semver 7.8.6
-
-<https://github.com/npm/node-semver>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
 ### send 1.2.1
 
 <https://github.com/pillarjs/send>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### serialize-error 8.1.0
-
-<https://github.com/sindresorhus/serialize-error>
 
 Licence: MIT
 
@@ -3177,16 +2971,6 @@ Licence: MIT
 <https://github.com/wesleytodd/setprototypeof>
 
 Licence: ISC
-
-```
-[object Object]
-```
-
-### sharp 0.35.6
-
-<https://sharp.pixelplumbing.com>
-
-Licence: Apache-2.0
 
 ```
 [object Object]
@@ -3357,16 +3141,6 @@ Licence: MIT
 <https://www.typescriptlang.org/>
 
 Licence: 0BSD
-
-```
-[object Object]
-```
-
-### type-fest 0.20.2
-
-<https://github.com/sindresorhus/type-fest>
-
-Licence: (MIT OR CC0-1.0)
 
 ```
 [object Object]

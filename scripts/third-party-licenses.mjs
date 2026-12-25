@@ -45,6 +45,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './tools.mjs';
+import { NEVER_LOADED } from './what-ships.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outFile = join(root, 'THIRD-PARTY-LICENSES.md');
@@ -168,6 +169,8 @@ export async function collect(rootDir = root) {
 
   while (queue.length > 0) {
     const wanted = queue.shift();
+    // Left out of the bundle, and a different binary on every system.
+    if (NEVER_LOADED.some((dead) => wanted.name === dead || wanted.name.startsWith(dead))) continue;
     const resolved = await resolvePackageDir(wanted.name, wanted.from);
     if (resolved === null) {
       // Legitimate for an optional dependency built for another platform.

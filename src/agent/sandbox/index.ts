@@ -75,7 +75,7 @@ export const SENTENCE: Record<Why, string> = {
   'no-boundary-here': 'This computer has no boundary of its own to put around the work, so only the Guard is watching.',
   'piece-missing': 'The part of this computer that holds work inside a folder is not installed, so only the Guard is watching.',
   'not-holding': 'This computer offered to hold work inside a folder and then let a change through anyway, so I am not counting on it. Only the Guard is watching.',
-  'boundary-refused': 'This version of macOS no longer holds work inside a folder for me, so only the Guard is watching.',
+  'boundary-refused': 'This computer would not hold work inside a folder for me, so only the Guard is watching.',
   'nowhere-to-bind': 'I could not work out which folder to hold the work inside, so only the Guard is watching.',
 };
 
@@ -161,10 +161,18 @@ async function prove(kind: 'seatbelt' | 'bubblewrap', tool: string): Promise<Loo
     // `$0` rather than the path inside the script: nothing about the path is
     // ever read as shell.
     const ran = await runOnce(wrap(kind, tool, bounds, '/bin/sh', ['-c', ': > "$0"', outside]));
+    // A boundary nothing can start inside refuses everything, which is not the
+    // same as holding. A write in the bound folder has to go through.
+    const inside = await runOnce(
+      wrap(kind, tool, bounds, '/bin/sh', ['-c', ': > "$0"', join(scratch, 'inside')]),
+    );
     const leaked = existsSync(outside);
     if (leaked) await unlink(outside).catch(() => {});
     if (ran.ok || leaked) {
       return { ok: false, why: 'not-holding', detail: `${kind} allowed a write to ${outside}` };
+    }
+    if (!inside.ok) {
+      return { ok: false, why: 'boundary-refused', detail: `${kind} would not start a command at all` };
     }
     return { ok: true, kind, tool };
   } catch (cause) {

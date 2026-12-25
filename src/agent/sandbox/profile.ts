@@ -31,6 +31,7 @@
  * rules it is bound by.
  */
 
+import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 
@@ -359,11 +360,20 @@ export function seatbeltProfile(bounds: Bounds): Profile {
   return { text: `${lines.join('\n')}\n`, params };
 }
 
+function whatIsAt(path: string): 'folder' | 'file' | null {
+  try {
+    return statSync(path).isDirectory() ? 'folder' : 'file';
+  } catch {
+    return null;
+  }
+}
+
 /** The arguments that put a command inside bubblewrap. */
 export function bubblewrapArgs(
   bounds: Bounds,
   command: string,
   commandArgs: readonly string[],
+  onDisk: (path: string) => 'folder' | 'file' | null = whatIsAt,
 ): string[] {
   const args = [
     '--die-with-parent',
@@ -401,7 +411,11 @@ export function bubblewrapArgs(
   for (const folder of covered) {
     const usable = usableFolder(folder);
     if (usable === null) continue;
-    args.push('--tmpfs', usable);
+    // Bubblewrap makes a mount point that is missing, and on a read-only disk
+    // it cannot, so one absent folder would stop every command from starting.
+    const kind = onDisk(usable);
+    if (kind === 'folder') args.push('--tmpfs', usable);
+    else if (kind === 'file') args.push('--ro-bind', '/dev/null', usable);
   }
 
   // All or nothing here. Without a proxy there is no port filter to apply, so

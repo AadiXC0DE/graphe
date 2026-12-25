@@ -133,6 +133,10 @@ describe('choosing which project a call is about', () => {
    *  in case names the same folder. It is still a lookup: nothing here can name
    *  a folder that was not found. */
   it('matches a name the way the disk does', () => {
+    if (process.platform === 'linux') {
+      expect(childNamed(found, 'BACKEND')).toBeNull();
+      return;
+    }
     expect(childNamed(found, 'BACKEND')?.rel).toBe('backend');
     expect(childNamed(found, 'FrontEnd')?.rel).toBe('frontend');
   });

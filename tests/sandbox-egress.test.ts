@@ -306,14 +306,18 @@ describe('addresses read off the connected providers', () => {
 /* The Linux boundary, asserted where there is no Linux                        */
 /* ========================================================================== */
 
-/* The four tests that actually spawn the boundary only run on macOS, which is
-   where the product ships. These read the arguments instead, so a change that
-   would leave a Linux build with no boundary at all fails on any machine. */
+/* These read the arguments, so a change that would leave a Linux build with no
+   boundary at all fails on any machine. */
 describe('the arguments that put a command inside bubblewrap', () => {
   const home = '/home/mira';
   const folder = '/home/mira/project';
   const args = (bounds: Partial<Bounds> = {}): string[] =>
-    bubblewrapArgs({ writable: [folder], reach: 'secure', private: privatePlaces(home), ...bounds }, '/bin/sh', ['-c', 'ls']);
+    bubblewrapArgs(
+      { writable: [folder], reach: 'secure', private: privatePlaces(home), ...bounds },
+      '/bin/sh',
+      ['-c', 'ls'],
+      () => 'folder',
+    );
 
   it('binds the folder for writing and the rest of the disk read-only', () => {
     const said = args();
@@ -328,6 +332,19 @@ describe('the arguments that put a command inside bubblewrap', () => {
     }
     // Keys kept inside the project are covered on this boundary too.
     expect(said).toContain(`--tmpfs ${folder}/.ssh`);
+  });
+
+  it('covers only what is there, because a missing one stops the command starting', () => {
+    const said = bubblewrapArgs(
+      { writable: [folder], reach: 'secure', private: [`${home}/.ssh`, `${home}/.netrc`, `${home}/.aws`] },
+      '/bin/sh',
+      [],
+      (path) => (path === `${home}/.ssh` ? 'folder' : path === `${home}/.netrc` ? 'file' : null),
+    ).join(' ');
+    expect(said).toContain(`--tmpfs ${home}/.ssh`);
+    expect(said).toContain(`--ro-bind /dev/null ${home}/.netrc`);
+    expect(said).not.toContain('.aws');
+    expect(said).not.toContain(`${folder}/.ssh`);
   });
 
   it('takes the network away only when nothing at all may be reached', () => {

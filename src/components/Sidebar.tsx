@@ -209,7 +209,7 @@ function Pin({
 
 /** The last part of a path, whichever way its separators lean. */
 function folderName(path: string): string {
-  return path.split(/[\/]/).filter(Boolean).at(-1) ?? path;
+  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 }
 
 function PlusMark() {

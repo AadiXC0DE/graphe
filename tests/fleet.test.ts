@@ -577,13 +577,12 @@ describe('the caps every file runs on', () => {
   });
 
   it('is what this machine works out, rather than what a file remembered', () => {
-    expect(capsNow()).toEqual(
-      capsFor({
-        totalMemBytes: totalmem(),
-        freeMemBytes: freemem(),
-        cores: availableParallelism(),
-      }),
-    );
+    const worked = (): unknown =>
+      capsFor({ totalMemBytes: totalmem(), freeMemBytes: freemem(), cores: availableParallelism() });
+    // Free memory moves, so either side of the reading is right.
+    const before = worked();
+    const now = capsNow();
+    expect([before, worked()]).toContainEqual(now);
   });
 
   it('never sends more research out than the fan-out will admit', () => {

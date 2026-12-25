@@ -200,13 +200,17 @@ export default async function config() {
       icon: 'build/icons',
       category: 'Development',
       synopsis: 'Agentic coding platform for the desktop',
-      maintainer: 'Graphe contributors',
+      maintainer: 'Graphe contributors <noreply@usegraphe.com>',
+      syncDesktopName: true,
       // The window asks for its own icon; the launcher's is not enough.
       extraResources: [{ from: 'build/icons/512x512.png', to: 'icon.png' }],
       executableName: 'graphe',
       artifactName: '${productName}-${version}-linux-${arch}.${ext}',
       target: [{ target: 'AppImage' }, { target: 'deb' }],
     },
+
+    // What holds the agent's commands inside the project folder.
+    deb: { recommends: ['bubblewrap'] },
 
     dmg: {
       // Deliberately unconfigured. electron-builder's default disk image is

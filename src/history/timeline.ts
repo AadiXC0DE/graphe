@@ -1,4 +1,4 @@
-/** The version timeline — FEATURES.md pillar 1, "nothing is ever lost".
+/** The version timeline.
  *
  * A vertical list, newest first, one plain title per entry, and a restore that is
  * itself undoable. Underneath it is `ProjectHistory`, which is git; above it is a

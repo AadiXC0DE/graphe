@@ -60,8 +60,7 @@
  *
  * Nothing raw ever escapes. Every failure becomes a `HistoryError` whose message
  * is a plain sentence and whose `details` hold the original output, for the
- * "Show technical details" disclosure that FEATURES.md 4.10 puts everywhere and
- * requires nowhere. */
+ * "Show technical details" disclosure. */
 
 import { writeAtomically } from '../lib/atomic';
 import { createHash } from 'node:crypto';

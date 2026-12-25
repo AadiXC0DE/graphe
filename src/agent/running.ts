@@ -412,8 +412,8 @@ export class Running {
    */
   stopAllNow(): void {
     this.#closed = true;
+    endTreeNow(...[...this.#entries.values()].flatMap((entry) => entry.child?.pid ?? []));
     for (const entry of this.#entries.values()) {
-      endNow(entry.child);
       entry.child = null;
       entry.piece.state = 'stopped';
       entry.resolveEnded();
@@ -454,12 +454,6 @@ const FORCE_AFTER_MS = 500;
 /** Only ever waited out by something that will not go. Windows has to be asked
  *  what a server started before any of it can be ended. */
 const STOP_WAIT_MS = onWindows ? 10_000 : 1500;
-
-/** End it now, with no grace period and no timer to depend on. For quit,
- *  where there is no later. */
-function endNow(child: ChildProcess | null): void {
-  if (child?.pid !== undefined) endTreeNow(child.pid);
-}
 
 /** End it and everything it started, politely and then not. Killing the shell
  *  alone leaves the server behind, which is how a port stays busy. */

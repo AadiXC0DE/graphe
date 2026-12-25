@@ -23,7 +23,7 @@
  * builds both and sets `GRAPHE_ELECTRON_SMOKE=1`.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   createReadStream,
   cpSync,
@@ -46,7 +46,6 @@ import { _electron as electron, type ElectronApplication, type Page } from 'play
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { PROFILE_ENV, PROFILE_SWITCH, resolveProfile } from '../../electron/profile';
-import { endTreeNow } from '../../src/platform/processes';
 import { scriptedModel } from './scripted-model';
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
@@ -262,6 +261,11 @@ function errorsIn(log: string): readonly string[] {
 const APP_CLOSE_TIMEOUT = 10_000;
 const APP_EXIT_GRACE = 2_000;
 
+/** End the app and its windows on Windows the way Task Manager does. */
+function forceQuit(pid: number): void {
+  spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true });
+}
+
 /** Close only the Electron process this test launched. Cleanup diagnostics are
  *  reported, but never thrown from a finally block: a failing body assertion
  *  must remain the failure the runner shows. */
@@ -300,7 +304,7 @@ async function closeAppBounded(app: ElectronApplication): Promise<void> {
   const killOwned = (): void => {
     if (child === null || child.exitCode !== null || child.signalCode !== null) return;
     try {
-      if (process.platform === 'win32') endTreeNow(child.pid!);
+      if (process.platform === 'win32') forceQuit(child.pid!);
       else child.kill('SIGKILL');
     } catch (cause) {
       console.error(`[electron-smoke] could not kill owned Electron process: ${String(cause)}`);
@@ -1527,7 +1531,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       });
       // Playwright starts Electron through a shell on Windows, so the process
       // it hands back is not the app.
-      if (process.platform === 'win32') endTreeNow(firstProcess.pid!);
+      if (process.platform === 'win32') forceQuit(firstProcess.pid!);
       else firstProcess.kill('SIGKILL');
       await exited;
       // Windows lets go of the profile a moment after the process that held it.

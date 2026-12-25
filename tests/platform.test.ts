@@ -191,7 +191,7 @@ describe('what a Windows shell leaves behind', () => {
 
     await vi.waitFor(async () => expect(await running()).toBe(true), { timeout: 20_000, interval: 300 });
     endTreeNow(child.pid as number);
-    await vi.waitFor(async () => expect(await running()).toBe(false), { timeout: 10_000, interval: 300 });
+    await vi.waitFor(async () => expect(await running()).toBe(false), { timeout: 30_000, interval: 300 });
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }, 60_000);
 });

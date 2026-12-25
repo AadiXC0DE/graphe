@@ -115,7 +115,7 @@ export function ledger(): Ledger {
     killAllNow() {
       const living = [...noted.keys()].filter((pid) => alive(pid));
       noted.clear();
-      for (const pid of living) endTreeNow(pid);
+      endTreeNow(...living);
       return living;
     },
 

@@ -252,8 +252,17 @@ export class Terminals {
   close(id: string): boolean {
     const one = this.live.get(id);
     if (one === undefined) return false;
-    // The tree first: Windows closes the console and leaves what it was running.
-    if (process.platform === 'win32' && one.session.exit === null) endTreeNow(one.pty.pid);
+    this.endWhatRuns([one]);
+    return this.letGo(id, one);
+  }
+
+  /** Windows closes the console and leaves what it was running. */
+  private endWhatRuns(these: readonly Held[]): void {
+    if (process.platform !== 'win32') return;
+    endTreeNow(...these.filter((one) => one.session.exit === null).map((one) => one.pty.pid));
+  }
+
+  private letGo(id: string, one: Held): boolean {
     try {
       one.pty.kill();
     } catch {
@@ -265,7 +274,8 @@ export class Terminals {
 
   /** Everything this app started, ended. Called on the way out. */
   closeAll(): void {
-    for (const id of [...this.live.keys()]) this.close(id);
+    this.endWhatRuns([...this.live.values()]);
+    for (const [id, one] of [...this.live]) this.letGo(id, one);
   }
 }
 

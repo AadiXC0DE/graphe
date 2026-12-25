@@ -56,8 +56,7 @@ export const ACTS_WORDS = {
   /** Said under the row's own menu, where the choice is between carrying on in
    *  the same files and starting in a copy. A sentence rather than a label:
    *  this one is the thing a fork does not do, and it is worth a line. */
-  forkSharesFiles:
-    'A fork branches the conversation, not the project: both chats work in the same files, and nothing already changed is rewound.',
+  forkSharesFiles: 'A fork works in the same files.',
 } as const;
 
 /** What is asked of the conversations in one row, in one place. Left out

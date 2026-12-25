@@ -531,32 +531,34 @@
   margin-top: var(--space-2);
 }
 
-/* The row's own menu, in the same place and the same shape as the offer to
-   bring a copy's work back: both are things said about one conversation. */
+/* The row's own menu, under the row it belongs to. */
 .shelf__acts {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: var(--space-1) var(--space-2) var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg-sunken);
+  flex-direction: column;
+  margin: 2px var(--space-2) var(--space-2) 32px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-sm);
 }
 
-/* Said under the buttons rather than hidden in a tooltip, because a disabled
-   control is one nobody can hover for the reason. */
-.shelf__actswhy {
-  flex-basis: 100%;
-  margin-top: var(--space-1);
-}
-
-/* The one thing a fork does not do: it branches the conversation, not the
-   files. Said where the two ways to start a second line of work are, because
-   that is the moment somebody is choosing between them. */
+/* Said under the presses rather than in a tooltip: a disabled control is one
+   nobody can hover for the reason. */
+.shelf__actswhy,
 .shelf__actsshare {
-  flex-basis: 100%;
-  margin-top: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
   color: var(--text-faint);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+}
+
+.shelf__acts .shelf__actsdo {
+  border: 0;
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: 400;
 }
 
 /* Quiet: the shelf is for navigating, and these are here to be found rather
@@ -599,6 +601,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .shelf__acts .shelf__actsdo:not(:disabled):hover {
+    background: var(--bg-sunken);
+  }
+
   .shelf__owncopydo:hover,
   .shelf__actsdo:not(:disabled):hover {
     color: var(--text);

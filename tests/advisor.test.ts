@@ -38,6 +38,7 @@ import {
 } from '../src/agent/advisor';
 import { THINKING_LEVELS } from '../src/lib/thinking';
 import { PreferenceFile, defaultPreferences } from '../src/projects/preferences';
+import { shellSource } from './helpers/shell-source';
 
 const OPUS = { providerId: 'anthropic', modelId: 'claude-opus-4-5' };
 const HAIKU = { providerId: 'anthropic', modelId: 'claude-haiku-4-5' };
@@ -375,7 +376,7 @@ describe('turning the advisor on and off mid-conversation', () => {
 });
 
 describe('every conversation gets the advisor, including a canvas one', () => {
-  const main = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const main = shellSource();
 
   it('is passed at every place a session is opened', () => {
     // A canvas opens its conversation through the same handler a tab does, so
@@ -432,7 +433,7 @@ describe('how readily the advisor is asked', () => {
  * the same checklist.
  */
 describe('the plan the advisor reads', () => {
-  const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const MAIN = shellSource();
 
   /* It used to travel with the typed message, so a steer carried it, a retry
      after a rate limit did not, and neither did anything after the conversation

@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { shellSource } from './helpers/shell-source';
 
 const app = readFileSync(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
 const view = readFileSync(
@@ -58,7 +59,7 @@ describe('the full-screen history in a folder of several projects', () => {
 });
 
 describe('the reviews screen in a folder of several projects', () => {
-  const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+  const main = shellSource();
   const reviews = readFileSync(
     fileURLToPath(new URL('../src/components/ReviewsView.tsx', import.meta.url)),
     'utf8',

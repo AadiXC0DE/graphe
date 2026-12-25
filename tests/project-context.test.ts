@@ -30,6 +30,7 @@ import {
 import { APP_NOTICE } from '../src/lib/ipc';
 import { appWideFor } from '../electron/appwide';
 import { gitIsMissing, keptAppWide, stillShowing } from '../src/lib/app-wide';
+import { shellSource } from './helpers/shell-source';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -183,7 +184,7 @@ describe('what is missing from this machine', () => {
 describe('where an app-wide fact is said', () => {
   // `import.meta.url` is not a file URL under jsdom, so the sources are read
   // from the working directory vitest runs in.
-  const main = readFileSync(join(process.cwd(), 'electron', 'main.ts'), 'utf8');
+  const main = shellSource();
   const app = readFileSync(join(process.cwd(), 'src', 'App.tsx'), 'utf8');
 
   /* It used to be sent into a conversation, as a `notice` event with no

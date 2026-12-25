@@ -16,22 +16,21 @@
 
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { inFlight, Sessions } from '../src/domain/conversations';
 import { newConversationId } from '../src/domain/identity';
 import Sidebar from '../src/components/Sidebar';
+import { shellSource } from './helpers/shell-source';
 
 // jsdom has no file URL for this file, so the shell's source is read by path.
-const MAIN = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+const MAIN = shellSource();
 
 /** One handler's own body, from the channel it answers to its closing `});`. */
 function handlerFor(channel: string): string {
   const at = MAIN.indexOf(`handle<null>(CHANNEL.${channel},`);
-  expect(at, `${channel} is no longer in electron/main.ts`).toBeGreaterThan(-1);
+  expect(at, `${channel} is no longer in the shell`).toBeGreaterThan(-1);
   const ends = MAIN.indexOf('\n  });', at);
   expect(ends).toBeGreaterThan(at);
   return MAIN.slice(at, ends);

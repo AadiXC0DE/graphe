@@ -16,7 +16,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -26,17 +26,18 @@ import ts from 'typescript';
 
 import { artifactsAmong } from '../src/design/artifacts';
 import { parseGitStatus, parseNumstat } from '../src/lib/gitstatus';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const MAIN = shellSource();
 
 /* ------------------------------------------------------------ the lift ---- */
 
 /** The source of what starts at one line, up to what is written after it. */
 function sliceFrom(opening: string, until: string): string {
   const at = MAIN.indexOf(opening);
-  if (at === -1) throw new Error(`${opening} is no longer in electron/main.ts`);
+  if (at === -1) throw new Error(`${opening} is no longer in the shell`);
   const end = MAIN.indexOf(until, at);
-  if (end === -1) throw new Error(`${until} no longer follows ${opening} in electron/main.ts`);
+  if (end === -1) throw new Error(`${until} no longer follows ${opening} in the shell`);
   return MAIN.slice(at, end);
 }
 

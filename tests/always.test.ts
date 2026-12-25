@@ -8,7 +8,6 @@
  *  Source text, not behaviour: the template written with `flag: 'wx'` so it never lands over somebody's file; no behavioural test can reach it — the write is a call inside electron/main.ts.
  */
 
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { ToolCall, Verdict } from '../src/agent/types';
@@ -29,6 +28,7 @@ import {
   whenWords,
   worthRunning,
 } from '../src/work/always';
+import { shellSource } from './helpers/shell-source';
 
 const ROOT = '/Users/mira/Projects/portfolio';
 const ctx: GuardFacts = { projectRoot: ROOT };
@@ -149,7 +149,7 @@ describe('opening the file before anybody has written one', () => {
   });
 
   it('is written once and never over what somebody put there', () => {
-    const main = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+    const main = shellSource();
     expect(main).toContain("writeFile(target, ALWAYS_TEMPLATE, { flag: 'wx' })");
   });
 });

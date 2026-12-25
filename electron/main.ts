@@ -24,73 +24,291 @@
  * written sentence here rather than a stack trace in the window.
  */
 
+import { execFileAsync, here, pathIsWide } from './shell/launch';
 import {
   app,
   BrowserWindow,
   clipboard,
   dialog,
   ipcMain,
+  type IpcMainInvokeEvent,
   Menu,
   nativeImage,
   Notification,
-  screen,
   safeStorage,
-  session,
   shell,
-  WebContentsView,
-  type IpcMainInvokeEvent,
 } from 'electron';
-import { execFile, spawn } from 'node:child_process';
-import { promisify } from 'node:util';
-const execFileAsync = promisify(execFile);
-import { constants, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { basename, delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
-import { patchWorkerThreads } from '../src/agent/pi/node-shim';
-import { letChildrenRunAsNode, scratchUnder } from '../src/agent/pi/childenv';
+import { constants, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import {
-  connectToProvider,
-  connection as readConnection,
-  warmUp,
-  defaultAgentDir,
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, join, resolve, sep } from 'node:path';
+import { ADVISOR_PACKAGE, fromPackage } from '../src/agent/advisor';
+import { containsPath, isCredentialPath } from '../src/agent/guard/paths';
+import { evaluate, type GuardFacts } from '../src/agent/guard/policy';
+import {
   advisorScopeSaid,
+  connection as readConnection,
+  connectToProvider,
+  type Conversation,
+  type Decision,
+  defaultAgentDir,
   disconnectProvider,
   discoveredAccounts,
-  importAccount,
-  type Decision,
   type FoundAccount,
   type GrapheSession,
+  importAccount,
   listAllConversations,
-  notePackagedApp,
+  type OurAuthInteraction,
   packageHost,
   readTranscript,
-  type Conversation,
-  type OurAuthInteraction,
+  warmUp,
 } from '../src/agent/pi/adapter';
-import type { AgentEvent, ImageCard, Money } from '../src/agent/types';
-import type { TokenUsageView } from '../src/lib/token-days';
+import { checksBrief, projectChecks, usualChecks } from '../src/agent/pi/checks';
+import { scratchUnder } from '../src/agent/pi/childenv';
+import { type AddonCommand, pickerCommands, routeFor } from '../src/agent/pi/commands';
+import { browserFolder, forgetLogins } from '../src/agent/pi/computer';
+import { type Opening, openingFor, openingIn } from '../src/agent/pi/conversations';
+import { extensionsIn } from '../src/agent/pi/extension-probe';
+import { extensionRows, type SeenHere, type SessionHere } from '../src/agent/pi/extension-states';
+import { fetchHelper } from '../src/agent/pi/helper';
+import {
+  checkServer,
+  forgetSignIn,
+  inProject,
+  mcpFile,
+  readMcpConfig,
+  savingFrom,
+  signInThrough,
+  writeMcpConfig,
+} from '../src/agent/pi/mcp';
+import {
+  CANNOT_STOP,
+  npmSetup,
+  type Pack,
+  packageShelf,
+  reloadWords,
+} from '../src/agent/pi/packages';
+import { attachedPaper, readPdfPages } from '../src/agent/pi/pdf';
+import { projectContextBlock, sharedFrom } from '../src/agent/pi/project-context';
+import { REACHABLE } from '../src/agent/pi/reach';
+import { parseReview, trimDiff } from '../src/agent/pi/review';
+import {
+  availableSkills,
+  selectedSkills,
+  skillContents,
+  skillNamed,
+  skillsShippedWith,
+} from '../src/agent/pi/skills';
+import {
+  MOST_ROWS,
+  SKILL_BUDGET,
+  standingBlock,
+  standingWords,
+  withinBudget,
+} from '../src/agent/pi/standing';
+import { availableWorkflows, workflowNamed } from '../src/agent/pi/workflows';
 import { Running } from '../src/agent/running';
+import type { AgentEvent, ImageCard, Money, RunningPiece, WaitingSend } from '../src/agent/types';
 import { fleet, readCeiling } from '../src/cost/fleet';
-import { getReady } from '../src/history/newcopy';
 import { createLimit } from '../src/cost/limits';
-import { readTokenUsage } from './tokens';
 import { limitReached } from '../src/cost/phrasing';
 import { SpendRecorder } from '../src/cost/recorder';
-import { Timeline, type Version } from '../src/history/timeline';
-import { ProjectHistory } from '../src/history/repo';
+import { readAppearance } from '../src/design/appearance';
+import { artifactsAmong, paletteFrom } from '../src/design/artifacts';
+import { capture, forgetEverything } from '../src/diff/capture';
+import { filesWrittenBy } from '../src/diff/changed';
+import { conflictWords, readConflict } from '../src/diff/conflict';
+import { inFlight, movedByWork, reportedState, workEventOf } from '../src/domain/conversations';
+import { runOwner } from '../src/domain/events';
+import {
+  asConversationId,
+  asWorkspaceId,
+  newConversationId,
+  newRunId,
+} from '../src/domain/identity';
 import {
   cannotOpen,
   everythingIn,
+  type Found,
   looksBinary,
   markChanged,
   tooBig,
-  type Found,
 } from '../src/files/listing';
-import { changedAcross, childNamed, childRepos, SEVERAL_CHILDREN, type DetectedRepo } from './childRepos';
-import { browserFolder, browserFrame, forgetLogins, sessionFor } from '../src/agent/pi/computer';
+import {
+  bothChanged,
+  holdWords,
+  nothingToTake,
+  type PieceOfWork,
+  Workbench,
+} from '../src/history/attempts';
+import {
+  type Checkout,
+  checkoutWords,
+  readCheckoutIndex,
+  validateCheckouts,
+} from '../src/history/checkouts';
+import { renameTo } from '../src/history/naming';
+import { getReady } from '../src/history/newcopy';
+import { sizeOf, TOO_MANY_BYTES, TOO_MANY_FILES, verdictFor } from '../src/history/opening';
+import { ProjectHistory } from '../src/history/repo';
+import {
+  chooseSetupFiles,
+  installDependencies,
+  installPlanAt,
+  readSetupChoices,
+  type RunCommand,
+  seedFromChoices,
+  seedingCandidates,
+  seedingNotes,
+  seedWords,
+} from '../src/history/seeding';
+import { Timeline, type Version } from '../src/history/timeline';
+import {
+  beforeBringingWorkIn,
+  blockingChanges,
+  branchNames,
+  bringBack,
+  bringBackWords,
+  createWorktree,
+  dropWorktree,
+  holdsWork,
+  type Landing as HowItLands,
+  landingWords,
+  landWorktree,
+  nextCheckoutName,
+  ownCopyWords,
+  putAwayWorktree,
+  renameCheckoutBranch,
+  reopenWorktree,
+  repoKeyOf,
+  type Rescue,
+  type RunGit,
+  sameRepository,
+  sharedBase,
+  sweepCheckouts,
+  uncommittedWork,
+  worktreeWords,
+} from '../src/history/worktree';
+import { Answered } from '../src/lib/answered';
+import { writeAtomically, writeAtomicallySync } from '../src/lib/atomic';
+import { parseBranches } from '../src/lib/branches';
+import { parseGitStatus, parseNumstat } from '../src/lib/gitstatus';
+import {
+  type AddonHere,
+  type AddonReport,
+  type AlwaysDoes,
+  type AppNotice,
+  type Artifact,
+  asViewShown,
+  type AttachmentCopy,
+  type Away,
+  type AwayAfter,
+  type AwayPiece,
+  type CarriedExtension,
+  CHANNEL,
+  type ComputerStatus,
+  type ConnectedHealth,
+  type ConnectedState,
+  type ConnectionState,
+  type ConnectOutcome,
+  type ConnectStep,
+  type ExtensionAnswer,
+  type ExtensionAsk,
+  type ExtensionHere,
+  type Fetched,
+  type FilesRead,
+  type GitBranch,
+  type GitSnapshot,
+  type Hatches,
+  type HowFar,
+  type KeptAttachments,
+  type MigrationNow,
+  type ModelChoice,
+  modelKey,
+  type OpenedProject,
+  type Overview,
+  type Preferences,
+  type PromptAttachment,
+  type PromptOptions,
+  type ProviderAuth,
+  type PullCheck,
+  type PullComment,
+  type PutBack,
+  type RecentProject,
+  type RepoItem,
+  type RepoLook,
+  type RepoOverview,
+  type Result,
+  type ReviewClash,
+  type ReviewDecided,
+  type ReviewEntry,
+  type ReviewOpened,
+  type Room,
+  type SavedVersion,
+  setDownWords,
+  type SetupHere,
+  type SetupState,
+  type ShowOutcome,
+  type Skill,
+  type SpendLimit,
+  type SpendSummary,
+  type StoppedAddition,
+  type StorageNow,
+  type StyleToken,
+  type TerminalKind,
+  type TerminalSession,
+  type TextRead,
+  type ThinkingLevel,
+  type TrashView,
+  type Trouble,
+  type ViewShown,
+  type Where,
+  whereIn,
+  type Workflow,
+  type WorkspaceTrouble,
+  type WorktreePlan,
+} from '../src/lib/ipc';
+import { mark, report, saysMarks } from '../src/lib/marks';
+import { drainQueued, drainStarted, withoutOurs } from '../src/lib/queue';
+import { saysWhyStopped } from '../src/lib/showme';
+import { themeFrom } from '../src/lib/theme';
+import type { TokenUsageView } from '../src/lib/token-days';
+import { endTree } from '../src/platform/processes';
+import { type Page, pagesIn } from '../src/preview/pages';
+import type { Serving } from '../src/preview/serve';
+import { makeAndServe } from '../src/preview/show';
+import { asAddress, type Said, saidFrom } from '../src/preview/tabs';
+import { isTrusted, trusting } from '../src/projects/carried';
+import { FlowFile, FlowFileUnreadable } from '../src/projects/flows';
+import { GoalFile } from '../src/projects/goals';
+import { keepsLogins } from '../src/projects/logins';
+import { asCustomAgents, keeping, PreferenceFile } from '../src/projects/preferences';
+import { Recents } from '../src/projects/recents';
+import { SecretFile, writeProviderAuth } from '../src/projects/secrets';
+import { type Dependencies, dependenciesNotStarted, setupFilesIn } from '../src/projects/setup';
+import { type Workspace, Workspaces } from '../src/projects/workspaces';
+import { notHere, runHelper, runLine } from '../src/share/run';
+import { ended as noteEnded, started as noteStarted } from '../src/share/spawned';
+import {
+  chosenFrom,
+  type Editor,
+  findEditors,
+  findTerminals,
+  openWith,
+} from '../src/shell/editors';
+import { afterWords, Following } from '../src/work/after';
 import {
   ALWAYS_TEMPLATE,
   alwaysFile,
@@ -101,257 +319,168 @@ import {
   rowsAsGiven,
   rowsFrom,
 } from '../src/work/always';
-import { containsPath, isCredentialPath } from '../src/agent/guard/paths';
-import { evaluate, type GuardFacts } from '../src/agent/guard/policy';
-import { checksBrief, projectChecks, usualChecks } from '../src/agent/pi/checks';
-import { parseReview, trimDiff } from '../src/agent/pi/review';
-import { asComputerUse, type ComputerUse } from '../src/work/computeruse';
+import { AT_A_TIME, saysCannotKeep, waysNumbering } from '../src/work/board';
 import {
-  withRun,
-  withFlow,
-  withoutFlow,
-  readFlowStrict,
+  addTasks,
+  dropStep,
+  failStep,
+  insertStep,
+  type Moved,
+  needsWhich,
+  nextOf,
+  progress,
+  readStored,
+  replaceKeepingTicks,
+  skipStep,
+  startStep,
+  type StoredPlan,
+  type Task,
+  tickStep,
+  toMarkdown,
+  unfinished,
+} from '../src/work/buildplan';
+import {
   canStart,
   type Flow as CanvasFlow,
   type Lane,
+  readFlowStrict,
   type Run as CanvasRun,
   type Standing,
+  withFlow,
+  withoutFlow,
+  withRun,
 } from '../src/work/canvas';
-import { FlowFile, FlowFileUnreadable } from '../src/projects/flows';
-import { readTokensFor } from './services/tokens';
+import { capsNow } from '../src/work/capacity';
+import { asComputerUse, type ComputerUse } from '../src/work/computeruse';
+import { handoffMessage } from '../src/work/continuing';
+import { copiesFolder } from '../src/work/copies';
 import {
-  LANE_0,
-  continued,
-  drive,
-  resumed,
-  stopped,
-  type RunnerPort,
-  type Settled,
-  type TurnOptions,
-} from './services/flow-runner';
+  type Goal,
+  goalWords,
+  listForGoal,
+  readStoredGoal,
+  verifyGoal,
+  withElapsed,
+} from '../src/work/goal';
+import { keyFor, Notebook } from '../src/work/notebook';
+import { asTelling, badgeFor, type Because, howToTell, makesASound } from '../src/work/notify';
+import { keyOf } from '../src/work/owner';
 import {
-  CHANNEL,
-  type Away,
-  type ConnectedHealth,
-  type ConnectedState,
-  type AwayAfter,
-  type AwayPiece,
-  type ComputerStatus,
-  type ConnectOutcome,
-  type ConnectStep,
-  type ConnectionState,
-  type ProviderAuth,
-  type Fetched,
-  type FilesRead,
-  type GitBranch,
-  type GitSnapshot,
-  type Hatches,
-  type ModelChoice,
-  type OpenedProject,
-  type WorkspaceTrouble,
-  type SetupHere,
-  type SetupState,
-  type WorktreePlan,
-  type ExtensionAnswer,
-  type ExtensionAsk,
-  type TerminalKind,
-  type TextRead,
-  type TerminalSession,
-  type Overview,
-  type Artifact,
-  type RepoOverview,
-  type Preferences,
-  type PromptOptions,
-  type AppNotice,
-  type PutBack,
-  type RecentProject,
-  type Result,
-  type PullCheck,
-  type PullComment,
-  type RepoItem,
-  type RepoLook,
-  type AddonHere,
-  type ExtensionHere,
-  type StoppedAddition,
-  type AttachmentCopy,
-  type KeptAttachments,
-  type TrashView,
-  type StorageNow,
-  type MigrationNow,
-  type AddonReport,
-  type CarriedExtension,
-  type Room,
-  type Skill,
-  type AlwaysDoes,
-  type Workflow,
-  type SavedVersion,
-  type ShowOutcome,
-  type HowFar,
-  type ShowProgress,
-  type SpendLimit,
-  type SpendSummary,
-  type PromptAttachment,
-  type ThinkingLevel,
-  modelKey,
-  type Trouble,
-  type Where,
-  type ViewShown,
-  type StyleToken,
-  type ReviewClash,
-  type ReviewDecided,
-  type ReviewEntry,
-  type ReviewOpened,
-  setDownWords,
-  whereIn,
-  asViewShown,
-} from '../src/lib/ipc';
-import { asAddress, saidFrom, type Said } from '../src/preview/tabs';
-import { parseGitStatus, parseNumstat } from '../src/lib/gitstatus';
-import { parseBranches } from '../src/lib/branches';
-import { capture, forgetEverything } from '../src/diff/capture';
-/** The board's own per-piece picture still comes from the capture pipeline's
- *  camera, so this read of the turn stays: `looking.files` is what the artifacts
- *  panel and the continue-conversation handoff are drawn from. */
-import { filesWrittenBy } from '../src/diff/changed';
-import { isTrusted, trusting } from '../src/projects/carried';
-import { asCustomAgents, keeping, PreferenceFile } from '../src/projects/preferences';
-import { themeFrom } from '../src/lib/theme';
-import { Recents } from '../src/projects/recents';
-import { addressed, Workspaces, type Workspace } from '../src/projects/workspaces';
-import { chosenFrom, findEditors, findTerminals, openWith, type Editor } from '../src/shell/editors';
-import { pagesIn, type Page } from '../src/preview/pages';
-import { packageShelf, reloadWords, CANNOT_STOP, npmSetup, type Pack } from '../src/agent/pi/packages';
-import { extensionsIn } from '../src/agent/pi/extension-probe';
-import { extensionRows, type SeenHere, type SessionHere } from '../src/agent/pi/extension-states';
-import { ADVISOR_PACKAGE, fromPackage } from '../src/agent/advisor';
-import { availableSkills, selectedSkills, skillContents, skillNamed, skillsShippedWith } from '../src/agent/pi/skills';
-import { availableWorkflows, workflowNamed } from '../src/agent/pi/workflows';
-import { pickerCommands, routeFor, type AddonCommand } from '../src/agent/pi/commands';
-import { promptFor, workflowWords, type Workflow as WorkflowFile } from '../src/work/workflows';
-import { readCheckoutIndex, type Checkout } from '../src/history/checkouts';
+  type FolderFacts,
+  isUnusable,
+  unavailableFor,
+  usableWhereRecorded,
+  whyNotRelink,
+} from '../src/work/recovery';
+import { type Rescued, rescuedCopies, rescueWords, writesAside } from '../src/work/rescue';
 import {
-  installDependencies,
-  installPlanAt,
-  chooseSetupFiles,
-  readSetupChoices,
-  seedFromChoices,
-  seedingCandidates,
-  seedingNotes,
-  seedWords,
-  type RunCommand,
-} from '../src/history/seeding';
-import { workspaceWords, type WorkspaceFacts } from '../src/work/workspaces';
-import {
-  dependenciesNotStarted,
-  setupFilesIn,
-  type Dependencies,
-} from '../src/projects/setup';
-import { renameTo } from '../src/history/naming';
-import {
-  blockingChanges,
-  branchNames,
-  beforeBringingWorkIn,
-  bringBack,
-  bringBackWords,
-  createWorktree,
-  landWorktree,
-  landingWords,
-  nextCheckoutName,
-  ownCopyWords,
-  renameCheckoutBranch,
-  dropWorktree,
-  holdsWork,
-  putAwayWorktree,
-  reopenWorktree,
-  repoKeyOf,
-  sameRepository,
-  sharedBase,
-  sweepCheckouts,
-  uncommittedWork,
-  worktreeWords,
-  type Landing as HowItLands,
-  type RunGit,
-  type Rescue,
-} from '../src/history/worktree';
-import {
+  type Arriving,
   chooseFile,
   decide,
+  type Entry as ReviewQueued,
   filesToTake,
+  type FileTally,
+  type FileVerdict,
   landsAsOneCommit,
   markRead,
   queueFrom,
-  reviewWords,
   reviewedAgain,
-  staleDecision,
-  withoutEntry,
-  type Arriving,
-  type Entry as ReviewQueued,
-  type FileTally,
-  type FileVerdict,
   type ReviewSnapshot,
-  treeReading,
+  reviewWords,
+  staleDecision,
   type TreeEntry,
-  waiting as waitingToBeSeen,
+  treeReading,
   type Verdict as ReviewVerdict,
+  waiting as waitingToBeSeen,
+  withoutEntry,
 } from '../src/work/reviewqueue';
 import {
-  asTelling,
-  badgeFor,
-  howToTell,
-  makesASound,
-  type Because,
-} from '../src/work/notify';
-import { conflictWords, readConflict } from '../src/diff/conflict';
+  brewOnPath,
+  canClear,
+  folderNamed,
+  measureFolders,
+  npmOnPath,
+  saysStorage,
+  sweep,
+  type Sweepable,
+  whatToSweep,
+} from '../src/work/storage';
+import {
+  endStrays,
+  listRunningPrograms,
+  type NotedServer,
+  whichServersAreStray,
+} from '../src/work/strays';
+import { awayWords, saysNotice, saysWhileAway, Unattended } from '../src/work/unattended';
+import { promptFor, type Workflow as WorkflowFile, workflowWords } from '../src/work/workflows';
+import { type WorkspaceFacts, workspaceWords } from '../src/work/workspaces';
+import {
+  addSpend,
+  asPiece,
+  noteOf,
+  onComingBack,
+  type Owner,
+  type Written,
+  writtenWords,
+} from '../src/work/written';
+import { appWideFor } from './appwide';
+import {
+  changedAcross,
+  childNamed,
+  childRepos,
+  type DetectedRepo,
+  SEVERAL_CHILDREN,
+} from './childRepos';
+import { continuationOwner } from './continuation-owner';
+import { gather, saysDiagnostics } from './diagnostics';
+import { keepOutOfCommits, RUNTIME_SCRATCH } from './excludes';
+import { MENU_IDS, type MenuItem, menuTemplate } from './menu';
+import { knownTrouble, plainMessage, plainTrouble } from './plainly';
 import { preparePrWorktree } from './prWorktree';
-import { WorkspaceLocks } from './services/workspace-locks';
-import { writingIn, type Live, type LiveWriter } from './services/workspace-live';
-import { moveToTrash, TRASH_RULE, emptyTrash, listTrash, restoreFromTrash } from './services/trash';
-import { copyOf, keep, type Incoming } from './services/attachment-store';
-import { Terminals } from './services/terminal';
-import { interruptedWords, readRunNotes, tookRunNoteAway, wroteRunNote } from './services/run-record';
-import { readReviewIndex, reviewIndexText, type ReviewIndex } from './services/review-record';
+import { addonProcesses } from './processes';
+import { Answering, choiceFor, sameRuntime } from './services/answering';
+import { copyOf, type Incoming, keep } from './services/attachment-store';
+import {
+  continued,
+  drive,
+  LANE_0,
+  resumed,
+  type RunnerPort,
+  type Settled,
+  stopped,
+  type TurnOptions,
+} from './services/flow-runner';
+import { readoutOf } from './services/migration-readout';
+import {
+  commit,
+  discover,
+  LOCK_FILE,
+  MARKER_FILE,
+  MIGRATION_LOCK_STALE_MS,
+  readMarker,
+  staleMigrationLock,
+} from './services/migration-service';
 import {
   diffKey,
   fileKey,
   fileRevision,
-  listRevision,
   listingKey,
+  listRevision,
   Readings,
 } from './services/readings';
-import { inFlight, movedByWork, reportedState, Sessions, workEventOf } from '../src/domain/conversations';
-import { runOwner } from '../src/domain/events';
-import {
-  asConversationId,
-  asWorkspaceId,
-  newConversationId,
-  newRunId,
-  type ConversationId,
-} from '../src/domain/identity';
-import { Answered } from '../src/lib/answered';
-import { handoffMessage } from '../src/work/continuing';
-import {
-  isUnusable,
-  usableWhereRecorded,
-  unavailableFor,
-  whyNotRelink,
-  type FolderFacts,
-} from '../src/work/recovery';
-import {
-  MARKER_FILE,
-  LOCK_FILE,
-  MIGRATION_LOCK_STALE_MS,
-  commit,
-  discover,
-  readMarker,
-  staleMigrationLock,
-} from './services/migration-service';
-import { readoutOf } from './services/migration-readout';
+import { readReviewIndex, type ReviewIndex, reviewIndexText } from './services/review-record';
+import { tookRunNoteAway, wroteRunNote } from './services/run-record';
+import { Terminals } from './services/terminal';
+import { readTokensFor } from './services/tokens';
+import { emptyTrash, listTrash, moveToTrash, restoreFromTrash, TRASH_RULE } from './services/trash';
+import { type Live, type LiveWriter, writingIn } from './services/workspace-live';
+import { WorkspaceLocks } from './services/workspace-locks';
 import {
   addConversation,
   addWorkspace,
-  conversationById,
   attachConversation,
   canonical,
+  conversationById,
   dropView,
   emptyIndex,
   ensureProject,
@@ -371,265 +500,88 @@ import {
   type WorkspaceIndex,
   type WorkspaceRecord,
 } from './services/workspace-registry';
-import { RUNTIME_SCRATCH, keepOutOfCommits } from './excludes';
+import { previewOf, sayPointed, stopWatching, watchTheBrowser } from './shell/browser';
+import { log, spawned } from './shell/log';
 import {
-  addTasks,
-  dropStep,
-  failStep,
-  insertStep,
-  needsWhich,
-  nextOf,
-  progress,
-  readStored,
-  replaceKeepingTicks,
-  skipStep,
-  toMarkdown,
-  startStep,
-  tickStep,
-  unfinished,
-  type Moved,
-  type StoredPlan,
-  type Task,
-} from '../src/work/buildplan';
-import { keyOf } from '../src/work/owner';
-import { writeAtomically, writeAtomicallySync } from '../src/lib/atomic';
-import { GoalFile } from '../src/projects/goals';
-import { continuationOwner } from './continuation-owner';
-import { readAppearance } from '../src/design/appearance';
-import { batcher } from '../src/lib/batching';
-import { drainQueued, drainStarted, withoutOurs } from '../src/lib/queue';
-import { copiesFolder } from '../src/work/copies';
-import { rescuedCopies, rescueWords, writesAside, type Rescued } from '../src/work/rescue';
-import { checkoutWords, validateCheckouts } from '../src/history/checkouts';
+  clearNotesOnPage,
+  dropPageView,
+  makePageView,
+  pageNamed,
+  pageSaid,
+  pageView,
+  setPageProject,
+  showTheWorkOnPage,
+} from './shell/page';
 import {
-  canClear,
-  brewOnPath,
-  folderNamed,
-  measureFolders,
-  npmOnPath,
-  saysStorage,
-  sweep,
-  whatToSweep,
-  type Sweepable,
-} from '../src/work/storage';
-import { sizeOf, TOO_MANY_BYTES, TOO_MANY_FILES, verdictFor } from '../src/history/opening';
-import { openLog } from './log';
-import { saysWhyStopped } from '../src/lib/showme';
-import { mark, report, saysMarks } from '../src/lib/marks';
-import { addonProcesses, ledger } from './processes';
-import { ended as noteEnded, started as noteStarted, watchWhatWeStart } from '../src/share/spawned';
-import { MENU_IDS, menuTemplate, type MenuItem } from './menu';
-import { gather, saysDiagnostics } from './diagnostics';
-import { MOST_ROWS, SKILL_BUDGET, standingBlock, standingWords, withinBudget } from '../src/agent/pi/standing';
-import { projectContextBlock, sharedFrom } from '../src/agent/pi/project-context';
-import { appWideFor } from './appwide';
-import { usualPlaces } from '../src/platform/path';
-import { endTree } from '../src/platform/processes';
-import { personalShell } from '../src/platform/program';
-import { notHere, runHelper, runLine } from '../src/share/run';
+  addressOf,
+  closeSession,
+  conversationAt,
+  type Held,
+  keepConversation,
+  named,
+  nothingSeenYet,
+  projectAt,
+  putDown,
+  readWhatWasRunning,
+  sessionAt,
+  states,
+  stillWriting,
+  tookInterruptedNote,
+  workingAt,
+  workspaces,
+} from './shell/projects';
 import {
-  goalWords,
-  listForGoal,
-  readStoredGoal,
-  verifyGoal,
-  withElapsed,
-  type Goal,
-} from '../src/work/goal';
-import { openingFor, openingIn, type Opening } from '../src/agent/pi/conversations';
-import { Answering, choiceFor, sameRuntime } from './services/answering';
-import { artifactsAmong, paletteFrom } from '../src/design/artifacts';
-import { capsNow } from '../src/work/capacity';
-import { bothChanged, holdWords, nothingToTake, Workbench, type PieceOfWork } from '../src/history/attempts';
+  applyContentPolicy,
+  applyPermissionPolicy,
+  bounceTheDock,
+  fromOurWindow,
+  guardNavigation,
+  load,
+  mainWindow,
+  makeANoise,
+  readWindowBounds,
+  rememberWindowBounds,
+  savedFinish,
+  send,
+  setMainWindow,
+  streamWatchers,
+  tell,
+  waitingDot,
+  wire,
+} from './shell/window';
 import {
-  checkServer,
-  forgetSignIn,
-  inProject,
-  mcpFile,
-  readMcpConfig,
-  savingFrom,
-  signInThrough,
-  writeMcpConfig,
-} from '../src/agent/pi/mcp';
-import { fetchHelper } from '../src/agent/pi/helper';
-import { REACHABLE } from '../src/agent/pi/reach';
-import { SecretFile, writeProviderAuth } from '../src/projects/secrets';
-import { keepsLogins } from '../src/projects/logins';
-import { AT_A_TIME, saysCannotKeep, waysNumbering } from '../src/work/board';
-import { awayWords, saysNotice, saysWhileAway, Unattended } from '../src/work/unattended';
-
-import { keyFor, Notebook } from '../src/work/notebook';
-import { afterWords, Following } from '../src/work/after';
-import {
-  endStrays,
-  listRunningPrograms,
-  whichServersAreStray,
-  type NotedServer,
-} from '../src/work/strays';
-import {
-  addSpend,
-  asPiece,
-  noteOf,
-  onComingBack,
-  writtenWords,
-  type Owner,
-  type Written,
-} from '../src/work/written';
-import type {
-  LivePage,
-  PageAct,
-  PageDone,
-  PageReading,
-  RunningPiece,
-  WaitingSend,
-} from '../src/agent/types';
-import { holdPage } from '../src/agent/pi/tools';
-import { attachedPaper, readPdfPages } from '../src/agent/pi/pdf';
-
-import type { Serving } from '../src/preview/serve';
-import { makeAndServe, ShowError, showSays } from '../src/preview/show';
-import { POINTER_SCRIPT, type Pointed } from '../src/preview/point';
-import { knownTrouble, plainMessage, plainTrouble } from './plainly';
-
-/**
- * One missing function in Electron's Node, patched before anything can miss it
- * (and, in the helper processes the `task` tool spawns, patched there too).
- *
- * Electron 33 ships Node 20.18 without `worker_threads.markAsUncloneable`.
- * undici — which Pi depends on for every network call it makes — reads that
- * function at import time, and gets `undefined`. The result is that
- * `import('@earendil-works/pi-coding-agent')` throws inside Electron and works
- * everywhere else, so the whole agent is unreachable from the desktop app and
- * perfectly fine from the tests. The patch lives in src/agent/pi/node-shim.ts
- * with the full story; here it just has to run first. Remove the moment
- * Electron ships a Node that has it.
- */
-// The first moment this process has any say in.
-mark('launch');
-patchWorkerThreads();
-
-/**
- * And one more thing an add-on cannot know: `process.execPath` here is Electron,
- * not node. An add-on that spawns "the runtime I am running under" — which is
- * the obvious way to start a fresh agent — gets a second Electron application
- * that never opens a window and never says anything. That is what "the subagent
- * produced no output" was. See src/agent/pi/childenv.ts for why this is a patch
- * on the spawn rather than a variable on the environment.
- */
-letChildrenRunAsNode();
-
-/**
- * The PATH a Finder-launched app inherits is `/usr/bin:/bin:/usr/sbin:/sbin`,
- * which holds `git` and almost nothing else somebody installed — no Homebrew,
- * no nvm, no mise. Everything spawned by name needs more than that: `npm` to
- * add a package, `gh` to read the pull requests.
- *
- * Two goes at it, and the order matters. The places these things are actually
- * installed are added first and always, because that costs nothing and cannot
- * fail. Then the login shell is asked, which finds the ones nobody could have
- * guessed — and that is allowed to be slow or to fail, because by then the
- * common case already works.
- *
- * It used to be only the second half, on a four-second timer, at the moment the
- * app has most to do. When the shell did not answer in time the whole thing was
- * abandoned and PATH stayed narrow, so `gh` could not be started — and the next
- * launch, where the timer happened to win, worked. That is the intermittency
- * somebody reported as "restarting sometimes fixes it".
- *
- * Asking is slow, and it used to be asked for here, on the import line, with
- * everything else waiting: an interactive login shell sources the file people
- * keep nvm and starship in, which is a second or more of somebody's launch
- * spent before the window is even asked for. So the question is now sent and
- * not waited on. Whoever needs the answer waits — `pathIsWide` below — and by
- * the time anything can, it has come back.
- */
-function widenPath(): void {
-  const add = (places: readonly string[]): void => {
-    const already = (process.env['PATH'] ?? '').split(delimiter).filter((one) => one !== '');
-    const more = places.filter((one) => isAbsolute(one) && !already.includes(one));
-    if (more.length > 0) process.env['PATH'] = [...already, ...new Set(more)].join(delimiter);
-  };
-
-  add(usualPlaces());
-  // An app started from Explorer inherits the PATH a terminal would have.
-  if (process.platform === 'win32') return;
-
-  const shell = personalShell();
-  const ask = (how: readonly string[]): Promise<void> =>
-    execFileAsync(shell, [...how, 'printf %s "$PATH"'], { encoding: 'utf8', timeout: 10_000 })
-      .then(({ stdout }) => {
-        const found = stdout.trim();
-        if (found === '' || !found.includes('/')) return;
-        add(found.split(delimiter));
-      })
-      .catch(() => {
-        // The list above is the part that had to work, and it already has.
-      });
-
-  // Two questions rather than one, because they cost wildly different amounts.
-  // A login shell reads .zprofile and answers in about a sixth of a second. An
-  // interactive one also reads .zshrc — where nvm, mise and the prompt live —
-  // and takes a second and a half. Whoever is waiting waits for the first; the
-  // second widens PATH again whenever it gets round to it.
-  asking = ask(['-lc']);
-  void ask(['-lic']);
-}
-
-/** The shell's answer, once it comes. */
-let asking: Promise<void> | null = null;
-
-/** Waited on by everything that starts a program by name.
- *
- *  Almost always already settled: the shell answers in about a second and the
- *  window is not ready to be pressed for longer than that. When it is not, this
- *  waits exactly as long as the old code made everybody wait, and no longer. */
-function pathIsWide(): Promise<void> {
-  return asking ?? Promise.resolve();
-}
-
-widenPath();
-
-const here = fileURLToPath(new URL('.', import.meta.url));
-/** Vite in development, the built files in a shipped app. */
-const DEV_SERVER = process.env['GRAPHE_DEV_SERVER_URL'] ?? 'http://localhost:5273';
-/** A packaged app always loads its own built files. Unpackaged, it loads the dev
- *  server — unless you ask for the build, which is the only way to see the
- *  shipped window (and its content policy) without packaging first:
- *  `npm run build && GRAPHE_LOAD=build npx electron .` */
-const isDev = !app.isPackaged && process.env['GRAPHE_LOAD'] !== 'build';
-
-/* Only the shell knows how this copy was built, and the adapter needs it: the
-   scripted model a test run may ask for is refused in a shipped app. Said here
-   rather than read there, because importing Electron to ask would take the
-   adapter out of every test that loads it. */
-notePackagedApp(app.isPackaged);
-
-/* -------------------------------------------------------------------------- */
-/* What people are told when something does not work                          */
-/* -------------------------------------------------------------------------- */
-
-/** The raw text, whole chain of it.
- *
- *  The interesting failure is almost never the one at the top: the adapter wraps
- *  what went wrong in a sentence a person can read, and the sentence a developer
- *  needs is underneath it. Unwrapping `cause` here is the difference between
- *  "Show technical details" being useful and being decoration. */
-function detailsOf(cause: unknown, depth = 0): string | undefined {
-  if (typeof cause === 'string' && cause !== '') return cause;
-  if (!(cause instanceof Error)) return undefined;
-
-  const own = cause.stack ?? `${cause.name}: ${cause.message}`;
-  if (depth >= 4) return own;
-  const beneath = detailsOf(cause.cause, depth + 1);
-  return beneath === undefined ? own : `${own}\n\nCaused by:\n${beneath}`;
-}
-
-function fail<T>(trouble: Trouble): Result<T> {
-  return { ok: false, trouble };
-}
-
-function done<T>(value: T): Result<T> {
-  return { ok: true, value };
-}
+  COULD_NOT_TIDY,
+  couldNotOpenEditor,
+  couldNotSay,
+  couldNotShow,
+  couldNotTakeBack,
+  couldNotUseModel,
+  detailsOf,
+  DID_NOT_HEAR,
+  done,
+  fail,
+  filesMovedIn,
+  historyTrouble,
+  movedOrGone,
+  NO_CHECKOUT_HERE,
+  NO_EDITOR,
+  NO_SUCH_ENTRY,
+  NO_SUCH_VERSION,
+  NO_TERMINAL,
+  noAccountConnected,
+  noSafetyNet,
+  NOT_A_FOLDER,
+  NOT_A_YES_OR_NO,
+  NOT_GOING_ANY_MORE,
+  NOT_THIS_PAGE,
+  NOTHING_OPEN,
+  NOTHING_TO_INSTALL,
+  NOTHING_TO_SHOW,
+  PICKER_FAILED,
+  REVIEW_WORK_GONE,
+  SEVERAL_PROJECTS,
+} from './shell/words';
+import { readTokenUsage } from './tokens';
 
 /**
  * The `/` picker's list, and what each row will actually do.
@@ -684,1042 +636,6 @@ function isFoundAccount(value: unknown): value is FoundAccount {
   );
 }
 
-/** By far the most likely failure in this file, and the one most often shown as
- *  a stack trace by everything else on the market. The marker is what turns
- *  this from a card into the connect screen: a first-time user's job is not to
- *  read about the missing account, it is to connect one. */
-function noAccountConnected(cause: unknown): Trouble {
-  return {
-    what: 'I am not ready to work yet.',
-    because:
-      'It looks like no account has been connected on this computer, so there is nothing for me to think with. Connect one and open the folder again.',
-    actionLabel: 'Got it',
-    details: detailsOf(cause),
-    marker: 'connect',
-  };
-}
-
-function noSafetyNet(cause: unknown): Trouble {
-  return {
-    what: 'I could not set up a way to undo things in that folder.',
-    because:
-      'I save a restore point before every risky change, and I could not start doing that here. I will not work in a folder I cannot put back.',
-    actionLabel: 'Got it',
-    details: detailsOf(cause),
-  };
-}
-
-const NOT_A_FOLDER: Trouble = {
-  what: 'I could not open that.',
-  because: 'It is not a folder I can find on this computer any more.',
-  actionLabel: 'Got it',
-};
-
-/** The one the picker hits: a project that was here last time and is not here
- *  now. It is worth its own sentence, because "I could not open that" reads as
- *  our failure and this one is a fact about their computer — and because the
- *  useful thing to offer is taking it off the list, not trying again. */
-function movedOrGone(name: string): Trouble {
-  return {
-    what: `I cannot find ${name} any more.`,
-    because:
-      'The folder has been moved, renamed or thrown away since you last opened it. Nothing of yours has been touched, I just do not know where to look.',
-    actionLabel: 'Take it off the list',
-  };
-}
-
-/** A model the window has already switched to on screen, that the conversation
- *  would not take. Named rather than swallowed: the alternative is a chip that
- *  says one thing while the answers come from another. */
-function couldNotUseModel(named: string, many: number): Trouble {
-  return {
-    what:
-      many === 1
-        ? 'One conversation is still answering as the model it had.'
-        : `${String(many)} conversations are still answering as the model they had.`,
-    because: `${named} could not be brought into ${many === 1 ? 'it' : 'them'}, usually because the account for it is not connected. It is saved as your choice, so a new conversation will use it.`,
-    actionLabel: 'Got it',
-  };
-}
-
-/** A switch handed something that is neither on nor off. Nothing has gone wrong
- *  with the folder, so it must not read as though it has. */
-const NOT_A_YES_OR_NO: Trouble = {
-  what: 'That switch was not given a yes or a no.',
-  because: 'Try it again. Nothing was changed.',
-  actionLabel: 'Got it',
-};
-
-const NOTHING_OPEN: Trouble = {
-  what: 'I do not have a folder to work in yet.',
-  because: 'Pick the folder your project lives in and I will start there.',
-  actionLabel: 'Got it',
-};
-
-/** The one answer this folder gives while it is a parent holding several
- *  projects rather than a project itself. Said the same way everywhere, so the
- *  second card is never a surprise: open the child project and do it there. */
-const SEVERAL_PROJECTS: Trouble = {
-  what: 'This folder holds several projects.',
-  because:
-    'This works on one project at a time. Open the one you mean, a folder inside this one, and try again there.',
-  actionLabel: 'Got it',
-};
-
-/**
- * The files moved under every conversation in this project.
- *
- * Not through a tool call — the interceptor already catches those. This is for
- * the three ways the project changes with nobody's tool involved: work taken
- * off the board, a person's own editor, and going back to an earlier moment.
- * A check that passed did so against files that are no longer there.
- */
-function filesMovedIn(open: Workspace<Held>): void {
-  for (const one of open.held.sessions.open) one.held.forgetChecks();
-}
-
-const NOT_GOING_ANY_MORE: Trouble = {
-  what: 'That one is not going any more.',
-  because: 'It finished, or it was stopped, so there is nothing left to hear you.',
-  actionLabel: 'Got it',
-};
-
-/** It is between turns, not mid-turn. A sentence handed over now would be put
- *  on a queue that only a run already going ever reads, and lost when the run
- *  is packed away — so it is refused out loud instead. */
-const DID_NOT_HEAR: Trouble = {
-  what: 'It did not hear that.',
-  because: 'It had just finished the step it was on, so there was nothing left mid-turn to take the sentence. Your words are still where you typed them.',
-  actionLabel: 'Got it',
-};
-
-function couldNotSay(cause: unknown): Trouble {
-  return {
-    what: 'I could not get that through to it.',
-    because: cause instanceof Error ? cause.message : 'It did not take the message.',
-    actionLabel: 'Got it',
-  };
-}
-
-const COULD_NOT_TIDY: Trouble = {
-  what: 'I could not tidy this conversation just now.',
-  because: 'There is not enough settled conversation to shorten yet, or it is already being tidied.',
-  actionLabel: 'Got it',
-};
-
-/** The line stays where it is, and says so. */
-function couldNotTakeBack(because: string): Trouble {
-  return {
-    what: 'I could not take the line back.',
-    because: 'It is still waiting behind what is running, so nothing has been lost. Try again in a moment.',
-    actionLabel: 'Got it',
-    ...(because.trim() === '' ? {} : { details: because }),
-  };
-}
-
-const PICKER_FAILED: Trouble = {
-  what: 'I could not open the folder picker.',
-  because: 'Something on this computer would not let the window open.',
-  actionLabel: 'Got it',
-};
-
-const NOTHING_TO_SHOW: Trouble = {
-  what: 'There is nothing to look at yet.',
-  because: 'Open the folder your project lives in and I will get it ready for you.',
-  actionLabel: 'Got it',
-};
-
-/** A call about the page that names a project the page does not belong to. The
- *  page is one view for the whole window, so acting on it would reach somebody
- *  else's page. */
-const NOT_THIS_PAGE: Trouble = {
-  what: 'That page is not the one on screen.',
-  because: 'The page beside the conversation belongs to another project, so I left it alone.',
-  actionLabel: 'Got it',
-};
-
-const NO_SUCH_VERSION: Trouble = {
-  what: 'I could not find that version of your project.',
-  because: 'It is not one of the versions I have saved for this folder.',
-  actionLabel: 'Got it',
-};
-
-/**
- * Something the timeline could not do, in its own words.
- *
- * `HistoryError` messages are already written for a person — that module exists
- * so git is never spoken aloud — so the sentence comes straight through and only
- * the raw output is tucked away. Anything else is a failure we did not plan for,
- * and it gets the generic card rather than whatever text happened to be on it.
- */
-function historyTrouble(cause: unknown): Trouble {
-  const details = detailsOf(cause);
-  if (cause instanceof Error && cause.name === 'HistoryError') {
-    const raw = (cause as Error & { details?: string }).details ?? details ?? '';
-    return {
-      what: cause.message,
-      because: 'Nothing in your project has been changed.',
-      actionLabel: 'Got it',
-      ...(raw.trim() === '' ? {} : { details: raw }),
-    };
-  }
-  return {
-    what: 'I could not do that to your project’s versions.',
-    because: 'I have stopped where I was. Nothing has been changed.',
-    actionLabel: 'Got it',
-    ...(details === undefined ? {} : { details }),
-  };
-}
-
-/** A failure while getting a project ready. The reason goes through the shell's
- *  own translation first — a project that could not fetch what it needs usually
- *  failed for a reason we already have words for — and falls back to the
- *  sentence the preview module wrote. The raw output never leaves `details`. */
-function couldNotShow(cause: unknown): Trouble {
-  const said = cause instanceof ShowError ? cause.message : showSays.didNotFinish;
-  const raw = cause instanceof ShowError ? cause.details : detailsOf(cause) ?? '';
-  return (
-    knownTrouble(raw, raw) ?? {
-      what: said,
-      because:
-        'Something in your project stopped part way through, so there is nothing finished to look at yet. Tell me what you were expecting and I will take a look.',
-      actionLabel: 'Got it',
-      ...(raw.trim() === '' ? {} : { details: raw }),
-    }
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* The window                                                                  */
-/* -------------------------------------------------------------------------- */
-
-let mainWindow: BrowserWindow | null = null;
-
-/** Every event carries the folder and the conversation it belongs to. A reply
- *  that was still arriving when somebody switched belongs where it started, and
- *  this is what lets the window put it there — see `AgentNotice`. */
-/**
- * One trip across the wire per frame, rather than one per token.
- *
- * Sixty tokens a second was sixty `webContents.send` calls and sixty
- * synchronous handlers in the window. Runs of text are welded; anything that
- * gates the screen goes at once and takes everything queued before it, so the
- * order a conversation is read in never changes.
- */
-const wire = batcher((frames) => {
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send(CHANNEL.events, frames);
-});
-
-function send(project: string | null, event: AgentEvent, conversation?: string): void {
-  // Watched before the window is consulted: a canvas block's turn has to be
-  // counted whether or not there is a window to draw it in.
-  if (conversation !== undefined) {
-    for (const hear of streamWatchers) hear(conversation, event);
-  }
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  wire.push({ project, conversation: conversation ?? null, event });
-}
-
-/** Everything reading the stream as it happens, for a reason of its own. Only
- *  the canvas, so far: its blocks are counted from the events of their own
- *  turn rather than from what the conversation ends up holding. */
-const streamWatchers = new Set<(conversation: string, event: AgentEvent) => void>();
-
-function tell(progress: ShowProgress): void {
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send(CHANNEL.showProgress, progress);
-}
-
-/** Ours, or somebody else's? Everything not served by our own dev server or
- *  loaded off our own disk is somebody else's, including a link the agent wrote
- *  into a page. Those open in the user's real browser, where they belong. */
-function isOurs(target: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(target);
-  } catch {
-    return false;
-  }
-  if (isDev && url.origin === new URL(DEV_SERVER).origin) return true;
-  if (url.protocol !== 'file:') return false;
-  return fileURLToPath(url).startsWith(resolve(here, '..', 'dist') + sep);
-}
-
-function guardNavigation(contents: Electron.WebContents): void {
-  contents.on('will-navigate', (event, target) => {
-    if (!isOurs(target)) event.preventDefault();
-  });
-  contents.setWindowOpenHandler(({ url }) => {
-    // Never a second Electron window. A link is a link: hand it to the browser
-    // the person already trusts, and only if it is the kind of link a browser
-    // understands.
-    if (url.startsWith('https://') || url.startsWith('http://')) void shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  contents.on('will-attach-webview', (event) => {
-    event.preventDefault();
-  });
-}
-
-/**
- * What the window is allowed to load, enforced by the browser engine rather than
- * by us remembering.
- *
- * Only in a shipped app. Vite's dev server needs inline scripts and eval for
- * hot reloading, and a policy loose enough for that is not a policy — better an
- * honest absence in development and a real one in the build people actually run.
- * `connect-src 'self'` is the load-bearing line: the agent's own network calls
- * happen in this process, over Node, and nothing the renderer displays has any
- * business reaching the internet.
- */
-function applyContentPolicy(): void {
-  if (isDev) return;
-  session.defaultSession.webRequest.onHeadersReceived((details, respond) => {
-    respond({
-      responseHeaders: {
-        ...details.responseHeaders,
-        'Content-Security-Policy': [
-          [
-            "default-src 'self'",
-            "script-src 'self'",
-            // Vite inlines the stylesheet as a <style> tag in the built page.
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:",
-            "font-src 'self' data:",
-            "connect-src 'self'",
-            "object-src 'none'",
-            "frame-src 'none'",
-            "base-uri 'none'",
-            "form-action 'none'",
-          ].join('; '),
-        ],
-      },
-    });
-  });
-}
-
-/**
- * What the window is allowed to ask this computer for.
- *
- * The microphone, because saying a change out loud is easier than writing one,
- * and putting something on the clipboard, because that is what Copy is.
- * Everything else — camera, location, reading the clipboard, notifications from
- * the page, anything added to the web platform after this was written — is
- * refused without being asked about, which is the reason the list in
- * electron-builder.yml was pinned in the first place: nothing acquires
- * something quietly by turning up as a dependency.
- */
-function applyPermissionPolicy(): void {
-  // Writing to the clipboard is how every Copy button in the window works, and
-  // refusing it made them all fail in silence — the button never said Copied and
-  // the clipboard kept whatever was in it, which reads as copying the wrong
-  // thing. Writing only, and sanitized: reading the clipboard is somebody's
-  // passwords, and nothing here ever needs it. This is the window's own store —
-  // a page being previewed has its own, and is granted none of it.
-  // Reading the installed font families is how the font picker offers what is
-  // actually on the machine instead of asking for a family name spelled exactly.
-  const allowed = new Set(['media', 'clipboard-sanitized-write', 'local-fonts']);
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, decide) => {
-    decide(allowed.has(permission));
-  });
-  // Asked for by anything that checks before requesting, and answered the same
-  // way — two answers that disagree is how a control ends up dead on press.
-  session.defaultSession.setPermissionCheckHandler((_contents, permission) =>
-    allowed.has(permission),
-  );
-}
-
-/** The dev server may not be listening yet — `npm run app` starts Vite and
- *  Electron at the same time. Retrying quietly for a few seconds is nicer than
- *  either a race or a blank window. */
-async function load(win: BrowserWindow): Promise<void> {
-  if (!isDev) {
-    await win.loadFile(resolve(here, '..', 'dist', 'index.html'));
-    return;
-  }
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    try {
-      await win.loadURL(DEV_SERVER);
-      return;
-    } catch {
-      await new Promise((wake) => setTimeout(wake, 250));
-    }
-  }
-  await win.loadURL(DEV_SERVER);
-}
-
-/* -------------------------------------------------------------------------- */
-/* The project's own page, held inside the window                              */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The page beside the conversation.
- *
- * A native view rather than a `<webview>`: that tag is off in this app on
- * purpose and stays off. It paints *above* the window's own contents, so
- * anything that would sit over it — a sheet, a menu, a modal — has to hide it
- * first, and the window says when.
- *
- * Its own store, so a site the person visits here can never see, set or reuse
- * anything belonging to the app itself.
- */
-let pageView: WebContentsView | null = null;
-/** Which project the page belongs to, so a click in it is read against the
- *  right folder. */
-let pageProject: string | null = null;
-
-function pageStore(): Electron.Session {
-  return session.fromPartition('persist:graphe-page');
-}
-
-/** Run once per document, however the page got here. A page we served already
- *  carries the script, and a second copy would put a second button on it. */
-const POINTER_ONCE = `if (!window.__graphePointer) { ${POINTER_SCRIPT} }`;
-/** Notes are questions about work that has not happened yet, so they come off
- *  the page when it has. Guarded: the page may have navigated since. */
-const POINTER_CLEAR = 'try { window.__graphePointer && window.__graphePointer.clear(); } catch (e) {}';
-
-function clearNotesOnPage(): void {
-  const view = pageView;
-  if (view === null) return;
-  void view.webContents.executeJavaScript(POINTER_CLEAR, true).catch(() => undefined);
-}
-
-/**
- * Show the work, once it is work and not a step on the way to it.
- *
- * A turn is many tool calls and the page is worth seeing after all of them, not
- * between each one: reloading mid-run throws away the scroll position and the
- * state somebody was looking at, over and over, to show them a page that is
- * half-changed. A project with its own dev server reloads itself and this
- * changes nothing for it; one being served as files does not, and this is the
- * only moment it should.
- */
-function showTheWorkOnPage(): void {
-  const view = pageView;
-  if (view === null || view.webContents.isDestroyed()) return;
-  if (view.webContents.getURL() === '') return;
-  view.webContents.reload();
-}
-
-function makePageView(): WebContentsView | null {
-  if (mainWindow === null || mainWindow.isDestroyed()) return null;
-  if (pageView !== null) return pageView;
-  const view = new WebContentsView({
-    webPreferences: {
-      session: pageStore(),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webviewTag: false,
-      // Carries a click back out. It exposes nothing: the page can say what was
-      // clicked and cannot ask for anything.
-      preload: resolve(here, 'pagepreload.cjs'),
-    },
-  });
-  // Nothing the page does opens a second window, and nothing it links to takes
-  // the app somewhere. It is somebody's own site, not a browser.
-  view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  /* The pane has a keyboard of its own and swallows what lands in it, so Escape
-     pressed while it holds focus never reached the window — and a menu that
-     will not close traps the hand. Escape belongs to the window around it. */
-  view.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown' || input.key !== 'Escape') return;
-    event.preventDefault();
-    if (mainWindow !== null && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(CHANNEL.paneKey, { key: 'Escape' });
-    }
-  });
-  // Every document, because the page is somebody's own site and they navigate
-  // around it. Inert until the button it puts on the page is pressed.
-  view.webContents.on('dom-ready', () => {
-    void view.webContents.executeJavaScript(POINTER_ONCE, true).catch(() => undefined);
-  });
-  // What the page complains about, kept as it happens: by the time anybody
-  // thinks to ask, the message has already been printed and gone.
-  view.webContents.on('console-message', (_event, level, message, line, source) => {
-    const where = source === '' ? '' : ` (${source}${line > 0 ? `:${String(line)}` : ''})`;
-    pageSaid = noteTrouble(pageSaid, `${LEVELS[level] ?? 'a note'}: ${message}${where}`);
-  });
-  // A new page starts with nothing against it. Only the main frame counts —
-  // an advert in a frame changing has nothing to do with the work.
-  view.webContents.on('did-navigate', () => {
-    forgetTrouble();
-  });
-  watchPageRequests(pageStore());
-  mainWindow.contentView.addChildView(view);
-  pageView = view;
-  return view;
-}
-
-function dropPageView(): void {
-  const view = pageView;
-  pageView = null;
-  pageProject = null;
-  if (view === null) return;
-  if (mainWindow !== null && !mainWindow.isDestroyed()) {
-    mainWindow.contentView.removeChildView(view);
-  }
-  view.webContents.close();
-}
-
-/**
- * The project a page command names, or null when the call is about a page this
- * shell is not the one for.
- *
- * One view and one watcher are shared by the whole window, so a call that names
- * a project other than the one the page belongs to — or names nothing at all —
- * is a call about a page that is not this one: pointing, hiding or recording it
- * would reach somebody else's page. Naming a project while no page is up is
- * what starts one, and answers with that project's own path.
- */
-function pageNamed(where: Where): string | null {
-  if (where.project === undefined) return null;
-  const open = projectAt(where);
-  if (open === null) return null;
-  if (pageProject !== null && pageProject !== open.path) {
-    /* The project the page belongs to may have been closed while its page was
-       up. A view nobody owns any more must not hold the page hostage: it goes,
-       and this call is then about a page that is not up yet. Nothing else would
-       ever drop it — the one call that could is the one being refused. */
-    if (!workspaces.open.some((one) => one.path === pageProject)) dropPageView();
-    else return null;
-  }
-  return open.path;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Letting the agent work on that page                                         */
-/* -------------------------------------------------------------------------- */
-
-/**
- * A world of our own inside the page.
- *
- * The script below runs in an isolated world rather than the page's own, so it
- * cannot be read, replaced or leaned on by anything the site loads, and the
- * site keeps every prototype it started with. Nothing is added to the page's
- * own world, the preload still hands out nothing, and the store stays the
- * pane's own — this reads and drives the page from outside it. Electron keeps
- * 0 and 999 for itself.
- */
-const PAGE_WORLD = 1207;
-
-/**
- * How the page is read and driven, as the page itself sees it.
- *
- * Written for a model rather than a person: things come back named the way a
- * screen reader would say them — a role, the words on them, a handle — because
- * that is what survives the markup being rewritten underneath, and because a
- * model can aim at "Get started" and cannot aim at a pixel.
- *
- * Raw on purpose. A template literal would eat every backslash in here, and
- * every regular expression with it.
- */
-const PAGE_SCRIPT = String.raw`
-if (!window.__graphePage) { window.__graphePage = (function () {
-  var HANDLES = [];
-  var MOST_NAME = 120;
-  var MOST_LINES = 600;
-  var DEEPEST = 30;
-  var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, HEAD: 1, META: 1, LINK: 1, TITLE: 1 };
-  var ROLE = {
-    A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', IMG: 'image',
-    H1: 'heading', H2: 'heading', H3: 'heading', H4: 'heading', H5: 'heading', H6: 'heading',
-    NAV: 'navigation', HEADER: 'banner', FOOTER: 'contentinfo', MAIN: 'main',
-    ASIDE: 'complementary', FORM: 'form', UL: 'list', OL: 'list', LI: 'listitem',
-    TABLE: 'table', SUMMARY: 'summary', LABEL: 'label'
-  };
-  var HOLDS = { navigation: 1, banner: 1, contentinfo: 1, main: 1, complementary: 1, form: 1, list: 1, listitem: 1, table: 1 };
-  var TAKES_A_PRESS = {
-    link: 1, button: 1, textbox: 1, checkbox: 1, radio: 1, combobox: 1,
-    tab: 1, menuitem: 1, switch: 1, option: 1, summary: 1
-  };
-
-  function attr(el, name) { try { return el.getAttribute(name) || ''; } catch (e) { return ''; } }
-  function tidy(text) { return String(text || '').replace(/\s+/g, ' ').trim(); }
-  function pad(depth) { return new Array(depth + 1).join('  '); }
-
-  function roleOf(el) {
-    var given = attr(el, 'role').trim().toLowerCase();
-    if (given) return given;
-    var tag = el.tagName;
-    if (tag === 'INPUT') {
-      var kind = (attr(el, 'type') || 'text').toLowerCase();
-      if (kind === 'checkbox') return 'checkbox';
-      if (kind === 'radio') return 'radio';
-      if (kind === 'submit' || kind === 'button' || kind === 'reset' || kind === 'image') return 'button';
-      if (kind === 'hidden') return '';
-      return 'textbox';
-    }
-    if (tag === 'A' && !attr(el, 'href')) return '';
-    return ROLE[tag] || '';
-  }
-
-  function actionable(el) {
-    if (el.disabled === true) return false;
-    if (TAKES_A_PRESS[roleOf(el)]) return true;
-    if (el.isContentEditable) return true;
-    if (el.hasAttribute && el.hasAttribute('onclick')) return true;
-    var stop = attr(el, 'tabindex');
-    return stop !== '' && stop !== '-1';
-  }
-
-  function visible(el) {
-    if (attr(el, 'aria-hidden') === 'true') return false;
-    if (el.hidden === true) return false;
-    var style = null;
-    try { style = window.getComputedStyle(el); } catch (e) { style = null; }
-    if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-    var box = null;
-    try { box = el.getBoundingClientRect(); } catch (e) { box = null; }
-    if (box && box.width === 0 && box.height === 0) return false;
-    return true;
-  }
-
-  function labelOf(el) {
-    try {
-      if (el.labels && el.labels.length) return tidy(el.labels[0].innerText || el.labels[0].textContent);
-    } catch (e) {}
-    var around = el.closest ? el.closest('label') : null;
-    return around ? tidy(around.innerText || around.textContent) : '';
-  }
-
-  /** Structural things are named only by what somebody wrote on them. Letting a
-      landmark take its name from everything inside it names the whole page. */
-  function nameOf(el, structural) {
-    var aria = tidy(attr(el, 'aria-label'));
-    if (aria) return aria.slice(0, MOST_NAME);
-    var by = attr(el, 'aria-labelledby');
-    if (by) {
-      var words = [];
-      var ids = by.split(/\s+/);
-      for (var i = 0; i < ids.length; i++) {
-        var other = document.getElementById(ids[i]);
-        if (other) words.push(tidy(other.innerText || other.textContent));
-      }
-      var joined = tidy(words.join(' '));
-      if (joined) return joined.slice(0, MOST_NAME);
-    }
-    var tag = el.tagName;
-    if (tag === 'IMG') return tidy(attr(el, 'alt')).slice(0, MOST_NAME);
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      var written = labelOf(el) || tidy(attr(el, 'placeholder')) || tidy(attr(el, 'title')) || tidy(attr(el, 'name'));
-      return written.slice(0, MOST_NAME);
-    }
-    if (structural) return '';
-    return tidy(el.innerText || el.textContent).slice(0, MOST_NAME);
-  }
-
-  function valueOf(el) {
-    var tag = el.tagName;
-    if (tag === 'INPUT') {
-      var kind = (attr(el, 'type') || 'text').toLowerCase();
-      if (kind === 'checkbox' || kind === 'radio') return el.checked ? 'ticked' : 'not ticked';
-      if (kind === 'password') return el.value ? 'something in it' : 'empty';
-      return tidy(el.value);
-    }
-    if (tag === 'TEXTAREA' || tag === 'SELECT') return tidy(el.value);
-    return '';
-  }
-
-  function handle(el) { HANDLES.push(el); return 'e' + HANDLES.length; }
-  function quoted(text) { return text ? ' ' + JSON.stringify(text) : ''; }
-
-  function describe(el) {
-    var name = nameOf(el, false);
-    return (roleOf(el) || 'thing') + (name ? ' ' + JSON.stringify(name) : ' with nothing written on it');
-  }
-
-  function line(el, depth, role, name) {
-    var value = valueOf(el);
-    return pad(depth) + '- ' + role + quoted(name) + (value ? ' [' + value + ']' : '') + ' [ref=' + handle(el) + ']';
-  }
-
-  function walk(el, depth, lines) {
-    if (depth > DEEPEST) return;
-    var kids = el.children;
-    for (var i = 0; i < kids.length && lines.length < MOST_LINES; i++) {
-      var kid = kids[i];
-      if (SKIP[kid.tagName] || !visible(kid)) continue;
-      var role = roleOf(kid);
-      if (actionable(kid)) {
-        var named = nameOf(kid, false);
-        lines.push(line(kid, depth, role || 'button', named));
-        if (!named) walk(kid, depth + 1, lines);
-        continue;
-      }
-      if (role === 'heading' || role === 'image') {
-        lines.push(line(kid, depth, role, nameOf(kid, false)));
-        continue;
-      }
-      if (HOLDS[role]) {
-        lines.push(line(kid, depth, role, nameOf(kid, true)));
-        walk(kid, depth + 1, lines);
-        continue;
-      }
-      if (kid.children.length === 0) {
-        var words = tidy(kid.innerText || kid.textContent);
-        if (words) lines.push(pad(depth) + '- text ' + JSON.stringify(words.slice(0, MOST_NAME)));
-        continue;
-      }
-      walk(kid, depth, lines);
-    }
-  }
-
-  function read() {
-    HANDLES = [];
-    var lines = [];
-    walk(document.body || document.documentElement, 0, lines);
-    if (!lines.length) lines.push('(nothing on the page is showing)');
-    if (lines.length >= MOST_LINES) lines.push('(the page carries on past this; scroll to it and read again)');
-    return lines.join('\n');
-  }
-
-  function worthNaming() {
-    var out = [];
-    var all = document.querySelectorAll('a, button, input, select, textarea, summary, label, [role], [onclick], [tabindex], h1, h2, h3, h4, h5, h6, img, [aria-label]');
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (SKIP[el.tagName] || !visible(el)) continue;
-      out.push({ el: el, name: nameOf(el, false), act: actionable(el) });
-    }
-    return out;
-  }
-
-  /** One match is the answer. Several, and the one that takes a press wins,
-      because a box and the label above it read exactly the same. */
-  function pick(list, matches) {
-    var found = [];
-    for (var i = 0; i < list.length; i++) if (matches(list[i])) found.push(list[i]);
-    if (!found.length) return null;
-    if (found.length === 1) return { one: found[0].el };
-    var doers = [];
-    for (var j = 0; j < found.length; j++) if (found[j].act) doers.push(found[j]);
-    if (doers.length === 1) return { one: doers[0].el };
-    return { many: (doers.length ? doers : found).slice(0, 8) };
-  }
-
-  function find(target) {
-    var want = String(target || '').trim();
-    if (!want) return { none: true };
-    if (/^e[0-9]+$/i.test(want)) {
-      var held = HANDLES[parseInt(want.slice(1), 10) - 1];
-      if (held && held.isConnected) return { one: held };
-      return { stale: true };
-    }
-    var low = want.toLowerCase();
-    var list = worthNaming();
-    var hit = pick(list, function (one) { return one.name.toLowerCase() === low; });
-    if (!hit) hit = pick(list, function (one) { return one.name.toLowerCase().indexOf(low) !== -1; });
-    if (hit) return hit;
-    var wider = [];
-    var all = document.body ? document.body.querySelectorAll('*') : [];
-    for (var i = 0; i < all.length && i < 4000 && wider.length < 40; i++) {
-      var el = all[i];
-      if (SKIP[el.tagName] || el.children.length || !visible(el)) continue;
-      var words = tidy(el.innerText || el.textContent);
-      if (words && words.toLowerCase().indexOf(low) !== -1) wider.push({ el: el, name: words, act: false });
-    }
-    return pick(wider, function () { return true; }) || { none: true };
-  }
-
-  function tooMany(target, many) {
-    var said = [];
-    for (var i = 0; i < many.length; i++) {
-      said.push(describe(many[i].el) + ' [ref=' + handle(many[i].el) + ']');
-    }
-    return 'Several things on the page read like ' + JSON.stringify(target) + ': ' + said.join('; ') +
-      '. Nothing was touched. Aim at one of those handles instead.';
-  }
-
-  function fire(el, name) {
-    try { el.dispatchEvent(new Event(name, { bubbles: true })); } catch (e) {}
-  }
-
-  function press(el) {
-    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}
-    try { if (el.focus) el.focus(); } catch (e) {}
-    try { el.click(); } catch (e) {
-      return { ok: false, because: 'The page would not take a press on ' + describe(el) + '.' };
-    }
-    return { ok: true, did: 'Pressed ' + describe(el) + '.' };
-  }
-
-  function write(el, text, submit) {
-    var tag = el.tagName;
-    var editable = el.isContentEditable;
-    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !editable) {
-      return { ok: false, because: describe(el) + ' is not something words can be typed into. Read the page and name the box itself.' };
-    }
-    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}
-    try { el.focus(); } catch (e) {}
-    if (editable) el.textContent = text; else el.value = text;
-    fire(el, 'input');
-    fire(el, 'change');
-    var did = 'Typed ' + JSON.stringify(text) + ' into ' + describe(el) + '.';
-    if (!submit) return { ok: true, did: did + ' Nothing was sent.' };
-    var wanted = true;
-    try {
-      wanted = el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
-      el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }));
-    } catch (e) {}
-    var form = el.form || (el.closest ? el.closest('form') : null);
-    if (wanted && form) {
-      try { form.requestSubmit ? form.requestSubmit() : form.submit(); } catch (e) {}
-      return { ok: true, did: did + ' Sent the form.' };
-    }
-    return { ok: true, did: did + ' Pressed enter on it.' };
-  }
-
-  function moveTo(el) {
-    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}
-    return { ok: true, did: 'Scrolled to ' + describe(el) + '.' };
-  }
-
-  function moveBy(way) {
-    var tall = document.body ? document.body.scrollHeight : 0;
-    var step = Math.round(window.innerHeight * 0.85);
-    if (way === 'top') window.scrollTo(0, 0);
-    else if (way === 'bottom') window.scrollTo(0, tall);
-    else window.scrollBy(0, way === 'up' ? -step : step);
-    var down = Math.round(window.scrollY);
-    var most = Math.max(0, tall - window.innerHeight);
-    return { ok: true, did: 'Scrolled ' + way + '. The page is ' + down + ' down out of ' + most + '.' };
-  }
-
-  function act(what) {
-    if (what.kind === 'move' && !what.target) return moveBy(what.way);
-    var found = find(what.target);
-    if (found.stale) return { ok: false, because: 'That handle is gone from the page. Read the page again and aim at what is on it now.' };
-    if (found.none) return { ok: false, because: 'Nothing on the page reads like ' + JSON.stringify(what.target) + '. Nothing was touched. Read the page and use words that are really on it.' };
-    if (found.many) return { ok: false, because: tooMany(what.target, found.many) };
-    if (what.kind === 'press') return press(found.one);
-    if (what.kind === 'write') return write(found.one, what.text, what.submit === true);
-    return moveTo(found.one);
-  }
-
-  return { read: read, act: act };
-})(); }
-`;
-
-/** Kept per page, thrown away when it goes somewhere else. Capped because a
- *  page in a loop prints thousands, and the last few are the ones worth
- *  reading. */
-const MOST_TROUBLE = 60;
-const LEVELS = ['a note', 'a note', 'a warning', 'a problem'];
-let pageSaid: string[] = [];
-let pageUnanswered: string[] = [];
-/** The store is per partition and outlives any one view, so its listeners are
- *  hung once rather than on every open. */
-let watchingRequests = false;
-
-function noteTrouble(kept: string[], line: string): string[] {
-  kept.push(line);
-  return kept.length > MOST_TROUBLE ? kept.slice(kept.length - MOST_TROUBLE) : kept;
-}
-
-function forgetTrouble(): void {
-  pageSaid = [];
-  pageUnanswered = [];
-}
-
-function watchPageRequests(store: Electron.Session): void {
-  if (watchingRequests) return;
-  watchingRequests = true;
-  store.webRequest.onCompleted((details) => {
-    if (details.statusCode < 400) return;
-    pageUnanswered = noteTrouble(
-      pageUnanswered,
-      `${String(details.statusCode)} · ${details.method} ${details.url}`,
-    );
-  });
-  store.webRequest.onErrorOccurred((details) => {
-    pageUnanswered = noteTrouble(pageUnanswered, `${details.method} ${details.url} · ${details.error}`);
-  });
-}
-
-/** Everything that happens in the page happens in our own world there. A page
- *  that has gone, or one that refuses the script, answers null rather than
- *  throwing: the tools turn that into a sentence. */
-async function inPage<T>(expression: string): Promise<T | null> {
-  const view = pageView;
-  if (view === null || view.webContents.isDestroyed()) return null;
-  try {
-    const answer: unknown = await view.webContents.executeJavaScriptInIsolatedWorld(PAGE_WORLD, [
-      { code: `${PAGE_SCRIPT}\nwindow.__graphePage.${expression}` },
-    ]);
-    return answer as T;
-  } catch {
-    return null;
-  }
-}
-
-/** An argument on its way into the page. JSON is already valid there, apart
- *  from the two separators JSON allows raw inside a string and JavaScript does
- *  not. */
-function asArgument(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
-}
-
-async function readPage(): Promise<PageReading | null> {
-  const view = pageView;
-  if (view === null || view.webContents.isDestroyed()) return null;
-  const address = view.webContents.getURL();
-  if (address === '' || address === 'about:blank') return null;
-  const outline = await inPage<string>('read()');
-  if (outline === null) return null;
-  return { address, title: view.webContents.getTitle(), outline };
-}
-
-/** A press is worth nothing until the page has answered it. Long enough for
- *  the ordinary case, and a hard ceiling so a page that never settles cannot
- *  hold a turn open. */
-const PAGE_SETTLES_MS = 350;
-const PAGE_WAITS_MS = 8_000;
-
-async function pageSettles(view: WebContentsView): Promise<void> {
-  await new Promise((wake) => setTimeout(wake, PAGE_SETTLES_MS));
-  if (view.webContents.isDestroyed() || !view.webContents.isLoading()) return;
-  await new Promise<void>((wake) => {
-    const done = (): void => {
-      clearTimeout(timer);
-      view.webContents.removeListener('did-stop-loading', done);
-      wake();
-    };
-    const timer = setTimeout(done, PAGE_WAITS_MS);
-    view.webContents.on('did-stop-loading', done);
-  });
-}
-
-async function actOnPage(what: PageAct): Promise<PageDone> {
-  const view = pageView;
-  if (view === null || view.webContents.isDestroyed()) {
-    return { ok: false, because: 'The page beside the conversation has closed, so nothing was done to it.' };
-  }
-  const done = await inPage<{ ok: boolean; did?: string; because?: string }>(
-    `act(${asArgument(what)})`,
-  );
-  if (done === null) {
-    return { ok: false, because: 'The page did not answer, so nothing was done to it. It may still be loading.' };
-  }
-  if (!done.ok) return { ok: false, because: done.because ?? 'The page would not do that, and did not say why.' };
-  await pageSettles(view);
-  const now = await readPage();
-  if (now === null) {
-    return { ok: false, because: `${done.did ?? 'Done.'} The page then went blank, so there is nothing on it to read.` };
-  }
-  return { ok: true, did: done.did ?? 'Done.', now };
-}
-
-/**
- * The page beside the conversation, handed to the agent's tools.
- *
- * Registered once, at start, and it looks the view up every time rather than
- * holding one: the pane opens and closes with a press, and a held view would be
- * a stale answer the moment somebody closed it. Five answers, all plain data —
- * the tools never get the view, so nothing the model says reaches past here.
- */
-holdPage({
-  open: () => {
-    const view = pageView;
-    if (view === null || view.webContents.isDestroyed()) return null;
-    return { project: pageProject, address: view.webContents.getURL() };
-  },
-  read: () => readPage(),
-  act: (what) => actOnPage(what),
-  trouble: () => {
-    const view = pageView;
-    if (view === null || view.webContents.isDestroyed()) return Promise.resolve(null);
-    return Promise.resolve({ said: [...pageSaid], unanswered: [...pageUnanswered] });
-  },
-  picture: async (): Promise<ImageCard | null> => {
-    const view = pageView;
-    if (view === null || view.webContents.isDestroyed()) return null;
-    if (view.webContents.getURL() === '') return null;
-    const shot = await view.webContents.capturePage().catch(() => null);
-    if (shot === null || shot.isEmpty()) return null;
-    // A pane picture is read once and then paid for in every later turn that
-    // carries it, so it goes back at a size worth reading and no more.
-    const sized = shot.getSize().width > 1000 ? shot.resize({ width: 1000 }) : shot;
-    return { mimeType: 'image/jpeg', bytes: sized.toJPEG(80).toString('base64') };
-  },
-} satisfies LivePage);
-
-/** A click in the page beside the conversation. It arrives from the page's own
- *  world, so it is only listened to while that view is the one that sent it. */
-ipcMain.on(CHANNEL.pagePointed, (event, pointed: Pointed) => {
-  if (pageView === null || event.sender !== pageView.webContents) return;
-  if (pageProject === null) return;
-  sayPointed(pointed);
-});
-
-/** Where the window was last, and how big. Always the same 1100×780 before
- *  this, so somebody who sized it once sized it every launch. */
-function windowBoundsFile(): string {
-  return join(app.getPath('userData'), 'window.json');
-}
-
-type Bounds = { x?: number; y?: number; width: number; height: number; fullScreen?: boolean };
-
-function readWindowBounds(): Bounds | null {
-  try {
-    const raw = JSON.parse(readFileSync(windowBoundsFile(), 'utf8')) as Record<string, unknown>;
-    const width = typeof raw['width'] === 'number' ? raw['width'] : 0;
-    const height = typeof raw['height'] === 'number' ? raw['height'] : 0;
-    if (width < 620 || height < 520) return null;
-    /* Clamped to a display that is actually here. A window remembered on a
-       second monitor that has been unplugged is a window off screen. */
-    const on = screen.getDisplayMatching({
-      x: typeof raw['x'] === 'number' ? raw['x'] : 0,
-      y: typeof raw['y'] === 'number' ? raw['y'] : 0,
-      width,
-      height,
-    }).workArea;
-    const x = typeof raw['x'] === 'number' ? Math.max(on.x, Math.min(raw['x'], on.x + on.width - 200)) : undefined;
-    const y = typeof raw['y'] === 'number' ? Math.max(on.y, Math.min(raw['y'], on.y + on.height - 100)) : undefined;
-    return {
-      width: Math.min(width, on.width),
-      height: Math.min(height, on.height),
-      ...(x === undefined ? {} : { x }),
-      ...(y === undefined ? {} : { y }),
-      fullScreen: raw['fullScreen'] === true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function rememberWindowBounds(win: BrowserWindow): void {
-  if (win.isDestroyed()) return;
-  try {
-    const where = win.getNormalBounds();
-    writeAtomicallySync(
-      windowBoundsFile(),
-      JSON.stringify({ ...where, fullScreen: win.isFullScreen() }),
-    );
-  } catch {
-    // Where the window was is not worth failing a quit over.
-  }
-}
-
-/** The finish, straight off the file. Vibrancy is a window flag, so it has to
- *  be known before the window is made, which is before any of the readers that
- *  hold this file open are awake. */
-function savedFinish(): 'solid' | 'glass' {
-  try {
-    const raw: unknown = JSON.parse(
-      readFileSync(join(app.getPath('userData'), 'preferences.json'), 'utf8'),
-    );
-    const held = (raw as { preferences?: Record<string, unknown> }).preferences ?? {};
-    return readAppearance(held['appearance'], held['theme']).finish;
-  } catch {
-    return 'solid';
-  }
-}
-
 function createWindow(): void {
   const was = readWindowBounds();
   const glass = savedFinish() === 'glass';
@@ -1747,7 +663,7 @@ function createWindow(): void {
     },
   });
 
-  mainWindow = win;
+  setMainWindow(win);
   guardNavigation(win.webContents);
   win.once('ready-to-show', () => win.show());
 
@@ -1767,42 +683,13 @@ function createWindow(): void {
   win.on('move', () => rememberWindowBounds(win));
   win.webContents.on('did-finish-load', sayHowItSits);
   win.on('closed', () => {
-    if (mainWindow === win) mainWindow = null;
+    if (mainWindow === win) setMainWindow(null);
     // Only when there is nothing left going. A run holding a copy of somebody's
     // project open must not lose its session because a window was shut.
     if (!stillGoing()) closeSession();
   });
 
   void load(win);
-}
-
-/* -------------------------------------------------------------------------- */
-/* The session                                                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Everything the shell holds for one project.
- *
- * All of it per project, none of it shared. The ledger especially: this process
- * is the one that sees every spend, so it keeps the book — and a book kept per
- * window rather than per folder would have quietly billed one project for
- * another's afternoon the first time somebody switched.
- */
-/**
- * The files this project's turns have written.
- *
- * Per project, like everything else on a `Held`: what one folder's agent
- * touched says nothing about another's. Read by the artifacts panel and by the
- * handoff a continued conversation starts from.
- */
-type Looking = {
-  /** Everything written this sitting. A set, because an agent that edits one
-   *  file six times has changed one file. */
-  files: Set<string>;
-};
-
-function nothingSeenYet(): Looking {
-  return { files: new Set() };
 }
 
 /**
@@ -1817,67 +704,6 @@ function nothingSeenYet(): Looking {
  * on — but it must never be one with work still owed.
  */
 const CONVERSATIONS = 6;
-
-type Held = {
-  /** The project's saved work, or null when this folder is a plain folder
-   *  holding several projects beside each other — there is no folder-level
-   *  repository to keep, and inventing one would write into somebody's working
-   *  directory. Each child keeps its own; the parent simply has none. */
-  timeline: Timeline | null;
-  /** The child repositories found when this folder was opened, one level deep.
-   *  Empty for every folder that is itself one project — the ordinary case,
-   *  which nothing here may disturb. */
-  childRepos: readonly DetectedRepo[];
-  /** Each child project's own saved work, opened the first time somebody asks
-   *  it for anything and kept afterwards. Empty for an ordinary folder. */
-  childTimelines: Map<string, Promise<Timeline>>;
-  spend: SpendRecorder;
-  /** The conversations live in this project, in front first. Empty only for the
-   *  moment between the timeline opening and the first session starting, which
-   *  is the window in which that session can fail. */
-  sessions: Workspaces<GrapheSession>;
-  /** Servers and watchers belong to the project, not to whichever conversation
-   *  happened to start them. A conversation can be rebuilt or evicted while a
-   *  page the project is using must stay reachable. */
-  running: Running;
-  /** The finished site being looked at, if "See it" has been pressed here. */
-  serving: Serving | null;
-  /** The files this project's turns have written. */
-  looking: Looking;
-  /** Conversations being explicitly landed or discarded. Their stop emits a
-   *  synthetic settle, but that settle must not start the ordinary asynchronous
-   *  bring-back while the checkout is being merged or removed. */
-  suppressCarry: Set<string>;
-  /** What was last said to have stayed behind, so an overlap that persists —
-   *  and it does persist until somebody resolves it — is mentioned once rather
-   *  than at the end of every turn from then on. */
-  saidHeldBack: string;
-  /** Conversations whose job has already had a version put down before its
-   *  first apply. One per job: a version before every round would be a rail of
-   *  identical entries. */
-  snappedBeforeApply: Set<string>;
-  /** How many parallel checkouts this project has ever opened. Only ever
-   *  increases: naming one after how many are open right now gives the same
-   *  name to two live conversations the moment an earlier one is closed. */
-  checkoutsMade: number;
-  /** Finished work waiting to be looked at, before any of it touches the
-   *  person's folder. Newest first, as the queue keeps it. */
-  review: readonly ReviewQueued[];
-  /** Addresses that had live mirror on when this profile was last written by a
-   *  version that had it. Kept so an old setting is not lost, never applied:
-   *  a finished turn does not move files into anybody's folder any more. */
-  mirroringLegacy: readonly string[];
-  /** A conversation's own checkout, by its address. Present only for the ones
-   *  running isolated in a worktree — the primary conversation works directly
-   *  on the project folder. The branch is the durable half: the folder is put
-   *  away when nobody is in it and spread out again from the branch. */
-  checkouts: Map<string, Checkout>;
-  /** True while something is being sent off this computer, so a second press
-   *  cannot start a second one. */
-  sending: boolean;
-  /** True while Plan Mode is on — writes withheld until explicit Do it / Exit. */
-  planMode: boolean;
-};
 
 /** Every conversation in one project, with the one that has waited longest put
  *  down when there are too many — and said out loud where it was happening. */
@@ -1928,151 +754,6 @@ function owesWork(project: string, session: GrapheSession): boolean {
   }
 }
 
-const workspaces = new Workspaces<Held>({
-  /**
-   * A project with work going is never the one dropped off the end.
-   *
-   * The same rule conversations have had, missing one level up: closing a
-   * project closes every conversation in it, and closing a conversation kills
-   * the helpers it sent. So opening a fifth project used to end whatever the
-   * oldest one was doing, silently and with nothing said. If every project is
-   * busy, `adopt` keeps them all rather than picking one to end.
-   */
-  mayEvict: (held) =>
-    // Everything a project can have going, not only its conversations.
-    held.running.list().length === 0 &&
-    held.sessions.open.every(
-      (one) =>
-        !one.held.working && !one.held.listening && one.held.awaitingAnswer.length === 0,
-    ),
-  close: (held) => {
-    for (const one of held.sessions.open) putDown(held, one.path);
-    held.running.stopAll();
-    void held.serving?.stop();
-  },
-});
-
-/* -------------------------------------------------------------------------- */
-/* Which project, which conversation                                          */
-/* -------------------------------------------------------------------------- */
-
-/** The name a conversation's runtime answers to. The shell addresses one by the
- *  transcript it is written in, or by the name it has until it has one; the
- *  state of things is keyed by that same string, so a conversation cannot be
- *  running under one name and idle under another. */
-function named(address: string): ConversationId {
-  return asConversationId(address);
-}
-
-/** The project folder a conversation belongs to, or null when nothing holds it.
- *  An address is only meaningful inside a project, and the note a run leaves
- *  has to say which one it was in. */
-function projectHolding(address: string): string | null {
-  for (const one of workspaces.open) {
-    if (one.held.sessions.find(address) !== null) return one.path;
-  }
-  return null;
-}
-
-/**
- * Where every conversation's runtime is, and the note it leaves behind.
- *
- * The note goes on disk as it changes, so a launch after a crash reads back the
- * runs that were still going. Nothing here starts anything: a note is answered
- * by being read, never by being reissued.
- */
-const states = new Sessions({
-  wrote: (facts) => {
-    const project = projectHolding(facts.conversationId);
-    if (project === null) return;
-    // Not awaited: nothing downstream waits on the file, and the note is
-    // answered by the next launch reading it rather than by this call.
-    void wroteRunNote(app.getPath('userData'), facts, project).catch((cause) => {
-      log.line('warn', 'could not save run note', { cause: String(cause), project });
-    });
-  },
-});
-
-/**
- * Runs a launch found unfinished, by conversation, until each is said once.
- *
- * Read at launch from the profile, and said the first time somebody looks at
- * the conversation it belongs to. It is memory rather than a second file: what
- * survives is the fact that the run was cut off, and one sentence is enough to
- * carry that.
- */
-const interruptedRuns = new Map<string, string>();
-
-/**
- * Say what a restart found, and take the note away.
- *
- * Once per conversation per launch. What was interrupted is not restarted: the
- * turn was somebody's, they are not waiting for it any more, and picking it up
- * would spend their money on work they have not asked for.
- *
- * The note comes off the disk here rather than at launch, so it survives a
- * second crash: what a launch may not do is answer for somebody who has not
- * looked yet, and a note taken away before it is said is a run the app will
- * never account for at all.
- */
-function tookInterruptedNote(address: string): string | null {
-  const said = interruptedRuns.get(address);
-  if (said === undefined) return null;
-  interruptedRuns.delete(address);
-  void tookRunNoteAway(app.getPath('userData'), address).catch((cause) => {
-    log.line('warn', 'could not clear interrupted run note', { cause: String(cause), address });
-  });
-  return said;
-}
-
-/** What the last launch was in the middle of, read before anything can open. */
-function readWhatWasRunning(): void {
-  const userData = app.getPath('userData');
-  const notes = readRunNotes(userData);
-  for (const note of notes) {
-    const conversation = note.conversationId;
-    // The facts as the process that died wrote them, then what a launch makes
-    // of them. Nothing is reissued: the turn was somebody's, they are not
-    // waiting for it any more, and starting it again would spend their money on
-    // work nobody asked for.
-    states.remembered(note);
-    states.recovered(conversation);
-    interruptedRuns.set(conversation, interruptedWords(note));
-    // The note stays on disk until the sentence is said over the conversation
-    // it belongs to. A run that is written down and never accounted for is one
-    // the next launch has to answer for, and it is the only record of a turn
-    // nobody finished.
-  }
-  if (notes.length > 0) log.line('info', 'runs interrupted by a stop', { count: notes.length });
-}
-
-/** The project named, or the one in front. Never the nearest one: a project that
- *  is not open is nothing, the same way `Workspaces.find` says it. */
-function projectAt(where: Where): Workspace<Held> | null {
-  // The live list and durable registry must use the same identity. `openProject`
-  // stores the canonical real path, so resolving a symlink alias here would miss
-  // the already-open project and make every scoped IPC call report "not open".
-  return addressed(workspaces, where.project === undefined ? undefined : canonical(where.project));
-}
-
-/** The conversation named, or the one in front of this project. */
-function conversationAt(held: Held, where: Where): Workspace<GrapheSession> | null {
-  return addressed(held.sessions, where.conversation, (session) => session.conversation);
-}
-
-function sessionAt(open: Workspace<Held>, where: Where): GrapheSession | null {
-  return conversationAt(open.held, where)?.held ?? null;
-}
-
-/** The same one, counted as the one being worked in — so the conversation
- *  somebody keeps coming back to is never the one put down. */
-function workingAt(open: Workspace<Held>, where: Where): GrapheSession | null {
-  const found = conversationAt(open.held, where);
-  if (found === null) return null;
-  open.held.sessions.resume(found.path);
-  return found.held;
-}
-
 /**
  * The id a conversation is known by for the whole of its life.
  *
@@ -2121,41 +802,6 @@ function claimCheckout(held: Held, address: string, session: GrapheSession): voi
   if (row === undefined) return;
   held.checkouts.delete(file);
   held.checkouts.set(address, row);
-}
-
-/**
- * What a conversation is called, by the session holding it.
- *
- * Found rather than made: a call that is only asking the name of a live
- * conversation must not mint a second identity for it. A session nobody has
- * adopted has no name of its own yet, and its transcript is the honest answer.
- */
-function addressOf(held: Held, session: GrapheSession): string {
-  return held.sessions.open.find((one) => one.held === session)?.path ?? session.conversation ?? '';
-}
-
-/** Put a conversation in front of its project. Whatever it is called on the
- *  shelf, so the sentence about one being put down names a thing, not an id. */
-function keepConversation(held: Held, address: string, session: GrapheSession): void {
-  held.sessions.adopt({ path: address, name: session.name ?? address, held: session });
-}
-
-/**
- * Put a conversation's runtime down.
- *
- * The state follows the runtime: nothing is holding the conversation any more,
- * so it is `unloaded` rather than idle, and its note comes off the disk with it.
- * A conversation with a run in flight is not one of these — ending a run is
- * Stop's job, and a caller that has not stopped it must not put it down.
- */
-function putDown(held: Held, address: string): void {
-  held.sessions.close(address);
-  const conversation = named(address);
-  // A runtime dropped with something in flight leaves an attempt that never
-  // finished, which is what `interrupted` means; `unloaded` is for one that was
-  // quiet when it was put down.
-  const was = states.stateOf(conversation);
-  states.move(conversation, inFlight(was) ? 'interrupted' : 'unloaded', Date.now());
 }
 
 /**
@@ -2219,6 +865,7 @@ function recents(): Promise<Recents> {
  * cannot change while the app is open.
  */
 let preferencesPromise: Promise<PreferenceFile> | null = null;
+
 /** The same file, once it is open, for the few readers that cannot wait — a
  *  tool being built has to answer now or not at all. */
 let preferencesNow: PreferenceFile | null = null;
@@ -2263,6 +910,7 @@ function syncComputerUse(use: ComputerUseFacts): void {
 }
 
 let editorsPromise: Promise<readonly Editor[]> | null = null;
+
 let terminalsPromise: Promise<readonly Editor[]> | null = null;
 
 function editorsHere(): Promise<readonly Editor[]> {
@@ -2280,23 +928,6 @@ function terminalsHere(): Promise<readonly Editor[]> {
 async function editor(): Promise<Editor | null> {
   const prefs = await preferences();
   return chosenFrom(await editorsHere(), prefs.all().editor);
-}
-
-const NO_EDITOR: Trouble = {
-  what: 'I could not find a code editor on this computer.',
-  because:
-    'Nothing I recognise is installed, so there is nothing for me to open your folder in. You can still open the folder itself.',
-  actionLabel: 'Got it',
-};
-
-function couldNotOpenEditor(name: string, cause: unknown): Trouble {
-  return {
-    what: `I could not open ${name}.`,
-    because:
-      'It is installed, but this computer would not start it just now. Opening the folder and dragging it in does the same thing.',
-    actionLabel: 'Got it',
-    details: detailsOf(cause),
-  };
 }
 
 /** The remembered list, with "is that folder still there?" answered now rather
@@ -3102,88 +1733,6 @@ function saysHeldWork(doing: string): string {
   return one === '' ? holdWords.label : one.length > 72 ? `${one.slice(0, 71)}…` : one;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Pointing at something                                                       */
-/* -------------------------------------------------------------------------- */
-
-/** Who is watching which browser, so a second press or a closed project ends
- *  the right one. */
-const watching = new Map<string, { stop: boolean }>();
-
-/** The epoch each preview's pictures are in: one more each time the window asks
- *  to look again. A picture taken before a reload, or by a browser that has been
- *  started over, is in an earlier one, and the window drops it rather than
- *  drawing it as the picture now. */
-const previewEpochs = new Map<string, number>();
-
-/**
- * What the pictures of one project's browser are of.
- *
- * The preview's own name is the browsing session's, which is the same for as
- * long as this folder is the one being looked at, and a different folder is a
- * different preview. The epoch is one more than the last time the window looked.
- */
-function previewOf(project: string): { preview: string; epoch: number } {
-  const preview = sessionFor(project);
-  const epoch = (previewEpochs.get(preview) ?? 0) + 1;
-  previewEpochs.set(preview, epoch);
-  return { preview, epoch };
-}
-
-function stopWatching(project: string): void {
-  const going = watching.get(project);
-  if (going !== undefined) going.stop = true;
-  watching.delete(project);
-}
-
-/**
- * Take a picture of the browser every second or so and send it to the window.
- *
- * One at a time rather than on a timer: a picture that takes longer than the
- * gap would otherwise pile up behind itself until there is nothing left to
- * take a picture with. Every picture says which preview it is of.
- */
-function watchTheBrowser(
-  project: string,
-  folder: string,
-  keeps: string | null,
-  of: { preview: string; epoch: number },
-): void {
-  // Asking again replaces what was running: two loops would send pictures of
-  // two different pages, with no way to tell which is which.
-  stopWatching(project);
-  const mine = { stop: false };
-  watching.set(project, mine);
-  void (async () => {
-    while (!mine.stop) {
-      // A window that has gone is one nothing can be drawn in, and a picture
-      // nobody can be shown is a browser composited and encoded for nobody.
-      // Ends here rather than at the next quit: a window closed mid-watch left
-      // the loop running for the rest of the session.
-      if (mainWindow === null || mainWindow.isDestroyed()) {
-        if (watching.get(project) === mine) stopWatching(project);
-        return;
-      }
-      /* Photographed in `folder` — the browser the conversation's own tools are
-         driving — and sent under `project`, which is what the window subscribed
-         with. The two are the same folder until a chat works in a copy. */
-      const bytes = await browserFrame(folder, undefined, keeps).catch(() => null);
-      if (mine.stop) return;
-      if (bytes !== null && mainWindow !== null && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send(CHANNEL.browserFrame, { ...of, project, bytes });
-      }
-      const bide = Promise.withResolvers<void>();
-      setTimeout(bide.resolve, bytes === null ? 2000 : 700);
-      await bide.promise;
-    }
-  })();
-}
-
-function sayPointed(pointed: Pointed): void {
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send(CHANNEL.pointed, pointed);
-}
-
 /** Where every project's conversations are kept. */
 function sessionsFolder(): string {
   return join(app.getPath('userData'), 'sessions');
@@ -3253,18 +1802,6 @@ function sayIfCeilingIsBlind(project: string, at: string | undefined): void {
   send(project, { type: 'message-end' }, at);
 }
 
-/** Said when a terminal is written to after it has ended or was never here. */
-const NO_TERMINAL: Trouble = {
-  what: 'That terminal is not open any more.',
-  because: 'It ended, or the window it belonged to is gone. Open a new one from the same place.',
-  actionLabel: 'Got it',
-};
-
-/** Said when a conversation is asked about a checkout it does not have. Naming
- *  it plainly beats acting on one belonging to somebody else. */
-const NO_CHECKOUT_HERE =
-  'This conversation is working in the project folder itself, so there is no separate copy of it to bring back or throw away.';
-
 /**
  * The checkout belonging to the conversation being asked about.
  *
@@ -3288,7 +1825,6 @@ function checkoutEntryFor(
   const one = open.held.checkouts.get(found.path);
   return one === undefined ? null : { address: found.path, ...one };
 }
-
 
 /**
  * The child project a call names, in a folder that holds several.
@@ -3808,7 +2344,9 @@ function workspaceIndexFile(): string {
 }
 
 let workspaceIndex: WorkspaceIndex = emptyIndex();
+
 let workspaceIndexLoaded = false;
+
 /**
  * The profile on disk was written by a newer app than this one.
  *
@@ -3818,6 +2356,7 @@ let workspaceIndexLoaded = false;
  * RELEASING.md, "Rolling back".
  */
 let workspaceIndexTooNew = false;
+
 let writingWorkspaceIndex: Promise<void> = Promise.resolve();
 
 /**
@@ -4107,16 +2646,22 @@ type LiveCanvasRun = {
   generation: number;
   driverDone: Promise<void>;
 };
+
 const liveRuns = new Map<string, LiveCanvasRun>();
+
 const startingFlowRuns = new Map<string, number>();
+
 /** A live run may have one driver only; Continue and a late Start response
  *  must not advance the same gate/wave twice. */
 const drivingFlowRuns = new Set<string>();
+
 let activeFlowWorktreeLanes = 0;
+
 /** Process-wide worktree admission. A run may have more ready branches than
  * the board can hold; opens wait here and are woken when another run releases
  * a lane, rather than leaving a canvas permanently in Waiting for room. */
 type FlowWorktreeWaiter = { resolve: () => void; stopped: () => boolean };
+
 const flowWorktreeRoomWaiters = new Set<FlowWorktreeWaiter>();
 
 function wakeFlowWorktreeRoomWaiters(force = false): void {
@@ -4164,13 +2709,17 @@ function releaseFlowWorktreeLane(): void {
   activeFlowWorktreeLanes = Math.max(0, activeFlowWorktreeLanes - 1);
   wakeFlowWorktreeRoomWaiters();
 }
+
 /** Owner-qualified run keys prevent an id from one project controlling another. */
 const liveRunKey = (project: string, flow: string): string => `${canonical(project)}\u0000${flow}`;
+
 /** A deleted flow invalidates callbacks already queued by its runner. */
 const invalidatedFlowRuns = new Set<string>();
+
 /** A Stop/Delete may return the run's stopped snapshot before its driver has
  * drained. Keep the owner blocked until that driver is genuinely finished. */
 const stoppingFlowRuns = new Map<string, Promise<void>>();
+
 /** Monotonic in-process generations reject callbacks from an older execution
  * even after a later Start clears its invalidation marker. */
 const flowRunGenerations = new Map<string, number>();
@@ -5454,7 +4003,6 @@ async function copiesOfProject(open: Workspace<Held>): Promise<readonly Workspac
   return facts;
 }
 
-
 /* -------------------------------------------------------------------------- */
 /* Work waiting to be looked at                                                */
 /* -------------------------------------------------------------------------- */
@@ -5747,27 +4295,6 @@ async function staleTrouble(
     actionLabel: 'Got it',
   };
 }
-
-const NO_SUCH_ENTRY: Trouble = {
-  what: reviewWords.gone,
-  because: 'It may have been answered in another window, or the conversation behind it closed.',
-  actionLabel: 'Got it',
-};
-
-const REVIEW_WORK_GONE: Trouble = {
-  what: 'The work behind this is not in the project any more.',
-  because: 'Its checkout has been landed or thrown away, so there is nothing left to carry over.',
-  actionLabel: 'Got it',
-};
-
-/** Asked to install in a folder with no manifest at its root. Not an error —
- *  there is simply no install to run, and saying so beats running nothing. */
-const NOTHING_TO_INSTALL: Trouble = {
-  what: 'There is nothing here to install.',
-  because:
-    'No lockfile or package manifest was found at the top of this checkout, so there is no install for me to run.',
-  actionLabel: 'Got it',
-};
 
 function isFileVerdict(value: unknown): value is FileVerdict {
   return value === 'take theirs' || value === 'keep mine';
@@ -6467,10 +4994,6 @@ async function openTheProject(path: string): Promise<Result<OpenedProject>> {
   });
 }
 
-function closeSession(): void {
-  workspaces.closeAll();
-}
-
 /** Folders a page never lives in, skipped before they are opened — a project
  *  with node_modules in it is otherwise most of a minute of reading. */
 const NOT_WORTH_WALKING = new Set([
@@ -6488,6 +5011,7 @@ const NOT_WORTH_WALKING = new Set([
 /** Six levels is deeper than any route anybody nests, and it bounds the walk on
  *  a folder that turns out to be somebody's home directory. */
 const DEPTH = 6;
+
 const MOST_FILES = 4000;
 
 /** Every file under a folder, relative to it. Unreadable folders are skipped
@@ -6556,7 +5080,9 @@ async function insideFolder(where: string): Promise<readonly Found[]> {
  * to disk — so the worst a wrong entry can do is make a caller read again.
  */
 const listingReadings = new Readings();
+
 const fileReadings = new Readings();
+
 /** One per copy and base: what the diff on screen was read from. */
 const reviewDiffReadings = new Readings();
 
@@ -6863,6 +5389,7 @@ async function readBuildPlan(
  *  the model can call two step tools in one batch. Last write wins is how one
  *  tick undoes another, so they queue instead. */
 const planQueue = new Map<string, Promise<unknown>>();
+
 function onePlanAtATime<T>(project: string, address: string, work: () => Promise<T>): Promise<T> {
   const key = keyOf(project, address);
   const after = (planQueue.get(key) ?? Promise.resolve()).then(work, work);
@@ -7508,24 +6035,6 @@ async function sweepScratch(): Promise<void> {
     }
   }
 }
-
-/* -------------------------------------------------------------------------- */
-/* When something goes wrong on our side                                       */
-/* -------------------------------------------------------------------------- */
-
-/** Everything this app writes down about itself. Secrets masked before a line
- *  reaches disk; never a transcript, never a key. */
-const log = openLog(join(app.getPath('userData'), 'logs'));
-
-/** Every process this app starts, so quitting takes them with it. Helpers,
- *  servers, checks, language servers, browsers and the children an add-on's
- *  tool spawned — none of them appeared anywhere before, and none of them died
- *  with the app. */
-const spawned = ledger();
-watchWhatWeStart({
-  started: (one) => spawned.note({ ...one, at: Date.now() }),
-  ended: (pid) => spawned.gone(pid),
-});
 
 /** The window is reloaded once after it stops, never in a loop. */
 let reloadedAlready = false;
@@ -8191,41 +6700,6 @@ function tellThemAbout(because: Because, title: string, body: string, path: stri
   tellThem(title, body, path, sound);
 }
 
-/** The icon asking for a person: the Dock on macOS, the taskbar elsewhere. */
-function bounceTheDock(): void {
-  try {
-    if (app.dock !== undefined) app.dock.bounce('informational');
-    else if (mainWindow !== null && !mainWindow.isFocused()) mainWindow.flashFrame(true);
-  } catch {
-    // A dock that will not bounce is not worth a word to anybody.
-  }
-}
-
-function makeANoise(): void {
-  try {
-    shell.beep();
-  } catch {
-    // Same.
-  }
-}
-
-/** The dot Windows draws over a taskbar icon. It takes a picture, not a number. */
-let dot: Electron.NativeImage | null = null;
-function waitingDot(): Electron.NativeImage {
-  if (dot !== null) return dot;
-  const size = 32;
-  const pixels = Buffer.alloc(size * size * 4);
-  for (let at = 0; at < size * size; at += 1) {
-    const x = (at % size) - size / 2 + 0.5;
-    const y = Math.floor(at / size) - size / 2 + 0.5;
-    const edge = Math.max(0, Math.min(1, size / 2 - 1 - Math.hypot(x, y)));
-    // Premultiplied BGRA, which is the order a bitmap is read in here.
-    pixels.set([0x2e, 0x5c, 0xe8, 0xff].map((one) => Math.round(one * edge)), at * 4);
-  }
-  dot = nativeImage.createFromBitmap(pixels, { width: size, height: size });
-  return dot;
-}
-
 /**
  * How many pieces are waiting to be looked at, on the app's icon.
  *
@@ -8294,6 +6768,7 @@ function onePreference(which: unknown, value: unknown): Partial<Preferences> | n
 /** Once a sitting. macOS may refuse to deliver a notification from a bundle it
  *  has not been told to trust, and silence reads as nothing having happened. */
 let saidNotificationsAreOff = false;
+
 function sayNotificationsAreOff(title: string, body: string): void {
   if (saidNotificationsAreOff) return;
   saidNotificationsAreOff = true;
@@ -8877,16 +7352,6 @@ function stopEverythingAway(): void {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* The six verbs                                                               */
-/* -------------------------------------------------------------------------- */
-
-/** Only the window we made. A handler that answers anyone is a handler that
- *  answers an iframe. */
-function fromOurWindow(event: IpcMainInvokeEvent): boolean {
-  return mainWindow !== null && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
-}
-
 const IGNORED: Trouble = {
   what: 'I ignored that.',
   because: 'It did not come from this window.',
@@ -9193,6 +7658,7 @@ let kept_secrets: SecretFile | null = null;
 let providerAuthPath: string | null = null;
 
 function register(): void {
+
   handle<OpenedProject>(CHANNEL.openProject, async (_event, args) => {
     const [path] = args;
     if (typeof path !== 'string' || path.trim() === '') return fail(NOT_A_FOLDER);
@@ -9439,7 +7905,6 @@ function register(): void {
       swatches,
     });
   });
-
 
   handle<PutBack>(CHANNEL.putBack, async (_event, args) => {
     const [versionId] = args;
@@ -10910,6 +9375,7 @@ function register(): void {
   /** One shelf per run. Building it reads settings off disk, and the screen it
    *  feeds is opened over and over. */
   let shelf: Awaited<ReturnType<typeof openShelf>> | null = null;
+
   const openShelf = async () => {
     const folder = workspaces.current?.path ?? app.getPath('home');
     const built = packageShelf(await packageHost(await defaultAgentDir(), folder));
@@ -10918,6 +9384,7 @@ function register(): void {
     built.watching((progress) => tell({ says: progress.says, done: progress.done }));
     return built;
   };
+
   const theShelf = async () => (shelf ??= await openShelf());
 
   /**
@@ -11218,18 +9685,6 @@ function register(): void {
     const session = open === null ? null : sessionAt(open, where);
     return done(rowsForThePicker(all, session?.commands() ?? []));
   });
-
-  /* One conversation, its own checkout. These run the front project's own git,
-     so a technical user can keep parallel work in its own branch and merge it
-     back — and the guards (never flatten a dirty checkout) are the same ones
-     the parallel-session wiring will lean on. */
-
-  /** True while something is still being written into the project. The one
-   *  real reason not to move it: files are mid-change, and moving out from under
-   *  them loses what was being written. */
-  function stillWriting(held: Held): boolean {
-    return held.sessions.open.some((one) => one.held.working || one.held.listening);
-  }
 
   /** Move the project onto another of its lines of work. The one rule is the
    *  same as going back to an older version: work that is not saved yet is
@@ -11535,7 +9990,6 @@ function register(): void {
     return dropped.ok ? done(null) : fail(worktreeTrouble(dropped.because));
   });
 
-
   /* ------------------------------------------ every copy of this project     */
 
   /** The copy a card names. Read straight off the index rather than through the
@@ -11649,7 +10103,6 @@ function register(): void {
     if (existsSync(one.folder)) return fail(HOLDS_WRITING);
     return done(await copiesOfProject(open));
   });
-
 
   /* ------------------------------------------------- work waiting to be read */
 
@@ -13552,7 +12005,7 @@ function register(): void {
     }
     const view = makePageView();
     if (view === null) return done(null);
-    pageProject = named;
+    setPageProject(named);
     if (box !== null) {
       view.setBounds({
         x: Math.round(box.x as number),

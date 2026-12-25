@@ -15,8 +15,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { canClear, folderNamed, measureFolders, whatToSweep, type Sweepable } from '../src/work/storage';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const worktree = readFileSync(
   fileURLToPath(new URL('../src/history/worktree.ts', import.meta.url)),
   'utf8',

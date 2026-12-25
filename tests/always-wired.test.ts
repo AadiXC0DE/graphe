@@ -17,11 +17,12 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import Composer from '../src/components/Composer';
 import type { Workflow } from '../src/lib/ipc';
+import { shellSource } from './helpers/shell-source';
 
 /* jsdom gives `import.meta.url` an http scheme, so the sources are read from
    the repo root the way the other jsdom files do it. */
 const ADAPTER = readFileSync(join(process.cwd(), 'src/agent/pi/adapter.ts'), 'utf8');
-const MAIN = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+const MAIN = shellSource();
 const SETTINGS = readFileSync(join(process.cwd(), 'src/components/Settings.tsx'), 'utf8');
 
 describe('what runs without being asked', () => {
@@ -70,7 +71,7 @@ describe('what runs without being asked', () => {
 
 describe('watching the browser, minded', () => {
   const APP = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
-  const MAIN = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+  const MAIN = shellSource();
 
   /** The window is served from a file, and a socket opened there is refused by
    *  anything on this machine before it carries a frame — so the shell takes

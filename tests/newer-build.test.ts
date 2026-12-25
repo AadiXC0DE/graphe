@@ -13,8 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { CHANNEL } from '../src/lib/ipc';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const preload = readFileSync(
   fileURLToPath(new URL('../electron/preload.ts', import.meta.url)),
   'utf8',

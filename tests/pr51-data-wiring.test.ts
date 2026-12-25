@@ -5,11 +5,11 @@
  * the pure service suites exercise the actual storage behavior.
  */
 
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MIGRATION_LOCK_STALE_MS, staleMigrationLock } from '../electron/services/migration-service';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const MAIN = shellSource();
 
 function block(start: string, end: string): string {
   const at = MAIN.indexOf(start);

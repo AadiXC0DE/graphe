@@ -12,8 +12,9 @@
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const MAIN = shellSource();
 const IPC = readFileSync(new URL('../src/lib/ipc.ts', import.meta.url), 'utf8');
 const APP = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const INSPECTOR = readFileSync(new URL('../src/hooks/useInspector.ts', import.meta.url), 'utf8');

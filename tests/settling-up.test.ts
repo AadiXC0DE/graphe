@@ -16,9 +16,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { WORTH_KEEPING } from '../src/agent/pi/history';
+import { shellSource } from './helpers/shell-source';
 
 const adapter = readFileSync(new URL('../src/agent/pi/adapter.ts', import.meta.url), 'utf8');
-const shell = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const shell = shellSource();
 
 describe('the sitting is asked before it goes', () => {
   it('offers it at all', () => {

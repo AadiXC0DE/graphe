@@ -23,8 +23,6 @@ import { promisify } from 'node:util';
 
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import {
   createWorktree,
@@ -32,12 +30,13 @@ import {
   putAwayWorktree,
   type RunGit,
 } from '../src/history/worktree';
+import { shellSource } from './helpers/shell-source';
 
 /* Real git in real temporary folders, which is a fraction of a second idle and
    several times that under a full parallel run. */
 vi.setConfig({ testTimeout: 30_000 });
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 
 const spawn = promisify(execFile);
 const made: string[] = [];

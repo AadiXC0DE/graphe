@@ -9,11 +9,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { shellSource } from './helpers/shell-source';
 
 const read = (rel: string): string =>
   readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
-const MAIN = read('../electron/main.ts');
+const MAIN = shellSource();
 const APP = read('../src/App.tsx');
 const OVERVIEW = read('../src/components/Overview.tsx');
 

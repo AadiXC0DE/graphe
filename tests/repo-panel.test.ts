@@ -14,7 +14,6 @@
  *  Source text, not behaviour: the shell's own github reads — no failure becoming an empty list, a reason travelling with the lists, the PATH a Finder-launched app gets; no behavioural test can reach them — electron/main.ts cannot be imported.
  */
 
-import { readFileSync } from 'node:fs';
 
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -23,6 +22,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import ReviewsView, { SAYS } from '../src/components/ReviewsView';
 import type { RepoLook } from '../src/lib/ipc';
 import { usualPlaces } from '../src/platform/path';
+import { shellSource } from './helpers/shell-source';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -56,7 +56,7 @@ function draw(repo: RepoLook): Props {
 
 // Read from the working directory: this file runs under jsdom, where
 // `import.meta.url` is not a file URL.
-const MAIN = readFileSync(`${process.cwd()}/electron/main.ts`, 'utf8');
+const MAIN = shellSource();
 
 describe('a list that could not be read is not an empty list', () => {
   it('carries a reason back with the lists', () => {

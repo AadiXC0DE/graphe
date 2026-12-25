@@ -39,12 +39,13 @@ import { askWords, cannotAsk, saysAnswers, tidyQuestions } from '../src/agent/as
 import { applyEvent, askingYou, type Turn } from '../src/lib/thread';
 import type { AgentEvent, ToolCall } from '../src/agent/types';
 import type { GuardFacts } from '../src/agent/guard/policy';
+import { shellSource } from './helpers/shell-source';
 
 const source = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const adapter = source('src/agent/pi/adapter.ts');
-const shell = source('electron/main.ts');
+const shell = shellSource();
 const helper = source('src/agent/pi/subagent-runner.ts');
 
 const ROOT = '/Users/mira/Projects/portfolio';
@@ -583,7 +584,7 @@ describe('two conversations at once', () => {
  */
 function liftFromShell(opening: string): string {
   const at = shell.indexOf(opening);
-  if (at === -1) throw new Error(`${opening} is no longer in electron/main.ts`);
+  if (at === -1) throw new Error(`${opening} is no longer in the shell`);
   let depth = 0;
   for (let index = shell.indexOf('{', at); index < shell.length; index += 1) {
     const letter = shell[index];

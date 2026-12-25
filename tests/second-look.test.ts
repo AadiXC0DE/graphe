@@ -24,6 +24,7 @@ import { PRESETS, appearanceWords, defaultAppearance, tokensFor } from '../src/d
 import { OPEN_TO, ROWS as rows, asOpenTo } from '../src/work/settingspages';
 import { withElapsed } from '../src/work/goal';
 import { tallyOf, titleOf } from '../src/components/HelpersView';
+import { shellSource } from './helpers/shell-source';
 
 /* jsdom has no file: URL of its own, so the sources are read from the repo root
    the run starts in. */
@@ -39,7 +40,7 @@ const app = read('src/App.tsx');
 const diffCss = read('src/components/DiffView.css');
 const tokensCss = read('src/styles/tokens.css');
 const connect = read('src/hooks/useConnect.ts');
-const main = read('electron/main.ts');
+const main = shellSource();
 const helpersCss = read('src/components/HelpersView.css');
 const appCss = read('src/App.css');
 const settingsCss = read('src/components/Settings.css');

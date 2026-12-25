@@ -12,7 +12,6 @@
  */
 
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -40,6 +39,7 @@ import {
   tookRunNoteAway,
   wroteRunNote,
 } from '../electron/services/run-record';
+import { shellSource } from './helpers/shell-source';
 
 const made: string[] = [];
 
@@ -57,7 +57,7 @@ const AT = 1_700_000_000_000;
 
 /** Electron's entry point, read as text: the run note's lifetime is wired in
  *  there and no test can import it. */
-const MAIN = readFileSync(join(process.cwd(), 'electron', 'main.ts'), 'utf8');
+const MAIN = shellSource();
 
 describe('the state of a conversation, driven', () => {
   it('moves through the states the shell moves it through, and is read back', () => {

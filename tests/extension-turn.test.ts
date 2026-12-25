@@ -18,8 +18,9 @@ import { MOST_ROUNDS, continuationWords } from '../src/work/continuation';
 import { admit, type TurnState } from '../src/work/admission';
 import { continuationOwner, type OwnerHooks } from '../electron/continuation-owner';
 import { applyEvent } from '../src/lib/thread';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const adapter = readFileSync(
   fileURLToPath(new URL('../src/agent/pi/adapter.ts', import.meta.url)),
   'utf8',

@@ -35,9 +35,10 @@ import {
   verifyWorkspace,
 } from "../electron/services/workspace-registry";
 import { resolve } from "node:path";
+import { shellSource } from "./helpers/shell-source";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
-const MAIN = readFileSync(`${here}electron/main.ts`, "utf8");
+const MAIN = shellSource();
 const APP = readFileSync(`${here}src/App.tsx`, "utf8");
 const COMPOSER = readFileSync(`${here}src/components/Composer.tsx`, "utf8");
 

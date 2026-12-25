@@ -7,14 +7,13 @@
  *  Source text, not behaviour: what the shell does with a finished board piece; no behavioural test can reach it — electron/main.ts internals.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
 import { landsAsOneCommit, queueFrom, type Arriving } from '../src/work/reviewqueue';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 
 const arriving = (over: Partial<Arriving> = {}): Arriving => ({
   id: 'work-1',

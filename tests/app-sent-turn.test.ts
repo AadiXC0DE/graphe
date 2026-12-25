@@ -18,8 +18,9 @@ import { describe, expect, it } from 'vitest';
 
 import { conversationIn, noDesks, openDesk, parkThread, receive, showThread, type Desks } from '../src/lib/projects';
 import type { AgentEvent } from '../src/agent/types';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const app = readFileSync(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
 
 const project = '/work/site';

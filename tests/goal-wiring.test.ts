@@ -17,8 +17,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { GoalFile } from '../src/projects/goals';
 import { createGoal, goalStorageKey } from '../src/work/goal';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const chip = readFileSync(
   fileURLToPath(new URL('../src/hooks/useGoalChip.ts', import.meta.url)),
   'utf8',

@@ -34,6 +34,7 @@ import {
   tailOf,
 } from '../src/work/commands-ran';
 import { TERMINAL_KEYS } from '../src/work/terminals';
+import { shellSource } from './helpers/shell-source';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -476,13 +477,13 @@ describe('what the page said, on the wire', () => {
     expect(read('src/lib/ipc.ts')).toContain("pageSaid: 'graphe:page-said'");
     expect(read('src/lib/ipc.ts')).toMatch(/pageSaid\(where\?: Where\): Promise<Result<readonly Said\[\]>>/);
     expect(read('electron/preload.ts')).toContain('CHANNEL.pageSaid');
-    expect(read('electron/main.ts')).toContain('handle<readonly Said[]>(CHANNEL.pageSaid');
+    expect(shellSource()).toContain('handle<readonly Said[]>(CHANNEL.pageSaid');
     const bridge = read('src/lib/bridge.ts');
     expect(bridge).toContain('pageSaid(): Promise<Result<readonly Said[]>>');
     expect(bridge).toContain('pageSaid: (where) =>');
   });
 
   it('reads the shell’s lines through the model rather than a second one', () => {
-    expect(read('electron/main.ts')).toContain('saidFrom(pageSaid)');
+    expect(shellSource()).toContain('saidFrom(pageSaid)');
   });
 });

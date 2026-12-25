@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PLAN_WORDS, decidedMessage, type PlanDecision } from '../src/agent/plan';
 import { applyEvent, planned, type Turn } from '../src/lib/thread';
+import { shellSource } from './helpers/shell-source';
 
 const STEPS = ['Read the tokens', 'Rebuild the header', 'Check every width'];
 
@@ -185,7 +186,7 @@ describe('the window actually sends what was decided', () => {
  * fourth session, added later, cannot quietly be the third hole.
  */
 describe('every session Plan has to reach', () => {
-  const SHELL = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const SHELL = shellSource();
 
   /** Every `answering.open({ … })` in the shell, as the text of its arguments.
    *

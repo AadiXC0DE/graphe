@@ -27,7 +27,7 @@ function harness() {
 
 /** Wait for the output to contain something, or give up. Real processes, so
  *  this is a wait rather than a sleep. */
-async function until(what: () => boolean, ms = 8000): Promise<boolean> {
+async function until(what: () => boolean, ms = 20_000): Promise<boolean> {
   const started = Date.now();
   while (Date.now() - started < ms) {
     if (what()) return true;

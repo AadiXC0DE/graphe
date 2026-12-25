@@ -75,6 +75,16 @@ function shellEnv(env: NodeJS.ProcessEnv): Record<string, string> {
  *  terminal that prints forever must not be a memory leak with a prompt. */
 const MOST_HELD = 512 * 1024;
 
+type Held = {
+  session: TerminalSession;
+  pty: PtyProcess;
+  held: string[];
+  heldBytes: number;
+  sequence: number;
+  /** A size asked for before the shell printed anything. */
+  size: { columns: number; lines: number } | null;
+};
+
 /**
  * Every terminal this app has open.
  *
@@ -82,10 +92,7 @@ const MOST_HELD = 512 * 1024;
  * never resized or written by anything but the terminal controller.
  */
 export class Terminals {
-  private readonly live = new Map<
-    string,
-    { session: TerminalSession; pty: PtyProcess; held: string[]; heldBytes: number; sequence: number }
-  >();
+  private readonly live = new Map<string, Held>();
 
   private made = 0;
 
@@ -163,7 +170,7 @@ export class Terminals {
         env: shellEnv(options.env ?? process.env),
       });
       const held: string[] = [];
-      const record = { session, pty, held, heldBytes: 0, sequence: 0 };
+      const record: Held = { session, pty, held, heldBytes: 0, sequence: 0, size: null };
       pty.onData((data: string) => {
         record.held.push(data);
         record.heldBytes += data.length;
@@ -172,6 +179,11 @@ export class Terminals {
         }
         record.sequence += 1;
         this.tell({ id, data, sequence: record.sequence });
+        if (record.size !== null) {
+          const { columns, lines } = record.size;
+          record.size = null;
+          this.resize(id, columns, lines);
+        }
       });
       pty.onExit((event) => {
         const exit = { code: event.exitCode, signal: event.signal ?? null };
@@ -217,9 +229,15 @@ export class Terminals {
 
   resize(id: string, cols: number, rows: number): boolean {
     const one = this.live.get(id);
-    if (one === undefined) return false;
+    if (one === undefined || one.session.exit !== null) return false;
     const columns = Math.max(2, Math.min(500, Math.floor(cols)));
     const lines = Math.max(2, Math.min(300, Math.floor(rows)));
+    // Windows puts a resize off until the shell first prints, and throws where
+    // nobody can catch it when the shell has ended by then.
+    if (one.sequence === 0) {
+      one.size = { columns, lines };
+      return true;
+    }
     try {
       one.pty.resize(columns, lines);
       return true;

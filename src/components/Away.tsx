@@ -45,6 +45,7 @@ export type AwayProps = {
 export default function Away({ away, now, busy, onKeep, onDrop, onAnswer, onSay }: AwayProps) {
   const pieces = away?.pieces ?? [];
   const asked = pieces.filter((one) => one.question !== null);
+  if (pieces.length === 0 && (away?.sinceYouWere ?? null) === null) return null;
 
   return (
     <section className="away" aria-label="Background work">
@@ -103,11 +104,7 @@ export default function Away({ away, now, busy, onKeep, onDrop, onAnswer, onSay 
         ),
       )}
 
-      {pieces.length === 0 ? (
-        <p className="away__quiet">
-          {awayWords.nothing} {awayWords.what}
-        </p>
-      ) : (
+      {pieces.length === 0 ? null : (
         <Board
           pieces={pieces}
           now={now}

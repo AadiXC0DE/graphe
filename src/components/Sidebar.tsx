@@ -403,7 +403,7 @@ export default function Sidebar(props: Props) {
         />
       ) : null}
       {conversations.length === 0 ? (
-        <p className="shelf__none">Nothing said here yet.</p>
+        <p className="shelf__none">No conversations yet</p>
       ) : found.length === 0 ? (
         // Everything here has been archived, or the term matches nothing.
         // The row below says where the archived ones went, so with no

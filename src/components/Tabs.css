@@ -50,7 +50,7 @@
      they scroll at this width instead of shrinking into unreadable slivers. */
   flex: 1 1 168px;
   min-width: 96px;
-  max-width: 168px;
+  max-width: 220px;
   overflow: hidden;
   border-radius: var(--radius-sm);
   transition: background-color var(--dur-micro) var(--ease-hover);

@@ -110,17 +110,17 @@ export function saysStanding(found: Fetched): string {
   const upstream = found.upstream ?? 'origin';
   switch (found.state) {
     case 'no-remote':
-      return 'No remote named origin. This project is only here.';
+      return 'No remote named origin.';
     case 'detached':
-      return 'Detached HEAD, so there is no branch to fetch onto.';
+      return 'Detached HEAD, so there is nothing to fetch onto.';
     case 'no-upstream':
-      return `${found.branch ?? 'This branch'} tracks nothing on origin.`;
+      return 'No upstream branch.';
     case 'ahead':
       return `${commits(found.ahead)} ahead of ${upstream}, none behind.`;
     case 'behind':
       return `${commits(found.behind)} behind ${upstream}.`;
     case 'diverged':
-      return `Diverged from ${upstream}: ${commits(found.ahead)} ahead, ${String(found.behind)} behind. A merge or a rebase is yours to make.`;
+      return `Diverged from ${upstream}: ${commits(found.ahead)} ahead, ${String(found.behind)} behind. Merge or rebase to bring them together.`;
     case 'up-to-date':
       return `Up to date with ${upstream}.`;
   }

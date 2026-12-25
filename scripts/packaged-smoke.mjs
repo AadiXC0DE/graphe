@@ -36,10 +36,16 @@ const withoutGit = process.argv.includes('--without-git') && !WINDOWS;
 
 const problems = [];
 const pass = (says) => console.log(`  ✓ ${says}`);
-const note = (says) => console.log(`  note: ${says}`);
+// An annotation is the part of a failed run anybody can read without signing in.
+const annotate = (says) => process.env.GITHUB_ACTIONS && console.log(`::error::${says}`);
+const note = (says) => {
+  console.log(`  note: ${says}`);
+  annotate(says);
+};
 function fault(says) {
   problems.push(says);
   console.log(`  ✗ ${says}`);
+  annotate(says);
 }
 
 const bundle = builtBundles().find((one) => one.runsHere);
@@ -146,6 +152,15 @@ try {
   await window.locator('.commands__tab', { hasText: 'Terminal' }).first().click({ timeout: 30_000 });
   // Drawn only once there is a process to type at.
   await window.locator('.termpane__where').waitFor({ timeout: 30_000 });
+  // A first PowerShell on a new account is slow to its prompt, and what is
+  // typed before that can be lost.
+  const pane = () => window.locator('.termpane .xterm-rows').innerText().catch(() => '');
+  const patience = Date.now() + 90_000;
+  for (let was = null, now = ''; (now === '' || now !== was) && Date.now() < patience; ) {
+    was = now;
+    await window.waitForTimeout(750);
+    now = (await pane()).trim();
+  }
   await window.locator('.termpane .xterm-helper-textarea').focus();
   await window.keyboard.type('echo graphe-pty-ok\n');
   // Twice: the first is the shell echoing what was typed.
@@ -153,7 +168,7 @@ try {
     .waitForFunction(
       () => (document.querySelector('.termpane .xterm-rows')?.textContent ?? '').split('graphe-pty-ok').length > 2,
       undefined,
-      { timeout: 30_000 },
+      { timeout: 60_000 },
     )
     .then(() => true, () => false);
   if (ran) pass('a real shell answers in the terminal');

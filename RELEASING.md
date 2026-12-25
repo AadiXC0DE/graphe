@@ -27,6 +27,8 @@ npm run test:packaged      # starts it with nothing on the PATH and types in its
 
 Then open it yourself: start a conversation, open the terminal, change the theme.
 
+Pushing a `release/*` branch runs the release workflow on all three systems without publishing anything.
+
 `scripts/verify-package.mjs` checks what breaks silently. The built-in agent is left out of the bundle by the
 shell build and has to arrive as files. The terminal's native parts have to match the system. A Mac app has
 to carry a signature, or Apple silicon kills it without a word.

@@ -48,7 +48,7 @@ function identity(path: string): string {
   let at = resolve(path);
   const tail: string[] = [];
   for (;;) {
-    try { return join(realpathSync(at), ...tail); }
+    try { return join(realpathSync.native(at), ...tail); }
     catch {
       const parent = dirname(at);
       if (parent === at) return resolve(path);

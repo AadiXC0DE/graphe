@@ -24,8 +24,8 @@ jobs:
     runs-on: ${{ matrix.system }}-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -50,7 +50,7 @@ jobs:
         if: matrix.system == 'ubuntu'
         run: xvfb-run --auto-servernum npm run test:packaged
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ matrix.system }}
           path: |
@@ -63,7 +63,7 @@ jobs:
           compression-level: 0
 
       # Kept so a stack trace from this exact build can still be read.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.system == 'macos'
         with:
           name: source-maps
@@ -78,10 +78,10 @@ jobs:
     env:
       TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: installers-*
           path: installers

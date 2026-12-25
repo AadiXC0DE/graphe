@@ -160,7 +160,8 @@ export async function repoKeyOf(run: RunGit, folder: string): Promise<string | n
   // Resolved, so a symlinked route to the same git directory is the same
   // repository. A path that is not there is still the path it was.
   try {
-    return realpathSync(dir);
+    // The native one, because git spells out what Windows shortens to RUNNER~1.
+    return realpathSync.native(dir);
   } catch {
     return resolve(dir);
   }

@@ -234,9 +234,12 @@ describe('the file an earlier version wrote', () => {
 
     // Same arithmetic the old file was named with: every awkward character
     // flattened to a dash, and a short digest of the resolved path.
-    expect(basename(old)).toBe(
-      process.platform === 'win32' ? '-some-place-my-site-4909cad6.json' : '-some-place-my-site-85f15f7b.json',
-    );
+    if (process.platform === 'win32') {
+      // The digest is of the resolved path, which begins with whichever drive this is.
+      expect(basename(old)).toMatch(/^-some-place-my-site-[0-9a-f]{8}\.json$/);
+    } else {
+      expect(basename(old)).toBe('-some-place-my-site-85f15f7b.json');
+    }
     expect(old.startsWith(join(userData, 'flows'))).toBe(true);
   });
 

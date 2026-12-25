@@ -30,7 +30,7 @@ function git(args: string[], cwd = repo): string {
 }
 
 beforeEach(() => {
-  scratch = realpathSync(mkdtempSync(join(tmpdir(), 'graphe-scenario-pr-')));
+  scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'graphe-scenario-pr-')));
   repo = join(scratch, 'project');
   mkdirSync(repo);
   git(['init', '-q', '-b', 'main']);

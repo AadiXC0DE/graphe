@@ -706,6 +706,8 @@ suite('the app in a real window, on a profile nothing else uses', () => {
         { timeout: 60_000 },
       );
       expect(await window.locator('.thread__row').count()).toBeGreaterThanOrEqual(3);
+      // Wide enough for the panel, whatever screen this is running on.
+      await window.setViewportSize({ width: 1280, height: 800 });
       await window.getByRole('tab', { name: 'Files' }).click();
       await vi.waitFor(
         async () => {

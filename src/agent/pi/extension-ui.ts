@@ -229,8 +229,9 @@ export function whoCalled(
     /* Two answers is no answer. A folder holding a second add-on's folder puts
        both of their names on the same frame, and picking either — by order, by
        the longer path — is naming somebody who may not have called. */
-    if (inside.length > 1) return null;
-    if (inside.length === 1) return inside[0]!.name;
+    const names = new Set(inside.map((one) => one.name));
+    if (names.size > 1) return null;
+    for (const only of names) return only;
   }
   return null;
 }

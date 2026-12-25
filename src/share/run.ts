@@ -9,7 +9,8 @@
 import * as noted from './spawned';
 import { execFile } from 'node:child_process';
 
-import { searchPath } from '../platform/path';
+import { onWindows, searchPath } from '../platform/path';
+import { endTreeNow } from '../platform/processes';
 import { lineShell, startable, type Startable } from '../platform/program';
 
 export type Ran = {
@@ -105,6 +106,14 @@ function execute(start: Startable, options: RunOptions, tool = start.command): P
     );
     // Written down while it runs, so quitting can take it with it. A helper
     // that outlives the app spends until it is done with nobody watching.
+    // Windows ends the one process it is told to and leaves what that started.
+    if (onWindows && options.signal !== undefined) {
+      const endAll = (): void => {
+        if (child.pid !== undefined && child.exitCode === null) endTreeNow(child.pid);
+      };
+      options.signal.addEventListener('abort', endAll, { once: true });
+      child.once('exit', () => options.signal?.removeEventListener('abort', endAll));
+    }
     noted.started({ pid: child.pid, what: tool, kind: options.kind ?? 'tool' });
     child.once('exit', () => noted.ended(child.pid));
     if (options.input !== undefined) {

@@ -44,7 +44,7 @@ function git(args: string[], cwd = repo): string {
 beforeEach(() => {
   // Resolved, because macOS hands out `/var/folders` paths that are really
   // `/private/var`, and git reports the resolved name.
-  scratch = realpathSync(mkdtempSync(join(tmpdir(), 'graphe-pr-')));
+  scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'graphe-pr-')));
   repo = join(scratch, 'project');
   mkdirSync(repo);
   git(['init', '-q']);

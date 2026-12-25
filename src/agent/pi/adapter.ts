@@ -3616,14 +3616,16 @@ const MOST_AFTER_SAYINGS = 3;
    *
    * The paths are resolved first, because a stack never names a symlink: Node
    * reports the real file it loaded, and on this platform `/tmp` and `/var` are
-   * both links. Compared unresolved, an add-on under one of them is an add-on
-   * nothing can name. */
-  const addonsKnown = await Promise.all(
-    discovered.map(async (one) => ({
-      where: await realpath(one.where).catch(() => one.where),
-      name: whoAt(one.where),
-    })),
-  );
+   * both links. Both spellings are kept: a loader given a Windows short name
+   * reports it back as it got it. */
+  const addonsKnown = (
+    await Promise.all(
+      discovered.map(async (one) => {
+        const real = await realpath(one.where).catch(() => one.where);
+        return [...new Set([real, one.where])].map((where) => ({ where, name: whoAt(one.where) }));
+      }),
+    )
+  ).flat();
   const whoNow = (): string | null => whoCalled(new Error().stack, addonsKnown);
 
   /**

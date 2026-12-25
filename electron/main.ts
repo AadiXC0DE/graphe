@@ -186,9 +186,6 @@ if (!app.requestSingleInstanceLock()) {
     // that went away. Nothing above them to report to, nothing to stop them, and
     // they spend until they are done.
     await endStrays().catch(() => 0);
-    // And the shells this app started: they are the person's, but they are
-    // children of this process, and leaving them orphaned is not tidying up.
-    terminals.closeAll();
     // And servers. A helper is known by its filename; a server is whatever
     // somebody asked for, so it is known only because we wrote it down.
     await endStrayServers().catch(() => 0);
@@ -267,6 +264,7 @@ if (!app.requestSingleInstanceLock()) {
     // browsers, the servers an add-on's tool spawned. None of them used to be
     // written down anywhere, and none of them died with the app.
     spawned.killAllNow();
+    terminals.closeAll();
     log.line('info', 'quit');
     log.close();
   });

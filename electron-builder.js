@@ -198,6 +198,8 @@ export default async function config() {
       category: 'Development',
       synopsis: 'Agentic coding platform for the desktop',
       maintainer: 'Graphe contributors',
+      // The window asks for its own icon; the launcher's is not enough.
+      extraResources: [{ from: 'build/icons/512x512.png', to: 'icon.png' }],
       executableName: 'graphe',
       artifactName: '${productName}-${version}-linux-${arch}.${ext}',
       target: [{ target: 'AppImage' }, { target: 'deb' }],

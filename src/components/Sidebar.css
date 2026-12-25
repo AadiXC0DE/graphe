@@ -817,11 +817,11 @@
 /* The caption rides the traffic lights' own line rather than sitting in a band
    of nothing under them. In full screen macOS takes the lights away and the
    room goes back to the projects. */
-[data-shell='desktop'] .shelf {
+[data-chrome='lights'] .shelf {
   padding-top: var(--space-3);
 }
 
-[data-shell='desktop'] .shelf__top {
+[data-chrome='lights'] .shelf__top {
   min-height: 28px;
   padding-left: 66px;
 }
@@ -840,11 +840,11 @@
    least room that clears them, no rule under it — a line across an empty strip
    draws the eye to the emptiness — and it is the window's drag handle, which is
    what that corner is for on a mac anyway. */
-[data-shell='desktop'] .shelf--closed {
+[data-chrome='lights'] .shelf--closed {
   padding-top: 34px;
 }
 
-[data-shell='desktop'] .shelf--closed::before {
+[data-chrome='lights'] .shelf--closed::before {
   content: '';
   position: absolute;
   left: 0;

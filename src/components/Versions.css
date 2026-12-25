@@ -37,7 +37,7 @@
 }
 
 /* Room for the traffic lights, which sit over the whole window. */
-[data-shell='desktop'] .rail__title {
+[data-chrome='lights'] .rail__title {
   padding-top: var(--space-7);
 }
 

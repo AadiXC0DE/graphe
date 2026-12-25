@@ -1,24 +1,26 @@
 /** Making the window, and bringing it back. */
 
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, nativeTheme } from 'electron';
 import { resolve } from 'node:path';
 import { CHANNEL } from '../../src/lib/ipc';
 import { stillGoing } from './away-desk';
 import { here } from './launch';
 import { closeSession } from './projects';
 import {
+  frameFor,
   guardNavigation,
   load,
   mainWindow,
   readWindowBounds,
   rememberWindowBounds,
-  savedFinish,
+  repaintFrame,
   setMainWindow,
 } from './window';
 
+nativeTheme.on('updated', () => repaintFrame());
+
 export function createWindow(): void {
   const was = readWindowBounds();
-  const glass = savedFinish() === 'glass';
   const win = new BrowserWindow({
     width: was?.width ?? 1100,
     height: was?.height ?? 780,
@@ -26,12 +28,7 @@ export function createWindow(): void {
     ...(was?.y === undefined ? {} : { y: was.y }),
     minWidth: 620,
     minHeight: 520,
-    // The window is painted before React is, and a white flash on a dark desktop
-    // is the first impression. Matches --bg in src/styles/tokens.css.
-    backgroundColor: glass ? '#00000000' : '#131312',
-    ...(glass ? { vibrancy: 'under-window' as const, visualEffectState: 'active' as const } : {}),
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    trafficLightPosition: process.platform === 'darwin' ? { x: 18, y: 20 } : undefined,
+    ...frameFor(),
     show: false,
     webPreferences: {
       preload: resolve(here, 'preload.cjs'),

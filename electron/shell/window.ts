@@ -11,6 +11,7 @@ import {
   BrowserWindow,
   type IpcMainInvokeEvent,
   nativeImage,
+  nativeTheme,
   screen,
   session,
   shell,
@@ -19,7 +20,8 @@ import { readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AgentEvent } from '../../src/agent/types';
-import { readAppearance } from '../../src/design/appearance';
+import { readAppearance, type Appearance } from '../../src/design/appearance';
+import { surfacesFrom } from '../../src/design/palette-oklch';
 import { writeAtomicallySync } from '../../src/lib/atomic';
 import { batcher } from '../../src/lib/batching';
 import { CHANNEL, type ShowProgress } from '../../src/lib/ipc';
@@ -234,18 +236,50 @@ export function rememberWindowBounds(win: BrowserWindow): void {
   }
 }
 
-/** The finish, straight off the file. Vibrancy is a window flag, so it has to
- *  be known before the window is made, which is before any of the readers that
- *  hold this file open are awake. */
-export function savedFinish(): 'solid' | 'glass' {
+/** How tall the strip along the top is, which the window's buttons sit in. */
+const STRIP = 38;
+
+/** The page's own colours, read off the file: the window is painted before
+ *  anything that holds the preferences open is awake. */
+function savedColours(): { ground: string; ink: string } {
+  let held: Record<string, unknown> = {};
   try {
-    const raw: unknown = JSON.parse(
-      readFileSync(join(app.getPath('userData'), 'preferences.json'), 'utf8'),
-    );
-    const held = (raw as { preferences?: Record<string, unknown> }).preferences ?? {};
-    return readAppearance(held['appearance'], held['theme']).finish;
+    const raw: unknown = JSON.parse(readFileSync(join(app.getPath('userData'), 'preferences.json'), 'utf8'));
+    held = (raw as { preferences?: Record<string, unknown> }).preferences ?? {};
   } catch {
-    return 'solid';
+    // Never saved, so the defaults are what the page wears.
+  }
+  return coloursOf(readAppearance(held['appearance'], held['theme']));
+}
+
+function coloursOf(one: Appearance): { ground: string; ink: string } {
+  const base = one.base === 'system' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : one.base;
+  const made = surfacesFrom(one.accent, one.tone, one.contrast, base, one.ground, one.ink);
+  return { ground: made.bg, ink: made.textMuted };
+}
+
+/** The window's own frame. A Mac keeps its buttons on the left; Windows and
+ *  Linux draw theirs over the page, in the page's colours. */
+export function frameFor(system = process.platform): Electron.BrowserWindowConstructorOptions {
+  const { ground, ink } = savedColours();
+  if (system === 'darwin') {
+    return { backgroundColor: ground, titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 20 } };
+  }
+  return {
+    backgroundColor: ground,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: ground, symbolColor: ink, height: STRIP },
+    ...(system === 'linux' ? { icon: join(app.isPackaged ? process.resourcesPath : join(here, '..', 'build'), 'icon.png') } : {}),
+  };
+}
+
+/** Follow the page when its colours change. */
+export function repaintFrame(appearance?: Appearance): void {
+  if (mainWindow === null || mainWindow.isDestroyed()) return;
+  const { ground, ink } = appearance === undefined ? savedColours() : coloursOf(appearance);
+  mainWindow.setBackgroundColor(ground);
+  if (process.platform !== 'darwin') {
+    mainWindow.setTitleBarOverlay({ color: ground, symbolColor: ink, height: STRIP });
   }
 }
 

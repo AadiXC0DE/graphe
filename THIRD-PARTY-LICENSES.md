@@ -9,7 +9,7 @@ what we depend on and why lives in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.
 Graphe is not a fork of any of these projects. We depend on them as published packages and have
 not modified their source. Their names and marks belong to their respective owners.
 
-308 packages, generated 2026-12-25 from package-lock.json 3b9240e19d4691bd.
+308 packages, generated 2026-12-25 from package-lock.json a815defeca9f6594.
 
 ## Summary
 

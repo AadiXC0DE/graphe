@@ -910,9 +910,10 @@ export class AcpSession implements GrapheSession {
     return this.steps;
   }
 
-  get model(): { providerId: string; modelId: string } | null {
-    const now = this.choices.model?.now;
-    return now === undefined ? null : { providerId: providerOf(this.agent), modelId: now };
+  get model(): { providerId: string; modelId: string } {
+    // Before it has started, what it will be asked for.
+    const now = this.choices.model?.now ?? this.wanted.model ?? AGENT_DEFAULT;
+    return { providerId: providerOf(this.agent), modelId: now };
   }
 
   async useModel(choice: { providerId: string; modelId: string } | null): Promise<boolean> {

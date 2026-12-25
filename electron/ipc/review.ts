@@ -1,5 +1,7 @@
 /** Deciding about finished work. */
 
+import type { PictureNames, PictureSides } from '../../src/diff/pictures';
+import { pictureSides } from '../../src/history/pictures';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -38,6 +40,7 @@ import {
   saveCheckouts,
   stopCopyConversation,
   timelineFor,
+  folderFor,
 } from '../shell/checkouts';
 import { gitRun, gitRunHereFor, mergeFileText, mergeTrouble, worktreeTrouble } from '../shell/git';
 import { ghOpenPr } from '../shell/github';
@@ -59,6 +62,16 @@ import { done, fail, NO_SUCH_ENTRY, NOTHING_OPEN, REVIEW_WORK_GONE } from '../sh
 import type { Handle } from './handle';
 
 export function registerReview(handle: Handle): void {
+  handle<PictureSides>(CHANNEL.diffPictures, async (_event, args) => {
+    const where = whereIn(args);
+    const open = projectAt(where);
+    if (open === null) return fail(NOTHING_OPEN);
+    const { path, before, after } = (args[0] ?? {}) as Partial<Record<keyof PictureNames, unknown>>;
+    if (typeof path !== 'string') return fail(NO_SUCH_ENTRY);
+    const name = (one: unknown): string | null => (typeof one === 'string' ? one : null);
+    return done(await pictureSides(folderFor(open, where), { path, before: name(before), after: name(after) }));
+  });
+
   handle<readonly ReviewEntry[]>(CHANNEL.reviewQueue, (_event, args) => {
     const open = projectAt(whereIn(args));
     if (open === null) return Promise.resolve(done<readonly ReviewEntry[]>([]));

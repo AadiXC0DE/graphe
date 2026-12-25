@@ -5,6 +5,7 @@
  * pass between Pi and the others.
  */
 
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
@@ -345,6 +346,12 @@ export class AgentRecord {
   }
 }
 
+/** The folder to open a conversation in when nothing has been said in it yet.
+ *  It has a name and no file, and Pi would take the folder the app runs in. */
+export function folderIfNew(sessionPath: string, projectRoot: string): string | undefined {
+  return existsSync(sessionPath) ? undefined : projectRoot;
+}
+
 /** Open the record a conversation is kept in, on the same terms Pi's own
  *  sessions are opened. */
 export async function openRecord(
@@ -358,13 +365,13 @@ export async function openRecord(
     forkFrom !== undefined
       ? Pi.forkFrom(forkFrom, projectRoot, sessionDir)
       : sessionPath !== undefined
-        ? Pi.open(sessionPath, dirname(sessionPath))
+        ? Pi.open(sessionPath, dirname(sessionPath), folderIfNew(sessionPath, projectRoot))
         : sessionDir === undefined
           ? Pi.inMemory(projectRoot)
           : fresh === true
             ? Pi.create(projectRoot, sessionDir)
             : Pi.continueRecent(projectRoot, sessionDir);
-  return new AgentRecord(manager, (file) => Pi.open(file, dirname(file)), agentId, trouble);
+  return new AgentRecord(manager, (file) => Pi.open(file, dirname(file), folderIfNew(file, projectRoot)), agentId, trouble);
 }
 
 /** Which agent last answered a saved conversation, or null for Pi and for a

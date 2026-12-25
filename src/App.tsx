@@ -5250,6 +5250,11 @@ function Conversation() {
     return behind.includes(here) ? [here, ...behind.filter((one) => one !== here)] : behind;
   }, [desks]);
 
+  // A conversation is saved by what is said in it, so the shelf is read again
+  // when a turn starts and when it ends.
+  const workingNow = workingHere.join("\n");
+  useEffect(refreshShelf, [refreshShelf, workingNow]);
+
   /* The checklist, while the reply is still going. The model ticks its own
      items off now, so this is the only thing that shows it moving. */
   /* An add-on's question, put where the person can see it. Answered once, and

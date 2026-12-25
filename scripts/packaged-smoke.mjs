@@ -538,7 +538,7 @@ console.log(
     'git-missing notice, and both halves agree. That every Git action is then disabled,\n' +
     'and that files and chat still work without it, is not checked. Missing npm cannot be\n' +
     'tested on this machine at all: the app widens its own PATH to Homebrew\n' +
-    '(electron/main.ts widenPath), where npm is.',
+    '(electron/shell/launch.ts widenPath), where npm is.',
 );
 
 if (problems.length > 0) {

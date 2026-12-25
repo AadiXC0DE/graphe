@@ -221,7 +221,7 @@ for (const bundle of bundles) {
     const entry = join(app, 'Contents/Resources/app.asar/node_modules', PI, 'dist/index.js');
     const binary = join(app, 'Contents/MacOS/Graphe');
     // The shell patches one missing function into Electron's Node before it
-    // touches Pi — see `patchWorkerThreads` in electron/main.ts. Without the
+    // touches Pi — see `patchWorkerThreads` in electron/shell/launch.ts. Without the
     // same patch here this check fails for a reason the real app does not have,
     // and with it the check also proves the patch still does its job in a
     // packaged build, which is the version of it nobody exercises by accident.

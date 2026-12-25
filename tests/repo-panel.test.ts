@@ -67,7 +67,7 @@ describe('a list that could not be read is not an empty list', () => {
   it('keeps what github said, rather than dropping it', () => {
     // stderr used to be thrown away here, so a refusal could not be reported.
     const from = MAIN.indexOf('function ghJSON(');
-    const body = MAIN.slice(from, MAIN.indexOf('\nconst GH_WORDS', from));
+    const body = MAIN.slice(from, MAIN.indexOf('\n}\n', from));
     expect(from).toBeGreaterThan(-1);
     expect(body).not.toContain('stderr.resume()');
     expect(body).toContain("child.stderr.on('data'");

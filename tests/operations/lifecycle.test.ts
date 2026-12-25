@@ -236,7 +236,7 @@ describe('the note written as the app goes', () => {
   it('records the run as cut short, on a real disk, readable by the next launch', () => {
     const root = scratch('quit');
     const book = new Notebook(root);
-    // Exactly what `writeDownWhatWasGoing` (electron/main.ts:7152) writes: the
+    // Exactly what `writeDownWhatWasGoing` (electron/shell/away-desk.ts) writes: the
     // state it failed in, and the sentence that says why.
     book.noteNow(
       noteOf(
@@ -360,7 +360,7 @@ describe('the last frame at the quit', () => {
     wire.push({ project: PROJECT, conversation: 'chat-1', event: delta('it was saying') });
     expect(sent).toHaveLength(0);
 
-    // `before-quit` calls `wire.flush()` (electron/main.ts:11828) for exactly
+    // `before-quit` calls `wire.flush()` (electron/main.ts) for exactly
     // this: the tick never comes, and the deltas in hand go with the process.
     wire.flush();
     expect(sent).toHaveLength(1);

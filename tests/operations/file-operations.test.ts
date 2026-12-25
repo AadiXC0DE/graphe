@@ -13,7 +13,7 @@
  * moment cannot lose each other. That is a real repository here, because the
  * thing being tested is what real git does with a stale expectation.
  *
- * The shell's own composer — `fileInProject` (electron/main.ts:5242), which
+ * The shell's own composer — `fileInProject` (electron/shell/files.ts), which
  * re-resolves both ends through `realpath` before a read or a write — is a
  * closure inside the Electron entry and is not reachable from a test; it needs
  * `npm run test:electron` or a source-level check, and neither is behaviour.

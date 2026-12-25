@@ -579,7 +579,7 @@ describe('two conversations at once', () => {
 /**
  * `asAnswers` is private to the shell's handler and there is no export to reach
  * it by. Rather than reimplementing it — a copy passes while the original
- * rots — the real one is lifted out of `electron/main.ts` and run. The lift
+ * rots — the real one is lifted out of the shell and run. The lift
  * fails loudly if it is renamed or moved, which is the point.
  */
 function liftFromShell(opening: string): string {

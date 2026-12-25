@@ -28,8 +28,7 @@ const chip = readFileSync(
 /** The block a named handler is, so a claim is about that handler and not about
  *  the file having the words somewhere. */
 function handler(channel: string): string {
-  const at = main.indexOf(`handle<`);
-  const start = main.indexOf(`CHANNEL.${channel},`, at);
+  const start = main.search(new RegExp(`handle<.*CHANNEL[.]${channel},`));
   expect(start).toBeGreaterThan(-1);
   return main.slice(start, main.indexOf('\n  });', start));
 }

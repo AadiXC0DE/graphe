@@ -9,7 +9,7 @@
  * suites do not name: the exact day a resource becomes eligible, and what a name
  * the app does not manage does.
  *
- * The list itself — `whatIsLyingAround` (electron/main.ts:6210), which walks the
+ * The list itself — `whatIsLyingAround` (electron/shell/copies.ts), which walks the
  * app's data folder and asks git whether a checkout is dirty — is main-process
  * code with an Electron import, so it is not reachable here.
  */

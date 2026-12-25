@@ -8,7 +8,7 @@
  *
  * The shell's own file cannot be imported here — it is an Electron entry point
  * — so the resolver, the git readers and the two pieces that follow a root are
- * lifted out of `electron/main.ts` and run: the lift fails loudly if any of them
+ * lifted out of the shell and run: the lift fails loudly if any of them
  * is renamed or moved, and a copy cannot drift from the original. Everything
  * the lift needs is handed to it, so what runs is the real code.
  *
@@ -43,7 +43,7 @@ function sliceFrom(opening: string, until: string): string {
 
 /** One lifted piece, run with the names it expects handed to it. */
 function lift<T>(code: string, names: readonly string[], values: readonly unknown[], give: string): T {
-  const plain = ts.transpileModule(`${code}\nreturn ${give};`, {
+  const plain = ts.transpileModule(`${code.replace(/^export /gm, '')}\nreturn ${give};`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   return new Function(...names, plain)(...values) as T;
@@ -227,7 +227,7 @@ describe('what follows that folder', () => {
 describe('the overview handler', () => {
   const handler = (() => {
     const at = MAIN.indexOf('handle<Overview>(CHANNEL.overview');
-    const end = MAIN.indexOf('handle<PutBack>', at);
+    const end = MAIN.indexOf('\n  handle<', at);
     if (at === -1 || end === -1) throw new Error('the overview handler has moved');
     return MAIN.slice(at, end);
   })();

@@ -108,7 +108,7 @@ export function pictureAsDataUri(bytes: Buffer): string {
  *
  *  Data rather than a `file://` address because the shipped window runs under a
  *  content policy that allows `img-src 'self' data: blob:` and nothing else —
- *  see `applyContentPolicy` in electron/main.ts. Handing the renderer a path
+ *  see `applyContentPolicy` in electron/shell/window.ts. Handing the renderer a path
  *  into somebody's project folder would also be handing it a path into
  *  somebody's project folder. */
 export async function readPicture(file: string): Promise<string | null> {
@@ -156,7 +156,7 @@ function measured(reading: unknown, key: string): number | null {
  * Load an address in a window nobody can see, and photograph it.
  *
  * Its own session partition, and that is not incidental. The shipped app
- * installs a content policy on the *default* session (electron/main.ts), which
+ * installs a content policy on the *default* session (electron/shell/window.ts), which
  * is right for our own window and wrong for somebody else's site: a designer's
  * page with a web font or an inline script would be photographed with the font
  * missing and the script blocked, and they would be looking at a picture of

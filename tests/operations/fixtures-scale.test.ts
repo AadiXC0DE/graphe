@@ -67,7 +67,7 @@ const MiB = 1024 * 1024;
 /* A repository with a hundred thousand files in it                            */
 /* ========================================================================== */
 
-/** How the shell reads one folder — `electron/main.ts:5096`, `insideFolder`:
+/** How the shell reads one folder — `electron/shell/files.ts`, `insideFolder`:
  *  links are not followed, a folder is an entry and a name, a file carries its
  *  size. Read from the disk rather than through the app, so a walk that is
  *  bounded here is bounded for the shell too. */

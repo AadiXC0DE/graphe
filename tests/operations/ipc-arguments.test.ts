@@ -9,7 +9,7 @@
  * What is *not* here, because it is a closure inside the Electron entry and
  * cannot be called from a test:
  *
- * - the sender check — `fromOurWindow` (electron/main.ts:7400) refuses anything
+ * - the sender check — `fromOurWindow` (electron/shell/window.ts) refuses anything
  *   that is not the app's own window before the handler body runs (:7442);
  * - the generic catch (:7452), which says part of a change may have gone
  *   through rather than claiming nothing did (finding A05);

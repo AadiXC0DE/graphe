@@ -2,7 +2,7 @@
  *
  * 9.4 asks that at quit the app records the runs it interrupted, and that
  * accepted work is written down before it does. The shell does that in
- * `writeDownWhatWasGoing` (electron/main.ts:7437), which has nothing to await
+ * `writeDownWhatWasGoing` (electron/shell/away-desk.ts), which has nothing to await
  * into: each piece still going is written with `Notebook.noteNow`
  * (src/work/notebook.ts:74). It runs first in `app.on('before-quit')` (:12278),
  * ahead of `stopEverythingAway` and the kills, so a throw from it would skip

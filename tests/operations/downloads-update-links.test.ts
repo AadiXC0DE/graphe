@@ -11,8 +11,8 @@
  *  folder.
  *
  * Not here: the app's own update. The release check (`newerRelease`,
- * electron/main.ts:6328), the notice that says a version is out
- * (`watchForANewerOne`, :6362) and the release-notes link (:6291) need Electron
+ * electron/shell/machine.ts), the notice that says a version is out
+ * (`watchForANewerOne`) and the release-notes link need Electron
  * and the network, and the signing of the artifacts a release publishes is
  * `.github/workflows/release.yml` at release time. The checksum-before-write,
  * the second press and a connection that never answers are held in

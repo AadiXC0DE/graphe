@@ -1,6 +1,6 @@
 /** Reading `git status --porcelain=v2 --branch` with no node modules involved.
  *
- * The shell runs git so the renderer never has to (electron/main.ts), and this
+ * The shell runs git so the renderer never has to (electron/shell/git.ts), and this
  * file only turns the output into the snapshot the window draws. Pure and
  * synchronous — the same call, the same text, the same answer — which is what
  * makes it testable the way every other decision in this codebase is tested,

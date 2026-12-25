@@ -28,7 +28,7 @@ describe('PR #51 data durability wiring', () => {
   });
 
   it('uses canonical identity before de-duplicating live project opens', () => {
-    const source = block('function openProject(folder: string)', '/** A saved transcript');
+    const source = block('function openProject(folder: string)', '\n}\n');
     expect(source).toContain('const path = canonical(folder);');
     expect(source).not.toContain('const path = resolve(folder);');
   });
@@ -77,12 +77,12 @@ describe('PR #51 data durability wiring', () => {
   });
 
   it('retains a stopped copy session until land/drop has really succeeded', () => {
-    const land = block('async function landTheCopy(', 'handle<null>(CHANNEL.worktreeDrop');
+    const land = block('async function landTheCopy(', '\n}\n');
     expect(land.indexOf('await stopCopyConversation')).toBeGreaterThanOrEqual(0);
     expect(land.indexOf('await stopCopyConversation')).toBeLessThan(land.indexOf('await reopenCheckout'));
     expect(land).toContain('await putDownCopyConversation');
 
-    const drop = block('handle<null>(CHANNEL.worktreeDrop', '/* ------------------------------------------ every copy');
+    const drop = block('handle<null>(CHANNEL.worktreeDrop', '\n  handle<');
     expect(drop.indexOf('await stopCopyConversation')).toBeGreaterThanOrEqual(0);
     expect(drop).toContain('if (dropped.ok)');
     expect(drop.indexOf('await putDownCopyConversation')).toBeGreaterThan(drop.indexOf('if (dropped.ok)'));
@@ -96,11 +96,11 @@ describe('PR #51 data durability wiring', () => {
   });
 
   it('scopes restored views and terminals to the named project/workspace', () => {
-    const views = block('handle<readonly ViewShown[]>(CHANNEL.viewsLook', '/* ---------------------------------------------------------------- canvas */');
+    const views = block('handle<readonly ViewShown[]>(CHANNEL.viewsLook', '\n}\n');
     expect(views).toContain('viewInPaneForProject(index, pane, project.projectId)');
     expect(views).toContain('noteViewForProject(next, one, project.projectId)');
     expect(views).toContain('viewInProject(next, view, project.projectId)');
-    const terminals = block('handle<readonly TerminalSession[]>(CHANNEL.terminalList', '/**\n   * What a New worktree');
+    const terminals = block('handle<readonly TerminalSession[]>(CHANNEL.terminalList', '\n}\n');
     expect(terminals).toContain('canonical(folderFor(open, where))');
     expect(terminals).toContain('canonical(one.workspace) === folder');
   });

@@ -288,11 +288,6 @@ export function closeSession(): void {
   workspaces.closeAll();
 }
 
-/* One conversation, its own checkout. These run the front project's own git,
-   so a technical user can keep parallel work in its own branch and merge it
-   back — and the guards (never flatten a dirty checkout) are the same ones
-   the parallel-session wiring will lean on. */
-
 /** True while something is still being written into the project. The one
  *  real reason not to move it: files are mid-change, and moving out from under
  *  them loses what was being written. */

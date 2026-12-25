@@ -6,7 +6,7 @@
  * deleting a chat retains the workspace — the transcript goes to the trash, the
  * worktree, its branch and anything uncommitted in it do not.
  *
- * The handlers are closures inside `register()` in `electron/main.ts`, so they
+ * The handlers are closures inside the register functions in `electron/ipc/`, so they
  * cannot be called from here; that they are wired the other way is read off that
  * source, the way `tests/board-landed.test.ts` reads the same file. What the two
  *  operations actually do to a repository is proved below with real git.

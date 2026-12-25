@@ -4,7 +4,7 @@
  * What the plan asks for is that the two stopped being one action: closing used
  * to settle the sitting up and put the runtime down, so the small x on a tab
  * ended a turn somebody was paying for. The handler is a closure inside
- * `register()` in `electron/main.ts` and cannot be called from here, so what it
+ * the register functions in `electron/ipc/` and cannot be called from here, so what it
  * does is read off that source the way `close-keeps-worktree.test.ts` reads it,
  * and the decision it takes is exercised against the real session states.
  *

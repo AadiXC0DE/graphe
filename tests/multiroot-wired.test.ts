@@ -52,9 +52,9 @@ describe('the parent never becomes a repository', () => {
   });
 
   it('tells the agent where the projects are, since git from the parent lands nowhere', () => {
-    const at = MAIN.indexOf('childRepoNotes(held.childRepos)');
-    expect(at).toBeGreaterThan(-1);
-    const notes = MAIN.slice(MAIN.indexOf('async function childRepoNotes'), at);
+    expect(MAIN).toContain('childRepoNotes(held.childRepos)');
+    const from = MAIN.indexOf('async function childRepoNotes');
+    const notes = MAIN.slice(from, MAIN.indexOf('\n}\n', from));
     expect(notes).toContain('not a repository');
     expect(notes).toContain('git -C backend status');
     expect(ADAPTER).toContain('appendSystemPrompt');

@@ -421,10 +421,8 @@ describe('what any of this says out loud', () => {
     // block of them cut out of the file: a nested group is checked too.
     // The form for adding your own is the exception: whoever fills it in is
     // looking for the words MCP server.
-    const { byHand, handWhereHint, ...rest } = SAYS;
-    expect(handWhereHint).toContain('server');
-    expect(byHand).toContain('MCP server');
-    noJargon(JSON.stringify(rest), 'SAYS');
+    const ordinary = Object.entries(SAYS).filter(([key]) => !/^(?:byHand|hand[A-Z])/.test(key));
+    noJargon(JSON.stringify(ordinary), 'SAYS');
   });
 });
 

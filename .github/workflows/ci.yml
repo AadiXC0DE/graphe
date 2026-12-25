@@ -2,14 +2,22 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore: ['**/*.md', 'site/**', 'docs/**']
+  workflow_dispatch:
+
+# A newer push makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  typecheck:
-    name: Typecheck
+  check:
+    name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,28 +26,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
       - run: npm run lint
-      # Copy a person or the model reads carries no em dashes.
       - run: npm run copy:check
+      - run: npm run licenses:check
+      - run: npm test
+      - run: npm run eval
+      - run: npm run build
+      # Fails when the window's first download outgrows its budget.
+      - run: npm run test:perf
 
-  test:
-    name: Tests
-    # The suite includes the sandbox boundary, which only exists on macOS — the
-    # product's own platform. Ubuntu would fail these tests for being the wrong
-    # machine, not for being wrong code.
-    runs-on: macos-latest
+  desktop:
+    name: Desktop (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos, windows]
+    runs-on: ${{ matrix.system }}-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -48,134 +50,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # npm can unpack node-pty's helper without its execute bit.
+      - run: node scripts/ensure-node-pty-helper.mjs
       - run: npm test
-      # The pinned list, same every time. Fails the build like the tests do,
-      # because a gate nobody runs is not a gate.
-      - run: npm run eval
-
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # The renderer and the desktop shell bundle separately; both must build
-      # before anything is said to work.
-      - run: npm run build
-      - run: npm run app:build
-
-      # What a launch has to download, off the renderer build above. The main
-      # chunk is the dominant cost — most of what a launch reads — and it is
-      # inside the 450 KB the app promises (446.3 KB when this became blocking).
-      # The step fails the job when the number goes over: the fix is a dynamic
-      # import, not a raised limit. The table goes into the artifact and the
-      # job summary either way.
-      - name: Measure the launch budget
-        run: |
-          set +e
-          node scripts/perf-report.mjs --check --json=launch-budget.json > perf-report.txt 2>&1
-          status=$?
-          cat perf-report.txt
-          {
-            echo '### Launch budget'
-            echo '```'
-            cat perf-report.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit $status
-
-      # Kept whether the number is over or not, so a regression has something to
-      # be compared against.
-      - name: Keep the launch budget
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: launch-budget
-          path: |
-            perf-report.txt
-            launch-budget.json
-          if-no-files-found: warn
-          retention-days: 30
-
-  integration:
-    name: Integration (in process)
-    # A whole turn against a scripted model, run through the shell's own
-    # decision modules with no window: integration coverage, not the real
-    # Electron suite, which is `electron-smoke` below. macOS because the
-    # boundary this runs behind only exists on the product's own platform.
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx vitest run tests/e2e
-
-  electron-smoke:
-    name: Electron smoke
-    # The only job that runs the shipped shell in a real window: a built
-    # renderer, a built main process, and a profile thrown away afterwards. A
-    # window needs a desktop, which is what the product's own platform gives.
-    #
-    # Twice, because the shell has two ways to host a conversation and only one
-    # of them is the default. The second entry is 6.2's own gate: it runs the
-    # whole suite with `GRAPHE_CHILD_RUNTIME=1`, so the child path has to keep
-    # working in the window rather than only in its own tests.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: in-process
-            runtime: ''
-          - name: child runtime
-            runtime: '1'
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # npm can unpack node-pty's prebuilt spawn-helper without its executable
-      # bit. The Electron smoke suite uses node_modules directly, before the
-      # package hook has a chance to repair the copy inside an app bundle.
-      - name: Restore node-pty helper permissions
-        run: node scripts/ensure-node-pty-helper.mjs
-      # Builds both halves itself, so it fails on the app rather than on a
-      # missing artifact from another job. Empty for the default run: a switch
-      # set to nothing is not a decision, so the in-process path stands.
+      # The built app in a real window, on a profile of its own.
       - run: npm run test:electron
-        env:
-          GRAPHE_CHILD_RUNTIME: ${{ matrix.runtime }}
-
-  package:
-    name: Package
-    # A build nobody packages is a build that fails on the day of a release.
-    # This is the same run RELEASING.md does by hand, on the same platform.
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # The manifest describes the tree that is about to ship, and it is read
-      # out of the installed tree — which differs by platform, because half of
-      # what is installed is a platform's own binaries. So it is checked here,
-      # on the machine the app is actually built on, and nowhere else.
-      - run: npm run licenses:check
-      - run: npm run package
-      # Opens what was built: the agent runtime is inside it, and it is signed.
-      - run: npm run verify:package

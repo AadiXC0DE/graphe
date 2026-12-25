@@ -178,6 +178,7 @@ export default async function config() {
 
     win: {
       icon: 'build/icon.ico',
+      artifactName: '${productName}-${version}-win-${arch}.${ext}',
       target: [{ target: 'nsis' }, { target: 'zip' }],
       // No certificate, so there is nothing to sign with; SmartScreen says so
       // on first run and the README tells people what they will see.

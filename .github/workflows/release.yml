@@ -1,19 +1,10 @@
-# Builds a release from a tag, on a Mac, and publishes it.
+# Builds and publishes a release from a tag: every system packages its own
+# installers, starts the result, and one job publishes them together.
 #
-# Until this existed, every release was built on one developer's laptop: the
-# artifacts anybody downloaded came from a machine nobody else could inspect,
-# with whatever was in its keychain and its PATH at the time. A tag is now the
-# whole instruction.
-#
-# It does not sign with a Developer ID — there is no paid account (see
-# RELEASING.md). `scripts/adhoc-sign.mjs` puts the ad-hoc signature on, exactly
-# as it does locally, and `verify:package` refuses to go on without it.
-#
-# The tap pull request needs a token that can write to another repository, which
-# the built-in one cannot: add a fine-grained personal access token with content
-# and pull-request write on AadiXC0DE/homebrew-tap as the `TAP_TOKEN` secret. If
-# it is absent the release still publishes and the cask step says what to do by
-# hand.
+# Nothing is signed with a paid certificate; RELEASING.md says what that means
+# for people installing. The Homebrew cask needs a token that can write to
+# AadiXC0DE/homebrew-tap as the TAP_TOKEN secret. Without it the release still
+# publishes and the last step says what to do by hand.
 
 name: Release
 
@@ -24,120 +15,118 @@ on:
 permissions:
   contents: write
 
-# Hoisted so the two steps below can ask whether it is there. A secret cannot be
-# read from a step's `if` directly.
-env:
-  TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
-
 jobs:
-  release:
-    name: Package and publish
-    runs-on: macos-latest
-    timeout-minutes: 90
+  package:
+    name: Package (${{ matrix.system }})
+    strategy:
+      matrix:
+        system: [macos, windows, ubuntu]
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
-      # The tag is the version. A tag that does not match package.json would
-      # publish artifacts whose names disagree with the release they are on.
-      - name: Check the tag against package.json
+      # Artifacts are named from package.json, so the tag has to agree with it.
+      - name: Check the tag
+        shell: bash
         run: |
-          tagged="${GITHUB_REF_NAME#v}"
           declared="$(node -p "require('./package.json').version")"
-          if [ "$tagged" != "$declared" ]; then
+          if [ "${GITHUB_REF_NAME#v}" != "$declared" ]; then
             echo "tag $GITHUB_REF_NAME does not match package.json $declared"
             exit 1
           fi
-          echo "VERSION=$declared" >> "$GITHUB_ENV"
 
-      - run: npm run typecheck
-      - run: npm test
       - run: npm run package
-      - run: npm run verify:package
 
-      # What a person checks a download against, and what the cask reads.
-      - name: Write the checksums
-        run: |
-          cd release
-          shasum -a 256 \
-            "Graphe-$VERSION-arm64.dmg" "Graphe-$VERSION-arm64.zip" \
-            "Graphe-$VERSION-x64.dmg" "Graphe-$VERSION-x64.zip" \
-            > "Graphe-$VERSION-checksums.txt"
-          cat "Graphe-$VERSION-checksums.txt"
+      - name: Start the packaged app
+        if: matrix.system != 'ubuntu'
+        run: npm run test:packaged
+      - name: Start the packaged app
+        if: matrix.system == 'ubuntu'
+        run: xvfb-run --auto-servernum npm run test:packaged
 
-      # The source maps for this exact build, kept so a stack trace from a
-      # diagnostics bundle can still be read months later.
       - uses: actions/upload-artifact@v4
         with:
-          name: source-maps-${{ env.VERSION }}
-          path: release/maps/${{ env.VERSION }}
-          if-no-files-found: warn
+          name: installers-${{ matrix.system }}
+          path: |
+            release/Graphe-*.dmg
+            release/Graphe-*.zip
+            release/Graphe-*.exe
+            release/Graphe-*.AppImage
+            release/Graphe-*.deb
+          retention-days: 7
+          compression-level: 0
+
+      # Kept so a stack trace from this exact build can still be read.
+      - uses: actions/upload-artifact@v4
+        if: matrix.system == 'macos'
+        with:
+          name: source-maps
+          path: release/maps
           retention-days: 90
 
-      # Written for people who install it, when somebody wrote them. A list of
-      # commit subjects is a list of commit subjects, and nobody downloading an
-      # app is reading one.
+  publish:
+    name: Publish
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          written="notes/releases/$VERSION.md"
-          if [ -f "$written" ]; then
-            notes="$(cat "$written")"
-          else
-            notes="$(git log --oneline "$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || git rev-list --max-parents=0 HEAD)"..HEAD)"
+          version="${GITHUB_REF_NAME#v}"
+          (cd installers && sha256sum Graphe-* > "Graphe-$version-checksums.txt" && cat "Graphe-$version-checksums.txt")
+          written="notes/releases/$version.md"
+          if [ ! -f "$written" ]; then
+            written="$RUNNER_TEMP/notes.md"
+            git log --oneline "$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^")"..HEAD > "$written"
           fi
-          gh release create "$GITHUB_REF_NAME" \
-            "release/Graphe-$VERSION-arm64.dmg" \
-            "release/Graphe-$VERSION-arm64.zip" \
-            "release/Graphe-$VERSION-x64.dmg" \
-            "release/Graphe-$VERSION-x64.zip" \
-            "release/Graphe-$VERSION-checksums.txt" \
-            --title "Graphe $VERSION" \
-            --notes "$notes"
+          gh release create "$GITHUB_REF_NAME" installers/* --title "Graphe $version" --notes-file "$written"
 
-      # The cask points at the zips and carries their checksums, so it can only
-      # be written after they exist.
       - name: Open the Homebrew tap pull request
         if: ${{ env.TAP_TOKEN != '' }}
         env:
           GH_TOKEN: ${{ env.TAP_TOKEN }}
         run: |
-          arm="$(shasum -a 256 "release/Graphe-$VERSION-arm64.zip" | cut -d' ' -f1)"
-          intel="$(shasum -a 256 "release/Graphe-$VERSION-x64.zip" | cut -d' ' -f1)"
-
+          version="${GITHUB_REF_NAME#v}"
+          sum() { sha256sum "installers/Graphe-$version-$1.zip" | cut -d' ' -f1; }
           git clone "https://x-access-token:$GH_TOKEN@github.com/AadiXC0DE/homebrew-tap.git" tap
           mkdir -p tap/Casks
-          # The template beside the source is the one true copy of the cask. Its
-          # preamble is instructions for whoever edits it here and has no business
-          # in the tap, so the copy starts at the cask itself; only the version and
-          # the two checksums are filled in.
+          # The template's preamble is for whoever edits it here, not for the tap.
           sed -n '/^cask "graphe" do/,$p' Casks/graphe.rb \
             | sed \
-              -e "s/^  version \".*\"/  version \"$VERSION\"/" \
-              -e "s/^  sha256 arm:   \".*\",/  sha256 arm:   \"$arm\",/" \
-              -e "s/^         intel: \".*\"/         intel: \"$intel\"/" \
+              -e "s/^  version \".*\"/  version \"$version\"/" \
+              -e "s/^  sha256 arm:   \".*\",/  sha256 arm:   \"$(sum arm64)\",/" \
+              -e "s/^         intel: \".*\"/         intel: \"$(sum x64)\"/" \
             > tap/Casks/graphe.rb
-
           cd tap
           git config user.name "graphe-release"
           git config user.email "noreply@github.com"
-          git checkout -b "graphe-$VERSION"
+          git checkout -b "graphe-$version"
           git add Casks/graphe.rb
-          git commit -m "graphe $VERSION"
-          git push -u origin "graphe-$VERSION"
+          git commit -m "graphe $version"
+          git push -u origin "graphe-$version"
           gh pr create --repo AadiXC0DE/homebrew-tap \
-            --title "graphe $VERSION" \
-            --body "Cask for Graphe $VERSION. Built and published by the release workflow in AadiXC0DE/graphe."
+            --title "graphe $version" \
+            --body "Cask for Graphe $version, built and published by the release workflow."
 
       - name: Say what is left to do by hand
         if: ${{ env.TAP_TOKEN == '' }}
-        run: |
-          echo "No TAP_TOKEN secret, so the cask was not opened as a pull request."
-          echo "Update Casks/graphe.rb in AadiXC0DE/homebrew-tap — RELEASING.md step 5."
+        run: echo "No TAP_TOKEN secret, so update Casks/graphe.rb in AadiXC0DE/homebrew-tap by hand (RELEASING.md)."

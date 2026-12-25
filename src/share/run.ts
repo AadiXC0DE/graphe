@@ -7,7 +7,7 @@
  */
 
 import * as noted from './spawned';
-import { execFile } from 'node:child_process';
+import { execFile, type ChildProcess } from 'node:child_process';
 
 import { onWindows, searchPath } from '../platform/path';
 import { endTreeNow } from '../platform/processes';
@@ -32,6 +32,9 @@ const NOT_HERE = 127;
 /** Long enough for a cold project to be got ready and sent; short enough that a
  *  wedged helper does not hold a button down all afternoon. */
 const PATIENCE = 8 * 60_000;
+
+/** Only ever waited out by something that will not go. */
+const END_WAIT = 15_000;
 
 /* Re-exported so a probe that asks "is npm here?" and the child that later
    runs npm search the same places. */
@@ -68,16 +71,18 @@ export function runHelper(
 
 function execute(start: Startable, options: RunOptions, tool = start.command): Promise<Ran> {
   return new Promise<Ran>((finished) => {
+    const patience = options.patience ?? PATIENCE;
     const child = execFile(
       start.command,
       start.args,
       {
         ...start.extra,
         cwd: options.folder,
-        timeout: options.patience ?? PATIENCE,
         maxBuffer: 32 * 1024 * 1024,
         windowsHide: true,
-        ...(options.signal === undefined ? {} : { signal: options.signal }),
+        // On Windows these end the first process alone, so `endWhole` does it.
+        ...(onWindows ? {} : { timeout: patience }),
+        ...(onWindows || options.signal === undefined ? {} : { signal: options.signal }),
         env: {
           ...process.env,
           ...options.also,
@@ -104,16 +109,9 @@ function execute(start: Startable, options: RunOptions, tool = start.command): P
         finished({ code, out, errors, said });
       },
     );
+    if (onWindows) endWhole(child, patience, options.signal);
     // Written down while it runs, so quitting can take it with it. A helper
     // that outlives the app spends until it is done with nobody watching.
-    // Windows ends the one process it is told to and leaves what that started.
-    if (onWindows && options.signal !== undefined) {
-      const endAll = (): void => {
-        if (child.pid !== undefined && child.exitCode === null) endTreeNow(child.pid);
-      };
-      options.signal.addEventListener('abort', endAll, { once: true });
-      child.once('exit', () => options.signal?.removeEventListener('abort', endAll));
-    }
     noted.started({ pid: child.pid, what: tool, kind: options.kind ?? 'tool' });
     child.once('exit', () => noted.ended(child.pid));
     if (options.input !== undefined) {
@@ -121,4 +119,25 @@ function execute(start: Startable, options: RunOptions, tool = start.command): P
       child.stdin?.end(options.input);
     }
   });
+}
+
+/** Stopped or out of time, the helper goes with all it started. It answers when
+ *  the last of that has gone, so nothing is still writing after a stop. */
+function endWhole(child: ChildProcess, patience: number, signal?: AbortSignal): void {
+  let harder: ReturnType<typeof setTimeout> | undefined;
+  const end = (): void => {
+    if (child.pid === undefined || child.exitCode !== null || harder !== undefined) return;
+    endTreeNow(child.pid);
+    harder = setTimeout(() => child.kill(), END_WAIT);
+  };
+  const late = setTimeout(end, patience);
+  if (signal?.aborted === true) end();
+  else signal?.addEventListener('abort', end, { once: true });
+  const settled = (): void => {
+    clearTimeout(late);
+    clearTimeout(harder);
+    signal?.removeEventListener('abort', end);
+  };
+  child.once('exit', settled);
+  child.once('error', settled);
 }

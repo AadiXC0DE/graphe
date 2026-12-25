@@ -46,6 +46,7 @@ import { _electron as electron, type ElectronApplication, type Page } from 'play
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { PROFILE_ENV, PROFILE_SWITCH, resolveProfile } from '../../electron/profile';
+import { personalShell } from '../../src/platform/program';
 import { scriptedModel } from './scripted-model';
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
@@ -1626,7 +1627,8 @@ suite('the app in a real window, on a profile nothing else uses', () => {
     const profile = freshProfile();
     const project = fixtureProject(profile);
     const files = await serve(BUILT_RENDERER);
-    const { app, window } = await launchApp(profile, files.url);
+    // It types a POSIX line, and Windows would open PowerShell.
+    const { app, window } = await launchApp(profile, files.url, undefined, { SHELL: personalShell() });
     const stop = dispose(app, profile, project);
 
     try {

@@ -59,7 +59,6 @@ import type { HowFar } from '../guard/policy';
 import { PLAN_WORDS, parseProposal, withheldWhilePlanning } from '../plan';
 import type { AgentEvent, ImageCard, SettledHow, ToolCall, Verdict } from '../types';
 import type { Timeline } from '../../history/timeline';
-import type { VerdictForCall } from './rpc-protocol';
 import { EventRelay } from './events';
 import { RepairCoordinator, repairPrompt } from './repair';
 import { checksAfterChange, saysFailed, sourceAmong } from './verify';
@@ -682,6 +681,10 @@ export type GuardHooks = {
 
 /** Everything shell-side the Guard is made of, so a caller can hand the whole
  *  thing to whichever process is hosting the agent. */
+export type VerdictForCall = (
+  call: ToolCall,
+) => Promise<{ block: false } | { block: true; reason: string }>;
+
 export type Guarded = {
   relay: EventRelay;
   /** One call, judged. `undefined` is "let it run". */
@@ -873,9 +876,8 @@ export async function guardFor(options: CreateSessionOptions, hooks: GuardHooks)
     return saysAnswers(questions, answers);
   };
 
-  /** The verdict, in the two words a child can hear. Everything the Guard asks,
-   *  parks and withdraws stays on this side of the boundary; the child is told
-   *  only whether the call may run. */
+  /** The verdict in two words, for whoever only needs to know whether the call
+   *  may run. */
   const judge: VerdictForCall = async (call) => {
     const decided = await review(call);
     return decided === undefined ? { block: false } : { block: true, reason: decided.reason };
@@ -997,7 +999,7 @@ export type CreateSessionOptions = {
    * though somebody agreed is the failure this exists to prevent.
    */
   ask?: AskTheWindow;
-  /** Cancel one outstanding add-on dialog when its child runtime exits. */
+  /** Cancel one outstanding add-on dialog. */
   cancelAsk?: (requestId: string) => void;
   /**
    * Graphe's own standing block, asked for at the top of every model call.
@@ -1055,14 +1057,8 @@ export type CreateSessionOptions = {
   /** How long the advisor takes before answering. Left out, whatever is in the
    *  package's settings file stands. */
   advisorThinking?: ThinkingLevel | null;
-  /** Which process hosts this conversation's agent. Left out, the environment
-   *  decides and then `in-process`, which is what every copy of the app has
-   *  always done — see `runtimeChoice` in `./child-session`. */
-  runtime?: 'child' | 'in-process';
-  /** This conversation's process was given back because nothing was being
-   *  asked of it. The runtime is gone until the next prompt starts another
-   *  one, which the shell says on the shelf. Only ever called on the child
-   *  path, where a conversation really does have a process to give back. */
+  /** An agent's process was given back because nothing was being asked of it.
+   *  The next message starts it again. */
   onRuntimeUnloaded?: () => void;
 };
 
@@ -1281,10 +1277,6 @@ export type GrapheSession = {
    *  made it — an earlier sitting read back so the window can show it again
    *  (BACKLOG B1.1). Empty when this is a brand-new conversation. */
   readonly history: readonly AgentEvent[];
-  /** Refresh a hosted runtime's transcript before handing an already-live
-   *  conversation back to a newly loaded renderer. In-process sessions read
-   *  history live; child sessions keep a replay cache and implement this seam. */
-  refreshHistory?(): Promise<void>;
   /** Where this session is being written, so the window can mark which row in
    *  the shelf is the one on screen. Null when nothing is being kept. */
   readonly conversation: string | null;

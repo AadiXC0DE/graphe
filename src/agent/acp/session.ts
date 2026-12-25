@@ -877,6 +877,13 @@ export class AcpSession implements GrapheSession {
     return this.closed || this.going || this.guard.paused.on || this.awaitingAnswer.length > 0;
   }
 
+  /** Closed for good, rather than resting. */
+  get over(): boolean {
+    return this.closed;
+  }
+
+  readonly openedAt = Date.now();
+
   activeAt(): number | null {
     return this.askedAt;
   }

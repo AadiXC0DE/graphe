@@ -18,8 +18,7 @@ import {
 } from '../../src/agent/acp/agents';
 import { agentOf, openAcpSession, type AcpSession } from '../../src/agent/acp/session';
 import type { CreateSessionOptions, GrapheSession } from '../../src/agent/pi/adapter';
-import { AdapterError } from '../../src/agent/pi/adapter';
-import { openSession } from '../../src/agent/pi/child-session';
+import { AdapterError, createSession } from '../../src/agent/pi/adapter';
 import { writeAtomically } from '../../src/lib/atomic';
 import {
   AGENT_DEFAULT,
@@ -54,8 +53,14 @@ export async function choiceFor(
   return otherwise !== null && agentIn(otherwise.providerId) !== null ? null : otherwise;
 }
 
+/** Long enough that switching tabs costs nothing. */
+const QUIET_MS = 10 * 60_000;
+
 export class Answering {
   private learned: Record<string, Learned> | null = null;
+  /** Every agent conversation opened, so a quiet one's process can be given
+   *  back: each holds a few hundred megabytes whether or not it is asked. */
+  private readonly agents = new Set<AcpSession>();
 
   constructor(
     private readonly file: string,
@@ -66,8 +71,13 @@ export class Answering {
   /** Every agent on this computer, in the shape an account is offered in. The
    *  ones that are not here follow, so they can be found and installed. */
   async providers(): Promise<readonly ProviderAuth[]> {
+    // Only what is added by hand: a test run must not find the agents of
+    // whoever is sitting at the machine.
+    const listed = process.env['GRAPHE_AGENTS'] === 'added'
+      ? agentsHere(this.custom()).filter((one) => one.custom)
+      : agentsHere(this.custom());
     const known = await this.known();
-    return [...agentsHere(this.custom())]
+    return [...listed]
       .sort((a, b) => Number(b.installed) - Number(a.installed))
       .map((agent) => offered(agent, known[agent.id]));
   }
@@ -75,10 +85,23 @@ export class Answering {
   /** Open a conversation with whoever its model belongs to. */
   async open(options: CreateSessionOptions): Promise<GrapheSession> {
     const id = options.model == null ? null : agentIn(options.model.providerId);
-    if (id === null) return openSession(options);
+    if (id === null) return createSession(options);
     const agent = agentById(id, this.custom());
     if (agent === null) throw new AdapterError('That agent is not on the list any more. Choose another model.');
-    return openAcpSession(options, agent, { ready: (session) => void this.learn(session) });
+    const session = await openAcpSession(options, agent, { ready: (one) => void this.learn(one) });
+    this.agents.add(session);
+    return session;
+  }
+
+  /** Give back the process of every conversation nobody has asked anything of
+   *  for a while. It is started again by the next message. */
+  async rest(now = Date.now(), quietFor = QUIET_MS): Promise<number> {
+    let rested = 0;
+    for (const session of this.agents) {
+      if (session.over) this.agents.delete(session);
+      else if (now - (session.activeAt() ?? session.openedAt) >= quietFor && (await session.unload())) rested += 1;
+    }
+    return rested;
   }
 
   private async learn(session: AcpSession): Promise<void> {

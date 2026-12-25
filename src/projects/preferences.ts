@@ -26,11 +26,8 @@ import { asKept } from './kept';
 
 export { keeping, type Kept } from './kept';
 
-/** Everything the window is told, and the two things it is not. */
+/** Everything the window is told, and the one thing it is not. */
 export type Preferences = Shown & {
-  /** Which process hosts a conversation's agent. `child` gives each one a
-   *  process of its own, so an add-on that spins cannot freeze the window. */
-  runtime: 'child' | 'in-process';
   /** Extensions a project brought with it that somebody said yes to, by folder.
    *  The id carries a fingerprint of the code, so a yes stops covering it as
    *  soon as it changes. */
@@ -56,7 +53,6 @@ export const defaultPreferences: Preferences = {
   editor: null,
   terminal: null,
   appearance: defaultAppearance,
-  runtime: 'in-process',
   thinking: {},
   kept: {},
   trusted: {},
@@ -119,7 +115,6 @@ function asPreferences(value: unknown): Preferences {
     editor: typeof record['editor'] === 'string' ? record['editor'] : null,
     terminal: typeof record['terminal'] === 'string' ? record['terminal'] : null,
     appearance,
-    runtime: record['runtime'] === 'child' ? 'child' : 'in-process',
     thinking,
     kept: asKept(record['kept']),
     trusted: asTrusted(record['trusted']),

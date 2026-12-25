@@ -118,18 +118,6 @@ const builds = [
       ].join('\n'),
     },
   },
-  {
-    ...shared,
-    entryPoints: [`${root}src/agent/pi/runtime-child.ts`],
-    outfile: `${root}dist-electron/runtime-child.mjs`,
-    format: 'esm',
-    banner: {
-      js: [
-        "import { createRequire as __createRequire } from 'node:module';",
-        'const require = __createRequire(import.meta.url);',
-      ].join('\n'),
-    },
-  },
 ];
 
 await rm(`${root}dist-electron`, { recursive: true, force: true });
@@ -141,6 +129,6 @@ if (watch) {
 } else {
   await Promise.all(builds.map((options) => build(options)));
   console.log(
-    'built dist-electron/boot.mjs, dist-electron/main.mjs, dist-electron/preload.cjs, dist-electron/pagepreload.cjs, dist-electron/subagent-runner.mjs, dist-electron/probe-runner.mjs and dist-electron/runtime-child.mjs',
+    'built dist-electron/boot.mjs, dist-electron/main.mjs, dist-electron/preload.cjs, dist-electron/pagepreload.cjs, dist-electron/subagent-runner.mjs and dist-electron/probe-runner.mjs',
   );
 }

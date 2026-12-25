@@ -119,7 +119,6 @@ import {
 } from '../src/work/canvas';
 import { FlowFile, FlowFileUnreadable } from '../src/projects/flows';
 import { readTokensFor } from './services/tokens';
-import { noteRuntimeLog } from './services/runtime-supervisor';
 import {
   LANE_0,
   continued,
@@ -6063,10 +6062,6 @@ async function startConversationUnlocked(
   if (asked !== undefined) {
     const already = conversationAt(held, { conversation: asked });
     if (already !== null && already.held.activationPending === null) {
-      // A child-hosted session caches its transcript at construction. A
-      // renderer reload reuses that live session, so refresh before returning
-      // it or the new window will draw an empty "New conversation" thread.
-      await already.held.refreshHistory?.();
       held.sessions.resume(already.path);
       return done({ session: already.held, address: already.path });
     }
@@ -6137,7 +6132,6 @@ async function startConversationUnlocked(
   let session: GrapheSession;
   try {
     session = await answering.open({
-      runtime: prefs.runtime,
       // An evicted conversation is `unloaded`, not `idle`: its runtime is gone,
       // and a row that said idle would read as one sitting still.
       onRuntimeUnloaded: () => {
@@ -6374,11 +6368,6 @@ async function openTheProject(path: string): Promise<Result<OpenedProject>> {
   if (resumed !== null) {
     await (await recents()).remember({ path, name });
     const front = resumed.held.sessions.current;
-    // A renderer reload resumes the workspace directly rather than going
-    // through startConversationUnlocked. Refresh a child-hosted front session
-    // here too, otherwise the new renderer receives its construction-time
-    // replay cache and draws an existing conversation as "New conversation".
-    await front?.held.refreshHistory?.();
     return done({
       path,
       name,
@@ -7325,9 +7314,6 @@ async function sweepScratch(): Promise<void> {
 /** Everything this app writes down about itself. Secrets masked before a line
  *  reaches disk; never a transcript, never a key. */
 const log = openLog(join(app.getPath('userData'), 'logs'));
-// The ceiling and the per-turn numbers the supervisor records have nowhere to
-// go in a shipped app otherwise: `console.info` is thrown away there.
-noteRuntimeLog((what, extra) => log.line('info', what, extra));
 
 /** Every process this app starts, so quitting takes them with it. Helpers,
  *  servers, checks, language servers, browsers and the children an add-on's
@@ -8805,6 +8791,8 @@ const answering = new Answering(
     mainWindow.webContents.send(CHANNEL.connectionChanged);
   },
 );
+
+setInterval(() => void answering.rest(), 60_000).unref();
 
 /** Everybody who can answer, Pi's own accounts first. */
 async function whoCanAnswer(options: { fresh?: boolean } = {}): Promise<readonly ProviderAuth[]> {
@@ -11875,8 +11863,7 @@ function register(): void {
     let session: GrapheSession;
     try {
       session = await answering.open({
-        runtime: prefs.runtime,
-        onRuntimeUnloaded: () => {
+          onRuntimeUnloaded: () => {
           if (from.address !== null) states.move(named(from.address), 'unloaded', Date.now());
         },
         projectRoot: folder,

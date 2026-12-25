@@ -132,7 +132,7 @@ function lineIn(state: CallState): Line | null {
     return { command: words[2] ?? '', foreign: false };
   }
   return unwrapped(
-    words.map((word) => (/^[\w./:@=+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\''`)}'`)).join(' '),
+    words.map((word) => (/^[\w./:@=+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'''`)}'`)).join(' '),
   );
 }
 

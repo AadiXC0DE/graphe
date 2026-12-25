@@ -123,12 +123,8 @@ export default async function config() {
        `node_modules` by walking up from its own real path, so it can never reach
        a dependency left inside the archive: unpacking Pi alone had the child
        runtime die on `partial-json`, a package that was in the bundle and simply
-       not reachable from there.
-
-       The child runtime joins them for the same reason and one better: it is an
-       ESM entry Node has to import, and an ESM entry inside the archive is not
-       reliably importable. `childProgram()` looks in `app.asar.unpacked` for it. */
-    asarUnpack: [...(await unpackRules()), 'dist-electron/runtime-child.mjs'],
+       not reachable from there. */
+    asarUnpack: await unpackRules(),
 
     // After packing, before the .dmg is built. The trim has to come first: it
     // changes bytes the signature covers.

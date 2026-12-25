@@ -6,11 +6,6 @@ export const SCRIPTED_MODEL_ENV = 'GRAPHE_TEST_MODEL';
 export const SCRIPTED_PROVIDER = 'graphe-scripted';
 export const SCRIPTED_MODEL_ID = 'scripted';
 
-/**
- * Keep the provider declaration in one place. The in-process runtime and the
- * child runtime must expose the same model, otherwise the child smoke suite
- * can pass the first boot and fail as soon as it tries to open a conversation.
- */
 export function scriptedProviderConfig(baseUrl: string): ProviderConfig {
   return {
     name: 'Scripted test model',

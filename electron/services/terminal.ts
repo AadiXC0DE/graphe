@@ -46,7 +46,7 @@ type PtyModule = {
       rows: number;
       cwd: string;
       env: Record<string, string>;
-      useConpty?: boolean;
+      useConptyDll?: boolean;
     },
   ): PtyProcess;
 };
@@ -168,6 +168,8 @@ export class Terminals {
         rows: options.rows ?? 24,
         cwd: options.workspace,
         env: shellEnv(options.env ?? process.env),
+        // Closed by its handle. The other way kills by an id that may have moved on.
+        useConptyDll: true,
       });
       const held: string[] = [];
       const record: Held = { session, pty, held, heldBytes: 0, sequence: 0, size: null };
@@ -259,16 +261,11 @@ export class Terminals {
   /** Windows closes the console and leaves what it was running. */
   private endWhatRuns(these: readonly Held[]): void {
     if (process.platform !== 'win32') return;
-    const shells = these.filter((one) => one.session.exit === null).map((one) => one.pty.pid);
-    endTreeNow(...shells);
-    // The app cannot exit while a shell it opened is running.
-    for (const pid of shells) {
-      try {
-        process.kill(pid);
-      } catch {
-        // Already gone.
-      }
-    }
+    endTreeNow(
+      ...these
+        .filter((one) => one.session.exit === null)
+        .map((one) => ({ pid: one.pty.pid, since: one.session.startedAt })),
+    );
   }
 
   private letGo(id: string, one: Held): boolean {

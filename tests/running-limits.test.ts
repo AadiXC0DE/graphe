@@ -59,7 +59,7 @@ async function alive(pid: number): Promise<boolean> {
  *  reaping. Nothing of ours is being waited for here — the signals have all
  *  been sent by the time this is called, and under a loaded machine `ps` can
  *  still name a process for a beat afterwards. */
-async function gone(pid: number, within = 3_000): Promise<boolean> {
+async function gone(pid: number, within = 30_000): Promise<boolean> {
   const until = Date.now() + within;
   for (;;) {
     if (!(await alive(pid))) return true;

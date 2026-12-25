@@ -4,7 +4,7 @@
  * what has to start something is tested on the one it is running on.
  */
 
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -193,5 +193,33 @@ describe('what a Windows shell leaves behind', () => {
     endTreeNow(child.pid as number);
     await vi.waitFor(async () => expect(await running()).toBe(false), { timeout: 30_000, interval: 300 });
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }, 60_000);
+
+  it.runIf(process.platform === 'win32')('ends what a program left behind, and nothing older that had its id', async () => {
+    // A parent that starts one and goes, so the child names an id nothing has.
+    const starts =
+      "const c = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: 'ignore' }); c.unref(); console.log(c.pid, process.pid);";
+    const orphan = (): { child: number; parent: number } => {
+      const [child, parent] = execFileSync(process.execPath, ['-e', starts], { encoding: 'utf8' }).split(' ').map(Number);
+      return { child: child as number, parent: parent as number };
+    };
+    const before = Date.now();
+    const [left, older] = [orphan(), orphan()];
+    const here = (pid: number): boolean => {
+      try {
+        return process.kill(pid, 0);
+      } catch {
+        return false;
+      }
+    };
+    try {
+      // Named twice, as a server that is in two registers is.
+      const ours = { pid: left.parent, since: before };
+      endTreeNow(ours, ours, { pid: older.parent, since: Date.now() + 5_000 });
+      await vi.waitFor(() => expect(here(left.child)).toBe(false), { timeout: 30_000, interval: 200 });
+      expect(here(older.child)).toBe(true);
+    } finally {
+      for (const pid of [left.child, older.child]) if (here(pid)) process.kill(pid);
+    }
   }, 60_000);
 });

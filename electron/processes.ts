@@ -113,10 +113,10 @@ export function ledger(): Ledger {
     },
 
     killAllNow() {
-      const living = [...noted.keys()].filter((pid) => alive(pid));
+      const living = [...noted.values()].filter((one) => alive(one.pid));
       noted.clear();
-      endTreeNow(...living);
-      return living;
+      endTreeNow(...living.map((one) => ({ pid: one.pid, since: one.at })));
+      return living.map((one) => one.pid);
     },
 
     says() {

@@ -1672,6 +1672,14 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       // A harmless shell builtin prints many lines without touching the
       // project. Enough output must make the xterm viewport genuinely scroll.
       const marker = `terminal-smoke-${String(Date.now())}`;
+      // What is typed before the prompt is read a piece at a time.
+      let shown = '';
+      await vi.waitFor(async () => {
+        const was = shown;
+        shown = (await window.locator('.xterm-rows').innerText()).trim();
+        expect(shown).not.toBe('');
+        expect(shown).toBe(was);
+      }, { timeout: 30_000, interval: 750 });
       const lines = Array.from({ length: 120 }, (_, index) => String(index)).join(' ');
       await window.locator('.xterm').click();
       await window.keyboard.type(`printf '${marker}-%s\\n' ${lines}`);

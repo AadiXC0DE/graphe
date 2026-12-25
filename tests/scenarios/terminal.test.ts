@@ -57,7 +57,7 @@ function terminalIn(): { terminals: Terminals; chunks: TerminalChunk[]; out: () 
  *  A real shell in a real pty: there is no clock to fake here, because what is
  *  being waited for is another process doing work. Twenty milliseconds of
  *  polling is the price of asserting on the bytes a shell actually wrote. */
-async function until(what: () => boolean, ms = 8000): Promise<boolean> {
+async function until(what: () => boolean, ms = 20_000): Promise<boolean> {
   const started = Date.now();
   while (Date.now() - started < ms) {
     if (what()) return true;

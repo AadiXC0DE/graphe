@@ -94,7 +94,9 @@ async function reachableIn(archive, roots) {
 function terminalParts({ platform, arch }) {
   const prebuilt = `prebuilds/${platform}-${arch}`;
   if (platform === 'darwin') return { files: [`${prebuilt}/pty.node`], runs: `${prebuilt}/spawn-helper` };
-  if (platform === 'win32') return { files: [`${prebuilt}/conpty.node`, `${prebuilt}/conpty_console_list.node`] };
+  if (platform === 'win32') {
+    return { files: ['conpty.node', 'conpty/conpty.dll', 'conpty/OpenConsole.exe'].map((file) => `${prebuilt}/${file}`) };
+  }
   return { files: ['build/Release/pty.node'] };
 }
 

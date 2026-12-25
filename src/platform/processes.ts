@@ -100,27 +100,44 @@ export async function listProcesses(): Promise<readonly Running[]> {
   return readProcesses(await asked('ps', ['-A', '-o', 'pid=,ppid=,args='], 4_000));
 }
 
+/** Something to end, and when it started: one that has gone by the time it is
+ *  looked for is told from an older program that had the same id. */
+export type Root = { pid: number; since: number };
+
 /**
- * Ends everything in `$roots` and all it started. Ids are reused, so nothing
- * older than its parent is that parent's child. The root goes last, so its
- * exit means the rest has gone.
+ * Ends every root and all it started. Ids are reused, so nothing older than its
+ * parent, or started after it ended, is that parent's child. The deepest goes first, so a root's exit means
+ * the rest has gone. Then it looks again: Git's shell starts a program by
+ * copying itself, and a copy whose parent goes half way hangs for good.
  */
 const WINDOWS_END = [
+  // A root can start one more before it goes, hence the second.
+  '$ended=@{};$until=@{};foreach($id in @($roots.Keys)){$ended[$id]=$roots[$id];$until[$id]=$asked.AddMilliseconds(1000)};',
+  'for($pass=0;$pass -lt 5;$pass++){',
   '$all=@{};',
   'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CreationDate | ForEach-Object {',
   '$all[[int]$_.ProcessId]=@{by=[int]$_.ParentProcessId;at=$_.CreationDate}};',
   'foreach($link in $links){$one=$all[$link[0]];if($one -and -not $all.ContainsKey($one.by)){$one.by=$link[1]}};',
-  '$ending=New-Object Collections.ArrayList;',
-  'foreach($id in $roots){if(-not $all[$id] -or $all[$id].at -le $asked){[void]$ending.Add($id)}};',
+  // One that has gone, or whose id is somebody else's by now, still has children.
+  'foreach($id in @($ended.Keys)){$one=$all[$id];',
+  'if(-not $one -or $one.at -gt $asked -or ($pass -gt 0 -and $one.at -ne $ended[$id])){$all[$id]=@{by=0;at=$ended[$id];gone=$until[$id]}}};',
+  '$ending=New-Object Collections.ArrayList;foreach($id in @($ended.Keys)){[void]$ending.Add($id)};',
   'for($i=0;$i -lt $ending.Count;$i++){$up=$all[$ending[$i]];foreach($id in @($all.Keys)){',
   'if($all[$id].by -eq $ending[$i] -and $id -ne $PID -and -not $ending.Contains($id)',
-  ' -and (-not $up -or $all[$id].at -ge $up.at)){[void]$ending.Add($id)}}};',
-  'for($i=$ending.Count-1;$i -ge 0;$i--){Stop-Process -Id $ending[$i] -Force -ErrorAction SilentlyContinue}',
+  ' -and $all[$id].at -ge $up.at -and (-not $up.gone -or $all[$id].at -le $up.gone)){[void]$ending.Add($id)}}};',
+  '$some=$false;for($i=$ending.Count-1;$i -ge 0;$i--){$id=$ending[$i];$ended[$id]=$all[$id].at;',
+  'if(-not $all[$id].gone){$some=$true;Stop-Process -Id $id -Force -ErrorAction SilentlyContinue;$until[$id]=Get-Date}};',
+  'if(-not $some -and $pass -gt 0){break};Start-Sleep -Milliseconds 150}',
 ].join('');
+
+/** A start is noted a moment after it happened. */
+const NOTED_LATE_MS = 1_000;
+
+const moment = (at: number): string => `[DateTimeOffset]::FromUnixTimeMilliseconds(${String(Math.floor(at))}).LocalDateTime`;
 
 /** Handed to a process of its own: listing what is running takes Windows a
  *  second or more, which is too long to hold a quit for. */
-function endOnWindows(pids: readonly number[]): void {
+function endOnWindows(roots: readonly Root[]): void {
   // Read first, because these links go when the shell does.
   const table = shellTable();
   const said =
@@ -128,9 +145,10 @@ function endOnWindows(pids: readonly number[]): void {
       ? ''
       : (spawnSync(table, ['-a'], { windowsHide: true, timeout: 4_000, encoding: 'utf8' }).stdout ?? '');
   const links = [...shellLinks(said)].map(([one, by]) => `,@(${String(one)},${String(by)})`);
+  const began = new Map(roots.map((one) => [one.pid, one.since]));
   const given =
-    `$roots=@(${pids.join(',')});$links=@(${links.join(';')});` +
-    `$asked=[DateTimeOffset]::FromUnixTimeMilliseconds(${String(Date.now())}).LocalDateTime;`;
+    `$roots=@{${[...began].map(([pid, since]) => `${String(pid)}=${moment(since - NOTED_LATE_MS)}`).join(';')}};` +
+    `$links=@(${links.join(';')});$asked=${moment(Date.now())};`;
   // Through `start`: a child of ours goes when we do, and PowerShell ends at
   // once when it is detached and has no console.
   spawnSync(
@@ -139,6 +157,9 @@ function endOnWindows(pids: readonly number[]): void {
     { windowsHide: true, windowsVerbatimArguments: true, stdio: 'ignore', timeout: 5_000 },
   );
 }
+
+/** When this app started, which is before anything it started. */
+const OUR_START = Date.now() - process.uptime() * 1000;
 
 /** Worth ending: a real id, and not this app's. */
 const endable = (pid: number): boolean => Number.isInteger(pid) && pid > 1 && pid !== process.pid;
@@ -162,7 +183,7 @@ export function familyOf(pid: number, all: readonly Running[]): readonly number[
 export function endTree(pid: number, signal: 'SIGTERM' | 'SIGKILL' = 'SIGTERM'): void {
   if (!endable(pid)) return;
   if (onWindows) {
-    endOnWindows([pid]);
+    endOnWindows([{ pid, since: OUR_START }]);
     return;
   }
   try {
@@ -179,14 +200,16 @@ export function endTree(pid: number, signal: 'SIGTERM' | 'SIGKILL' = 'SIGTERM'):
 }
 
 /** All of these with nothing left to wait on: a quit handler. */
-export function endTreeNow(...pids: readonly number[]): void {
-  const all = pids.filter(endable);
+export function endTreeNow(...roots: readonly (number | Root)[]): void {
+  const all = roots
+    .map((one) => (typeof one === 'number' ? { pid: one, since: OUR_START } : one))
+    .filter((one) => endable(one.pid));
   if (all.length === 0) return;
   if (onWindows) {
     endOnWindows(all);
     return;
   }
-  for (const pid of all) {
+  for (const { pid } of all) {
     endTree(pid, 'SIGTERM');
     endTree(pid, 'SIGKILL');
   }

@@ -116,8 +116,6 @@
   margin: 0;
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--text);
 }
 

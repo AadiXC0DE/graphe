@@ -5,12 +5,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  /* Narrower than the conversation it sits in. A heading and three short lines
-     centred across the full 680px would leave the eye travelling further than
-     the words are long. */
   width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
 }
 
 .welcome__title {
@@ -19,18 +14,16 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  text-align: center;
+  text-wrap: balance;
 }
 
 /* Close under the title — the question and the answer to "how do I answer it"
    are one thing. The gap under it is the one that separates groups. */
 .welcome__sub {
-  max-width: 440px;
-  margin: 0 auto var(--space-5);
+  margin: 0 0 var(--space-5);
   color: var(--text-muted);
   font-size: var(--text-base);
   line-height: 1.5;
-  text-align: center;
   text-wrap: pretty;
 }
 
@@ -102,131 +95,10 @@
   }
 }
 
-/* The other way in, said once, in the place where somebody who has a file
-   rather than a sentence would be looking — which is the left margin of the
-   list, not the middle of the gap under it. --text-muted rather than
-   --text-faint: this is one of the two things the screen exists to say, and the
-   faintest tone in the palette is for graphics and fine print. */
-.welcome__drop {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  /* A wider gap than the one between the groups above, so this reads as an
-     aside rather than as a fourth thing to choose from. */
-  margin: 0;
-  /* The list's own row padding, so the paperclip sits under the first letter of
-     the examples rather than under their border. */
-  padding: 0 var(--space-2) 0 var(--space-3);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-  color: var(--text-muted);
-  text-wrap: pretty;
-}
-
-/* Same 16px, same 1.5 stroke, same paperclip as the composer's own — one icon
-   for one idea, drawn once and used twice. */
-.welcome__clip {
-  flex: none;
-  /* Optically on the first line of text: 1.45 × 13px is a 19px line box, so a
-     16px glyph sitting 1px down splits it evenly. */
-  margin-top: 1px;
-  color: var(--text-faint);
-}
-
-@media (max-width: 620px) {
-  .welcome__more {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .welcome__example,
   .welcome__chevron {
     transition: none;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   The things people ask for again and again
-   Buttons rather than a menu: a designer should be able to see what this can be
-   asked for without opening anything. Ours and theirs read differently, because
-   a recipe somebody wrote is theirs and should look like it.
-   --------------------------------------------------------------------------- */
-
-.welcome__more {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
-  gap: var(--space-6);
-  align-items: start;
-  margin-top: var(--space-5);
-  padding: var(--space-4) var(--space-3) 0;
-  border-top: 1px solid var(--border);
-}
-
-.welcome__recipes {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.welcome__recipesname {
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.welcome__chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.welcome__chip {
-  min-height: 30px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-raised);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  white-space: nowrap;
-  transition:
-    color var(--dur-micro) var(--ease-hover),
-    border-color var(--dur-micro) var(--ease-hover),
-    transform var(--dur-micro) var(--ease-out-quart);
-}
-
-.welcome__chip:active {
-  transform: scale(0.97);
-}
-
-.welcome__chip--yours {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-.welcome__chip:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .welcome__chip:hover {
-    color: var(--text);
-    border-color: var(--border-strong);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .welcome__chip:active {
-    transform: none;
   }
 }
 
@@ -422,23 +294,15 @@
      padding, so the bloom still sits behind the words. */
   width: min(1100px, 100vw);
   translate: calc(
-      -50% - (var(--shelf-take, 0px) + var(--files-take, 0px) - var(--overview-take, 0px) -
+      -50% - (var(--shelf-take, 0px) - var(--overview-take, 0px) -
             var(--browser-take, 0px)) / 2
     )
     0;
   height: 620px;
   z-index: 0;
   pointer-events: none;
-  background-image:
-    radial-gradient(
-      ellipse 44% 40% at 50% 26%,
-      color-mix(in oklab, var(--accent) 14%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
-  background-size:
-    100% 100%,
-    26px 26px;
+  background-image: radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
+  background-size: 26px 26px;
   mask-image: radial-gradient(ellipse 52% 46% at 50% 30%, #000 20%, transparent 78%);
   -webkit-mask-image: radial-gradient(ellipse 52% 46% at 50% 30%, #000 20%, transparent 78%);
   opacity: 0.85;

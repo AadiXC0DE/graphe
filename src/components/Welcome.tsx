@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { STARTERS, type Recipe } from '../lib/recipes';
 import './Welcome.css';
 
 /** Three sentences somebody would actually type.
@@ -25,8 +24,6 @@ type Props = {
   onUse?: (text: string) => void;
   /** Overridable so the gallery can show a long one and a short one. */
   examples?: readonly string[];
-  /** The saved starting points, ours and theirs. Left out, ours are shown. */
-  recipes?: readonly Recipe[];
   /** The project this chat is starting in, so the first sentence names the
    *  folder somebody is about to work in. Null on the very first launch. */
   project?: string | null;
@@ -67,14 +64,10 @@ type Props = {
 export default function Welcome({
   onUse,
   examples = firstMoves,
-  recipes = STARTERS,
   project,
   onPickDocument,
   onStartBuild,
 }: Props) {
-  /* Four is enough to show the range without turning the first screen into a
-     catalogue. The rest remain one click away in the composer. */
-  const shown = recipes.slice(0, 4);
   const [building, setBuilding] = useState(false);
   const [docName, setDocName] = useState<string | null>(null);
   const [docText, setDocText] = useState('');
@@ -124,7 +117,7 @@ export default function Welcome({
       <p className="welcome__sub">
         {examples.length === 0
           ? 'Describe it in a sentence.'
-          : 'Describe it, start from one of these, or bring in something you are looking at.'}
+          : 'Describe it, start from one of these, or drop in a screenshot or a Figma file.'}
       </p>
 
       {examples.length === 0 ? null : (
@@ -222,51 +215,6 @@ export default function Welcome({
         ) : null}
       </div>
       )}
-
-      <div className="welcome__more">
-        {/* The things people ask for again and again, as buttons. Pressing one
-            fills the box rather than sending it — the same rule the examples
-            above follow, for the same reason. */}
-        {shown.length === 0 ? null : (
-          <div className="welcome__recipes">
-            <span className="welcome__recipesname">Useful starting points</span>
-            <ul className="welcome__chips" aria-label="Things to ask for">
-              {shown.map((recipe) => (
-                <li key={recipe.id}>
-                  <button
-                    type="button"
-                    className={`welcome__chip ${recipe.from === 'yours' ? 'welcome__chip--yours' : ''}`}
-                    onClick={() => onUse?.(recipe.prompt)}
-                    title={recipe.prompt}
-                  >
-                    {recipe.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <p className="welcome__drop">
-          <svg
-            className="welcome__clip"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M9.6 4.2 5.2 8.6a1.9 1.9 0 0 0 2.7 2.7l4.7-4.7a3.2 3.2 0 0 0-4.5-4.5L3.3 6.9a4.5 4.5 0 0 0 6.4 6.4l3.6-3.6"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span>Drop a Figma file, screenshot or sketch onto the box below.</span>
-        </p>
-      </div>
     </div>
   );
 }

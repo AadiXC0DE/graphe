@@ -2,7 +2,7 @@ import { cloneElement, Fragment, useEffect, useMemo, useState, type ReactElement
 import { bridge } from '../lib/bridge';
 import type { Conversation, NewerVersion, ProjectItem, RecentProject } from '../lib/ipc';
 import { runMark } from '../domain/conversations';
-import { ago } from '../lib/when';
+import { agoBriefly, agoInSentence } from '../lib/when';
 import type { Reference } from '../lib/projects';
 import { continuationWords } from '../work/continuing';
 import { byDay, foldOlder, matching, needsDayLabels, needsSearch } from '../lib/shelf';
@@ -33,7 +33,7 @@ export const ACTS_WORDS = {
    *  running, so this is the only thing that ends one. */
   stop: 'Stop',
   stopHint: 'End the turn this conversation is in the middle of',
-  working: 'Still working',
+  working: 'Working',
   /** Said under a row whose run was cut off by the app stopping. Not the same
    *  as working and not the same as quiet: something was asked for and did not
    *  finish, and a row that showed a bare timestamp for it read as a chat
@@ -140,8 +140,7 @@ type Props = {
   /** Where more can be added. Down here as well as under the project's name,
    *  because nobody finds it in a menu they never open. */
   onAddMore?: () => void;
-  /** The project files are optional furniture. When their panel is folded, the
-   *  way back belongs in this dock rather than as a second, stranded rail. */
+  /** The project's files, in the panel. */
   onFiles?: () => void;
   /** The commands the agent ran, and every server it left running. */
   onCommands?: () => void;
@@ -205,6 +204,31 @@ function Pin({
         </button>
       )}
     </li>
+  );
+}
+
+/** The last part of a path, whichever way its separators lean. */
+function folderName(path: string): string {
+  return path.split(/[\/]/).filter(Boolean).at(-1) ?? path;
+}
+
+function PlusMark() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A line leaving another, which is what a worktree is. */
+function BranchMark() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M4.5 5v6M4.5 9.5c0-2.4 7-1 7-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="4.5" cy="3.5" r="1.5" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="4.5" cy="12.5" r="1.5" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="11.5" cy="4" r="1.5" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
   );
 }
 
@@ -280,7 +304,21 @@ export default function Sidebar(props: Props) {
   onToggle,
   now,
   } = props;
-  const places = useMemo(() => placesOf(props), [props]);
+  const every = useMemo(() => placesOf(props), [props]);
+  const ask = every.find((one) => one.id === 'ask');
+  const places = every.filter((one) => one.id !== 'ask');
+  /* The five most recent, and always the one that is open. */
+  const listed = useMemo(() => {
+    const recent = projects.slice(0, MOST_SHOWN);
+    /* A folder opened a moment ago may not be on the list yet, and its
+       conversations still need somewhere to hang. */
+    const here: RecentProject | undefined =
+      projects.find((one) => one.path === openPath) ??
+      (openPath === null
+        ? undefined
+        : { path: openPath, name: folderName(openPath), lastOpenedAt: 0, lastSpend: null, missing: false, branch: null });
+    return here === undefined || recent.includes(here) ? recent : [here, ...recent.slice(0, MOST_SHOWN - 1)];
+  }, [projects, openPath]);
   const [term, setTerm] = useState('');
   /** Which row has an "are you sure" standing over it, by its own path. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -291,7 +329,7 @@ export default function Sidebar(props: Props) {
   const mergeLabel = (title: string): string =>
     mergeInto({
       source: title,
-      target: openPath === null ? 'your project' : (openPath.split('/').filter(Boolean).at(-1) ?? openPath),
+      target: openPath === null ? 'your project' : folderName(openPath),
     });
   /** Which row has its actions open, by its own path. One at a time: the shelf
    *  is a list, and a stack of open menus over it is not. */
@@ -333,6 +371,14 @@ export default function Sidebar(props: Props) {
           ...(onNewWorktree === undefined ? {} : { onNewWorktree }),
         };
 
+  /** What a conversation's mark on the line says about it. */
+  const nodeFor = (one: ShelfConversation): 'working' | 'interrupted' | 'here' | 'rest' => {
+    const mark = runMark(one.state ?? 'unloaded');
+    if (workingHere.has(one.path) || mark === 'working') return 'working';
+    if (mark === 'interrupted') return 'interrupted';
+    return one.path === openConversation ? 'here' : 'rest';
+  };
+
   const searchable = needsSearch(onTheList.length);
   const found = useMemo(
     () => (searchable ? matching(onTheList, term) : onTheList),
@@ -345,6 +391,309 @@ export default function Sidebar(props: Props) {
     return foldOlder(byDay(found, at), at);
   }, [found, now]);
   const labelled = needsDayLabels(days);
+
+  /* Everything said in the open folder, newest first, strung on one line. */
+  const said = (
+    <section className="shelf__band shelf__band--scroll" aria-label="Conversations">
+      {/* The field waits until a column of names is too long to read at
+          a glance; before that it is one more thing in the way. */}
+      {searchable ? (
+        <input
+          className="shelf__find"
+          type="search"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          placeholder="Find a conversation"
+          aria-label="Find a conversation"
+        />
+      ) : null}
+      {conversations.length === 0 ? (
+        <p className="shelf__none">Nothing said here yet.</p>
+      ) : found.length === 0 ? (
+        // Everything here has been archived, or the term matches nothing.
+        // The row below says where the archived ones went, so with no
+        // term there is nothing to explain.
+        term.trim() === '' ? null : <p className="shelf__none">Nothing here matches that.</p>
+      ) : (
+        days.map((day) => (
+          <div className="shelf__day" key={day.key}>
+            {labelled ? <h3 className="shelf__daylabel">{day.label}</h3> : null}
+            <ul className="shelf__list">
+              {day.items.map((one) => (
+                <Fragment key={one.id}>
+                  <li className={`shelf__convo ${one.lineage?.kind === 'fork' ? 'shelf__convo--fork' : ''}`}>
+                    <span className={`shelf__node shelf__node--${nodeFor(one)}`} aria-hidden="true" />
+                    <button
+                      type="button"
+                      className={`shelf__row ${one.path === openConversation ? 'shelf__row--here' : ''}`}
+                      title={`${one.title}, ${agoInSentence(one.at)}`}
+                      onClick={() => {
+                        setAsking(null);
+                        onOpenConversation(one.path);
+                      }}
+                    >
+                      <span className="shelf__rowname">{one.title}</span>
+                      {/* A turn in flight is the shell's fact, not the
+                          window's: a conversation whose tab was closed is
+                          still working, and a row that stopped saying so
+                          made it look like a chat sitting still. A run
+                          the app was killed in the middle of is the other
+                          half: it is not working any more and it did not
+                          finish, so it is marked rather than dated. */}
+                      <span className="shelf__rowsub">
+                        {workingHere.has(one.path) ||
+                        runMark(one.state ?? 'unloaded') === 'working'
+                          ? ACTS_WORDS.working
+                          : runMark(one.state ?? 'unloaded') === 'interrupted'
+                            ? ACTS_WORDS.interrupted
+                            : agoBriefly(one.at, now)}
+                      </span>
+                    </button>
+                    {acts === null ? null : (
+                      <button
+                        type="button"
+                        className="shelf__rowacts"
+                        title={ACTS_WORDS.opener}
+                        aria-label={`More for “${one.title}”`}
+                        aria-expanded={menuAt === one.path}
+                        aria-haspopup="menu"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setMenuAt((was) => (was === one.path ? null : one.path));
+                        }}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                          <circle cx="2.5" cy="6" r="1" fill="currentColor" />
+                          <circle cx="6" cy="6" r="1" fill="currentColor" />
+                          <circle cx="9.5" cy="6" r="1" fill="currentColor" />
+                        </svg>
+                      </button>
+                    )}
+                    {onDeleteConversation === undefined ? null : (
+                      <button
+                        type="button"
+                        className="shelf__forget"
+                        title="Delete conversation"
+                        aria-label={`Throw away “${one.title}”`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onDeleteConversation(one.path);
+                        }}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                          <path
+                            d="M3 3l6 6M9 3l-6 6"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    )}
+                  </li>
+                  {acts === null || menuAt !== one.path ? null : (
+                    <Acts
+                      title={one.title}
+                      working={workingHere.has(one.path) || runMark(one.state ?? 'unloaded') === 'working'}
+                      onContinue={() => {
+                        setMenuAt(null);
+                        acts.onContinueConversation(one.path);
+                      }}
+                      onFork={() => {
+                        setMenuAt(null);
+                        acts.onForkConversation(one.path);
+                      }}
+                      onArchive={() => {
+                        setMenuAt(null);
+                        acts.onArchiveConversation(one.path, true);
+                      }}
+                      {...(acts.onStopConversation === undefined
+                        ? {}
+                        : {
+                            onStop: () => {
+                              setMenuAt(null);
+                              acts.onStopConversation?.(one.path);
+                            },
+                          })}
+                      {...(acts.onNewWorktree === undefined
+                        ? {}
+                        : {
+                            onNewWorktree: () => {
+                              setMenuAt(null);
+                              acts.onNewWorktree?.();
+                            },
+                          })}
+                    />
+                  )}
+                  {/* Under the row rather than another mark on it: a copy
+                      of your project that nothing on screen mentions is how
+                      an afternoon's work gets left behind. */}
+                  {offersOwnCopy(one.path, openConversation, ownCopy) &&
+                  onBringWorkBack !== undefined &&
+                  onThrowWorkAway !== undefined ? (
+                    <li className="shelf__owncopy">
+                      <p className="shelf__owncopysays">{OWN_COPY_WORDS.says}</p>
+                      {asked === one.path ? (
+                        <>
+                          <p className="shelf__owncopysure">{OWN_COPY_WORDS.sure}</p>
+                          <div className="shelf__owncopyrow">
+                            {/* Keeping it first, so it is also first for
+                                the keyboard, and it carries the weight. */}
+                            <button
+                              type="button"
+                              className="shelf__owncopydo shelf__owncopydo--keep"
+                              onClick={() => setAsking(null)}
+                            >
+                              {OWN_COPY_WORDS.no}
+                            </button>
+                            <button
+                              type="button"
+                              className="shelf__owncopydo"
+                              onClick={() => {
+                                setAsking(null);
+                                onThrowWorkAway(one.path);
+                              }}
+                            >
+                              {OWN_COPY_WORDS.yes}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="shelf__owncopyrow">
+                          <button
+                            type="button"
+                            className="shelf__owncopydo"
+                            title={mergeLabel(one.title)}
+                            aria-label={mergeLabel(one.title)}
+                            onClick={() => onBringWorkBack(one.path)}
+                          >
+                            {OWN_COPY_WORDS.bring}
+                          </button>
+                          <button
+                            type="button"
+                            className="shelf__owncopydo"
+                            title={OWN_COPY_WORDS.awayHint}
+                            onClick={() => setAsking(one.path)}
+                          >
+                            {OWN_COPY_WORDS.away}
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ) : null}
+                </Fragment>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+      {/* Out of the list, not out of reach: an archived conversation is
+          still a conversation, and the tab, the run and the files were
+          never touched. One labelled row keeps the way back, rather than
+          the whole column carrying the ones somebody put away. */}
+      {kept.length === 0 ? null : (
+        <>
+          <button
+            type="button"
+            className="shelf__row shelf__row--quiet shelf__archivedsays"
+            aria-expanded={showingArchived}
+            onClick={() => setShowingArchived((was) => !was)}
+            title={ACTS_WORDS.archivedHint}
+          >
+            <span className="shelf__archivedmark" aria-hidden="true">
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M2.5 4.5L6 8l3.5-3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="shelf__rowname">{ACTS_WORDS.archived}</span>
+            <span className="shelf__archivedcount">{String(kept.length)}</span>
+          </button>
+          {showingArchived ? (
+            <ul className="shelf__list">
+              {kept.map((one) => (
+                <li className="shelf__convo" key={one.id}>
+                  <button
+                    type="button"
+                    className={`shelf__row ${one.path === openConversation ? 'shelf__row--here' : ''}`}
+                    onClick={() => onOpenConversation(one.path)}
+                  >
+                    <span className="shelf__rowname">{one.title}</span>
+                    <span className="shelf__rowsub">{agoBriefly(one.at, now)}</span>
+                  </button>
+                  {onArchiveConversation === undefined ? null : (
+                    <button
+                      type="button"
+                      className="shelf__unarchive"
+                      title={ACTS_WORDS.unarchiveHint}
+                      aria-label={`${continuationWords.unarchive} ${one.title}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onArchiveConversation(one.path, false);
+                      }}
+                    >
+                      {continuationWords.unarchive}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
+      {/* The chats the shell opened for a canvas: one per lane, named after
+          the canvas and its branch. Shut by default — they are a canvas's
+          own machinery rather than somebody's conversations, and a shelf
+          that listed them among the rest would read as work nobody
+          started. */}
+      {fromCanvases.length === 0 ? null : (
+        <>
+          <button
+            type="button"
+            className="shelf__row shelf__row--quiet shelf__archivedsays"
+            aria-expanded={showingCanvas}
+            onClick={() => setShowingCanvas((was) => !was)}
+            title={ACTS_WORDS.canvasHint}
+          >
+            <span className="shelf__archivedmark" aria-hidden="true">
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M2.5 4.5L6 8l3.5-3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="shelf__rowname">{ACTS_WORDS.canvas}</span>
+            <span className="shelf__archivedcount">{String(fromCanvases.length)}</span>
+          </button>
+          {showingCanvas ? (
+            <ul className="shelf__list">
+              {fromCanvases.map((one) => (
+                <li className="shelf__convo" key={one.id}>
+                  <button
+                    type="button"
+                    className={`shelf__row ${one.path === openConversation ? 'shelf__row--here' : ''}`}
+                    onClick={() => onOpenConversation(one.path)}
+                  >
+                    <span className="shelf__rowname">{one.title}</span>
+                    <span className="shelf__rowsub">{agoBriefly(one.at, now)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
 
   return (
     <aside className={`shelf ${open ? '' : 'shelf--closed'}`} aria-label="Projects">
@@ -362,380 +711,69 @@ export default function Sidebar(props: Props) {
               <SidebarIcon size={14} />
             </button>
           </div>
-          {/* Projects are the primary navigation. Keep the current one in the
-              same list as the rest, visibly selected, so the screen answers
-              both “where am I?” and “where else can I go?” at a glance. */}
-          <ul className="shelf__list">
-            {/* The five most recent, as the first screen draws them. The shelf
-                is 232px of the window and a list of eleven folders was most of
-                it; the rest is one press of the row under these. */}
-            {projects
-              .slice(0, MOST_SHOWN)
-              .map((project) => (
-                <li key={project.path}>
+
+          <div className="shelf__start">
+            <button
+              type="button"
+              className="shelf__new"
+              onClick={onNewConversation}
+              title={`Start a conversation in this project ${keyed('mod+t')}`}
+            >
+              <PlusMark />
+              New conversation
+            </button>
+            {onNewWorktree === undefined ? null : (
+              <button
+                type="button"
+                className="shelf__newworktree"
+                onClick={onNewWorktree}
+                title="Start a conversation in a copy of this project"
+                aria-label="New worktree"
+              >
+                <BranchMark />
+              </button>
+            )}
+          </div>
+          {ask === undefined ? null : (
+            <button type="button" className="shelf__row shelf__row--quiet shelf__more shelf__ask" onClick={ask.on} title={ask.tip}>
+              <span className="shelf__moremark" aria-hidden="true">{ask.icon}</span>
+              <span className="shelf__rowname">{ask.name}</span>
+              <kbd className="shelf__key">{keyed('mod+k')}</kbd>
+            </button>
+          )}
+
+          {/* One tree: each folder, and under the one that is open everything
+              said in it. Only this scrolls, so the way in at the top and the
+              places at the foot stay put under a long history. */}
+          <ul className="shelf__tree">
+            {listed.map((project) => {
+              const here = project.path === openPath;
+              return (
+                <li key={project.path} className="shelf__project">
                   <button
                     type="button"
-                    className={`shelf__row ${project.path === openPath ? 'shelf__row--project-here' : ''}`}
+                    className={`shelf__row shelf__row--project ${here ? 'shelf__row--project-here' : ''}`}
                     onClick={() => {
-                      if (project.path !== openPath) onOpen(project);
+                      if (!here) onOpen(project);
                     }}
-                    aria-current={project.path === openPath ? 'page' : undefined}
+                    aria-current={here ? 'page' : undefined}
                     title={project.missing ? 'This folder is not where it was' : project.path}
                   >
-                    <span
-                      className={`shelf__rowname ${project.missing ? 'shelf__rowname--gone' : ''}`}
-                    >
+                    <span className="shelf__root" aria-hidden="true" />
+                    <span className={`shelf__rowname ${project.missing ? 'shelf__rowname--gone' : ''}`}>
                       {project.name}
                     </span>
                   </button>
+                  {here ? said : null}
                 </li>
-              ))}
+              );
+            })}
             <li>
               <button type="button" className="shelf__row shelf__row--quiet" onClick={onBrowse}>
                 <span className="shelf__rowname">Open another folder…</span>
               </button>
             </li>
           </ul>
-
-          {/* Everything said in this folder, newest first. The rail's whole job
-              is this project, and this is the biggest thing there is to say
-              about it. Only this band scrolls — the projects, the work to use
-              and the foot stay put — so a long history never rides the whole
-              shelf off the bottom of the window. */}
-          <section className="shelf__band shelf__band--scroll">
-            <div className="shelf__bandtop">
-              <h2 className="shelf__caption">Conversations</h2>
-              {onNewWorktree === undefined ? null : (
-                <button
-                  type="button"
-                  className="shelf__newworktree"
-                  onClick={onNewWorktree}
-                  title="Start a conversation in a copy of this project"
-                  aria-label="New worktree"
-                >
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                      d="M8 4.5V12M5 9.5c0-1.7 1.3-3 3-3s3 1.3 3 3"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              )}
-              <button
-                type="button"
-                className="shelf__new"
-                onClick={onNewConversation}
-                title="Start a new conversation in this project"
-                aria-label="Start a new conversation"
-              >
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M8 3.5v9M3.5 8h9"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </div>
-            {/* The field waits until a column of names is too long to read at
-                a glance; before that it is one more thing in the way. */}
-            {searchable ? (
-              <input
-                className="shelf__find"
-                type="search"
-                value={term}
-                onChange={(event) => setTerm(event.target.value)}
-                placeholder="Find a conversation"
-                aria-label="Find a conversation"
-              />
-            ) : null}
-            {conversations.length === 0 ? (
-              <p className="shelf__none">Nothing said here yet.</p>
-            ) : found.length === 0 ? (
-              // Everything here has been archived, or the term matches nothing.
-              // The row below says where the archived ones went, so with no
-              // term there is nothing to explain.
-              term.trim() === '' ? null : <p className="shelf__none">Nothing here matches that.</p>
-            ) : (
-              days.map((day) => (
-                <div className="shelf__day" key={day.key}>
-                  {labelled ? <h3 className="shelf__daylabel">{day.label}</h3> : null}
-                  <ul className="shelf__list">
-                    {day.items.map((one) => (
-                      <Fragment key={one.id}>
-                        <li className="shelf__convo">
-                          <button
-                            type="button"
-                            className={`shelf__row ${one.path === openConversation ? 'shelf__row--here' : ''}`}
-                            onClick={() => {
-                              setAsking(null);
-                              onOpenConversation(one.path);
-                            }}
-                          >
-                            <span className="shelf__rowname">{one.title}</span>
-                            {/* A turn in flight is the shell's fact, not the
-                                window's: a conversation whose tab was closed is
-                                still working, and a row that stopped saying so
-                                made it look like a chat sitting still. A run
-                                the app was killed in the middle of is the other
-                                half: it is not working any more and it did not
-                                finish, so it is marked rather than dated. */}
-                            <span className="shelf__rowsub">
-                              {workingHere.has(one.path) ||
-                              runMark(one.state ?? 'unloaded') === 'working'
-                                ? ACTS_WORDS.working
-                                : runMark(one.state ?? 'unloaded') === 'interrupted'
-                                  ? ACTS_WORDS.interrupted
-                                  : ago(one.at)}
-                            </span>
-                          </button>
-                          {acts === null ? null : (
-                            <button
-                              type="button"
-                              className="shelf__rowacts"
-                              title={ACTS_WORDS.opener}
-                              aria-label={`More for “${one.title}”`}
-                              aria-expanded={menuAt === one.path}
-                              aria-haspopup="menu"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setMenuAt((was) => (was === one.path ? null : one.path));
-                              }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                                <circle cx="2.5" cy="6" r="1" fill="currentColor" />
-                                <circle cx="6" cy="6" r="1" fill="currentColor" />
-                                <circle cx="9.5" cy="6" r="1" fill="currentColor" />
-                              </svg>
-                            </button>
-                          )}
-                          {onDeleteConversation === undefined ? null : (
-                            <button
-                              type="button"
-                              className="shelf__forget"
-                              title="Delete conversation"
-                              aria-label={`Throw away “${one.title}”`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onDeleteConversation(one.path);
-                              }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                                <path
-                                  d="M3 3l6 6M9 3l-6 6"
-                                  stroke="currentColor"
-                                  strokeWidth="1.4"
-                                  strokeLinecap="round"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                        </li>
-                        {acts === null || menuAt !== one.path ? null : (
-                          <Acts
-                            title={one.title}
-                            working={workingHere.has(one.path) || runMark(one.state ?? 'unloaded') === 'working'}
-                            onContinue={() => {
-                              setMenuAt(null);
-                              acts.onContinueConversation(one.path);
-                            }}
-                            onFork={() => {
-                              setMenuAt(null);
-                              acts.onForkConversation(one.path);
-                            }}
-                            onArchive={() => {
-                              setMenuAt(null);
-                              acts.onArchiveConversation(one.path, true);
-                            }}
-                            {...(acts.onStopConversation === undefined
-                              ? {}
-                              : {
-                                  onStop: () => {
-                                    setMenuAt(null);
-                                    acts.onStopConversation?.(one.path);
-                                  },
-                                })}
-                            {...(acts.onNewWorktree === undefined
-                              ? {}
-                              : {
-                                  onNewWorktree: () => {
-                                    setMenuAt(null);
-                                    acts.onNewWorktree?.();
-                                  },
-                                })}
-                          />
-                        )}
-                        {/* Under the row rather than another mark on it: a copy
-                            of your project that nothing on screen mentions is how
-                            an afternoon's work gets left behind. */}
-                        {offersOwnCopy(one.path, openConversation, ownCopy) &&
-                        onBringWorkBack !== undefined &&
-                        onThrowWorkAway !== undefined ? (
-                          <li className="shelf__owncopy">
-                            <p className="shelf__owncopysays">{OWN_COPY_WORDS.says}</p>
-                            {asked === one.path ? (
-                              <>
-                                <p className="shelf__owncopysure">{OWN_COPY_WORDS.sure}</p>
-                                <div className="shelf__owncopyrow">
-                                  {/* Keeping it first, so it is also first for
-                                      the keyboard, and it carries the weight. */}
-                                  <button
-                                    type="button"
-                                    className="shelf__owncopydo shelf__owncopydo--keep"
-                                    onClick={() => setAsking(null)}
-                                  >
-                                    {OWN_COPY_WORDS.no}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="shelf__owncopydo"
-                                    onClick={() => {
-                                      setAsking(null);
-                                      onThrowWorkAway(one.path);
-                                    }}
-                                  >
-                                    {OWN_COPY_WORDS.yes}
-                                  </button>
-                                </div>
-                              </>
-                            ) : (
-                              <div className="shelf__owncopyrow">
-                                <button
-                                  type="button"
-                                  className="shelf__owncopydo"
-                                  title={mergeLabel(one.title)}
-                                  aria-label={mergeLabel(one.title)}
-                                  onClick={() => onBringWorkBack(one.path)}
-                                >
-                                  {OWN_COPY_WORDS.bring}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="shelf__owncopydo"
-                                  title={OWN_COPY_WORDS.awayHint}
-                                  onClick={() => setAsking(one.path)}
-                                >
-                                  {OWN_COPY_WORDS.away}
-                                </button>
-                              </div>
-                            )}
-                          </li>
-                        ) : null}
-                      </Fragment>
-                    ))}
-                  </ul>
-                </div>
-              ))
-            )}
-            {/* Out of the list, not out of reach: an archived conversation is
-                still a conversation, and the tab, the run and the files were
-                never touched. One labelled row keeps the way back, rather than
-                the whole column carrying the ones somebody put away. */}
-            {kept.length === 0 ? null : (
-              <>
-                <button
-                  type="button"
-                  className="shelf__row shelf__row--quiet shelf__archivedsays"
-                  aria-expanded={showingArchived}
-                  onClick={() => setShowingArchived((was) => !was)}
-                  title={ACTS_WORDS.archivedHint}
-                >
-                  <span className="shelf__archivedmark" aria-hidden="true">
-                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                      <path
-                        d="M2.5 4.5L6 8l3.5-3.5"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                  <span className="shelf__rowname">{ACTS_WORDS.archived}</span>
-                  <span className="shelf__archivedcount">{String(kept.length)}</span>
-                </button>
-                {showingArchived ? (
-                  <ul className="shelf__list">
-                    {kept.map((one) => (
-                      <li className="shelf__convo" key={one.id}>
-                        <button
-                          type="button"
-                          className={`shelf__row ${one.path === openConversation ? 'shelf__row--here' : ''}`}
-                          onClick={() => onOpenConversation(one.path)}
-                        >
-                          <span className="shelf__rowname">{one.title}</span>
-                          <span className="shelf__rowsub">{ago(one.at)}</span>
-                        </button>
-                        {onArchiveConversation === undefined ? null : (
-                          <button
-                            type="button"
-                            className="shelf__unarchive"
-                            title={ACTS_WORDS.unarchiveHint}
-                            aria-label={`${continuationWords.unarchive} ${one.title}`}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onArchiveConversation(one.path, false);
-                            }}
-                          >
-                            {continuationWords.unarchive}
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </>
-            )}
-            {/* The chats the shell opened for a canvas: one per lane, named after
-                the canvas and its branch. Shut by default — they are a canvas's
-                own machinery rather than somebody's conversations, and a shelf
-                that listed them among the rest would read as work nobody
-                started. */}
-            {fromCanvases.length === 0 ? null : (
-              <>
-                <button
-                  type="button"
-                  className="shelf__row shelf__row--quiet shelf__archivedsays"
-                  aria-expanded={showingCanvas}
-                  onClick={() => setShowingCanvas((was) => !was)}
-                  title={ACTS_WORDS.canvasHint}
-                >
-                  <span className="shelf__archivedmark" aria-hidden="true">
-                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                      <path
-                        d="M2.5 4.5L6 8l3.5-3.5"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                  <span className="shelf__rowname">{ACTS_WORDS.canvas}</span>
-                  <span className="shelf__archivedcount">{String(fromCanvases.length)}</span>
-                </button>
-                {showingCanvas ? (
-                  <ul className="shelf__list">
-                    {fromCanvases.map((one) => (
-                      <li className="shelf__convo" key={one.id}>
-                        <button
-                          type="button"
-                          className={`shelf__row ${one.path === openConversation ? 'shelf__row--here' : ''}`}
-                          onClick={() => onOpenConversation(one.path)}
-                        >
-                          <span className="shelf__rowname">{one.title}</span>
-                          <span className="shelf__rowsub">{ago(one.at)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </>
-            )}
-          </section>
 
           {pinned.length === 0 && shared.length === 0 ? null : (
             <section className="shelf__band">
@@ -842,7 +880,7 @@ export default function Sidebar(props: Props) {
               />
             </svg>
           </button>
-          {places.map((one) => (
+          {every.map((one) => (
             <button
               key={one.id}
               type="button"

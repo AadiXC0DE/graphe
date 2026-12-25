@@ -39,6 +39,7 @@ import {
   type BlockRun,
 } from '../work/canvas';
 import { newRunId } from '../domain/identity';
+import { PREVIEW_HISTORY, PREVIEW_STEPS } from './preview-chat';
 import { Ledger } from '../cost/ledger';
 import { createLimit } from '../cost/limits';
 import { daysFromUsage, type TokenUsageView } from '../lib/token-days';
@@ -854,8 +855,12 @@ let previewPlanMode = false;
     computerUse: { ...defaultComputerUse },
   };
 
-  const send = (event: AgentEvent): void => {
-    for (const listener of listeners) listener({ project: openPath, event });
+  /** The conversation in front, by its address: what is said belongs to it. */
+  let front: string | null = null;
+  const send = (event: AgentEvent, conversation = front): void => {
+    for (const listener of listeners) {
+      listener({ project: openPath, ...(conversation === null ? {} : { conversation }), event });
+    }
   };
 
   const versions = new Map<string, SavedVersion[]>();
@@ -1019,27 +1024,34 @@ let previewPlanMode = false;
       const known = PREVIEW_PROJECTS.find((one) => one.path === path);
       const name = known?.name ?? path.split('/').filter(Boolean).pop() ?? path;
       openPath = path;
-      // No saved conversation in a browser tab — there is no disk. The window
-      // therefore greets the folder the way it greets a new one (B1.1).
-      return Promise.resolve(
-        done({ path, name, history: [], conversation: null, address: `first-${name}` }),
-      );
+      front = `first-${name}`;
+      // There is no disk in a browser tab, so a folder is greeted as a new one.
+      return Promise.resolve(done({ path, name, history: [], conversation: null, address: front }));
     },
 
     async prompt(
       _text: string,
       _attachments?: readonly PromptAttachment[],
     ): Promise<Result<null>> {
+      const to = front;
+      send({ type: 'busy', on: true }, to);
+      for (const step of PREVIEW_STEPS) {
+        for (const event of step) {
+          send(event, to);
+          await new Promise((wake) => setTimeout(wake, 260));
+        }
+      }
       for (const piece of inPieces(PREVIEW_REPLY)) {
         await new Promise((wake) => setTimeout(wake, 40));
-        send({ type: 'message-delta', text: piece });
+        send({ type: 'message-delta', text: piece }, to);
       }
-      send({ type: 'message-end' });
+      send({ type: 'message-end' }, to);
+      send({ type: 'busy', on: false }, to);
       // A conversation fills up as it goes, so the ring beside the box moves
       // the way it would in the app rather than sitting at one figure.
       const used = Math.min(previewRoom.total, (previewRoom.used ?? 0) + 21_000);
       previewRoom = { used, total: previewRoom.total, part: used / previewRoom.total };
-      send({ type: 'settled' });
+      send({ type: 'settled' }, to);
       return done(null);
     },
 
@@ -1793,8 +1805,10 @@ let previewPlanMode = false;
       return Promise.resolve(
         done([
           { id: 'c1', path: 'a', title: 'Make the pricing page work on a phone', at: started - 4 * MINUTE, messages: 12 },
-          { id: 'c2', path: 'b', title: 'Rebuild the hero from the Figma frame', at: started - 3 * HOUR, messages: 31 },
-          { id: 'c3', path: 'c', title: 'Yesterday afternoon', at: started - 26 * HOUR, messages: 6 },
+          { id: 'c2', path: 'b', title: 'Rebuild the hero from the Figma frame', at: started - 40 * MINUTE, messages: 31, state: 'running' },
+          { id: 'c4', path: 'd', title: 'Try the hero with a photo instead', at: started - 2 * HOUR, messages: 9, lineage: { from: 'c2', kind: 'fork' } },
+          { id: 'c5', path: 'e', title: 'Write tests for the checkout form', at: started - 5 * HOUR, messages: 18 },
+          { id: 'c3', path: 'c', title: 'Why is the build slow?', at: started - 26 * HOUR, messages: 6 },
         ]),
       );
     },
@@ -1817,13 +1831,14 @@ let previewPlanMode = false;
         previewMade += 1;
         if (pressed !== null) previewPresses.set(pressed, path ?? `new-${String(previewMade)}`);
       }
+      front = known ?? path ?? `new-${String(previewMade)}`;
       return Promise.resolve(
         done({
           path: here?.path ?? '',
           name: here?.name ?? '',
-          history: [],
+          history: path === 'a' ? PREVIEW_HISTORY : [],
           conversation: path,
-          address: known ?? path ?? `new-${String(previewMade)}`,
+          address: front,
           // A chat works in the project's own folder unless somebody asked for
           // a copy, which is what the real shell does now.
           ownCopy: typeof workspace === 'string' && workspace !== '',

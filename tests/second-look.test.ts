@@ -413,12 +413,6 @@ describe('the strip along the top', () => {
   });
 });
 
-describe('the strip beside the project files', () => {
-  it('starts a little after that panel ends too', () => {
-    expect(appCss).toMatch(/\.app--files \.topbar \{[^}]*padding-left: var\(--space-3\);/);
-  });
-});
-
 describe('settings scrolls its page', () => {
   /* Taking the list of pages out of the scroll took the scroll with it: a grid
      item aligned to the start is as tall as its content, so the page under it

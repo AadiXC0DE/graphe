@@ -351,8 +351,8 @@ export function surfacesFrom(
      be a shape, near enough that it is still a ground for the accent's own ink
      to sit on. */
   const accentSoft = hexFrom({
-    l: runs === 'light' ? Math.max(0.88, groundL - 0.075) : Math.min(0.34, groundL + 0.1),
-    c: runs === 'light' ? 0.06 : 0.075,
+    l: runs === 'light' ? Math.max(0.9, groundL - 0.05) : Math.min(0.32, groundL + 0.085),
+    c: runs === 'light' ? 0.03 : 0.036,
     h: hue,
   });
 

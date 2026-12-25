@@ -277,8 +277,6 @@
 .reviewq__prefix {
   margin: 0;
   font-size: var(--text-2xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 

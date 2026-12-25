@@ -150,7 +150,6 @@
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  text-transform: uppercase;
 }
 
 .colour__hex:focus-visible {

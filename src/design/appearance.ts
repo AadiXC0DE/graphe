@@ -50,7 +50,7 @@ export const defaultAppearance: Appearance = {
   accent: '#b8492c',
   ground: null,
   ink: null,
-  tone: 'warm',
+  tone: 'neutral',
   contrast: 'normal',
   radius: 'soft',
   density: 'comfortable',
@@ -69,7 +69,7 @@ export const defaultAppearance: Appearance = {
  *  behind it are here and work; what is not here is every surface in the app
  *  drawn for a translucent ground, and half of that is worse than none. */
 export const PRESETS: readonly { id: string; name: string; is: Partial<Appearance> }[] = [
-  { id: 'graphe', name: 'Graphe', is: { base: 'system', accent: '#b8492c', ground: null, ink: null, tone: 'warm', finish: 'solid' } },
+  { id: 'graphe', name: 'Graphe', is: { base: 'system', accent: '#b8492c', ground: null, ink: null, tone: 'neutral', finish: 'solid' } },
   { id: 'super',  name: 'Super',  is: { base: 'dark',  accent: '#f59e0b', ground: '#0a0a0b', ink: '#fafafa', tone: 'neutral', finish: 'solid' } },
   { id: 'pink',   name: 'Pink',   is: { base: 'light', accent: '#be123c', ground: '#fff1f2', ink: '#1a0a13', tone: 'warm', finish: 'solid' } },
   { id: 'slate',  name: 'Slate',  is: { base: 'dark',  accent: '#38bdf8', ground: '#0f172a', ink: '#f8fafc', tone: 'cool', finish: 'solid' } },

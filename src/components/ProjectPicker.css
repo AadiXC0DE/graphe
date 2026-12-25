@@ -67,8 +67,6 @@
   margin: 0;
   font-size: var(--text-2xs);
   font-weight: 650;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: var(--accent-ink);
 }
 
@@ -221,8 +219,6 @@
   border-radius: 999px;
   font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--accent-ink);
   background: var(--accent-soft);
 }

@@ -20,8 +20,6 @@
   color: var(--text-muted);
   font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .away__subtitle {
@@ -29,8 +27,6 @@
   color: var(--text-muted);
   font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .away__since {
@@ -522,8 +518,6 @@ select.away__pick {
 .away__wherefrom {
   margin: 0 0 2px;
   font-size: var(--text-2xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 

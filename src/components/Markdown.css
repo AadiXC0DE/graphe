@@ -140,8 +140,6 @@ h3.md__heading {
   font-weight: 600;
   color: var(--text-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .md__table tr:last-child td {

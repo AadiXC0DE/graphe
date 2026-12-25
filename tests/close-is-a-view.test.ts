@@ -201,7 +201,7 @@ function textOf(host: HTMLElement, className: string): string {
 describe('a conversation the shell says is still working', () => {
   it('says so on its row even though its tab has gone', () => {
     const host = shelf({ state: 'running' });
-    expect(textOf(host, 'shelf__rowsub')).toBe('Still working');
+    expect(textOf(host, 'shelf__rowsub')).toBe('Working');
   });
 
   it('offers Stop, which ends that conversation and not another', () => {
@@ -215,7 +215,7 @@ describe('a conversation the shell says is still working', () => {
   it('shows when it happened, and no Stop, once nothing is running', () => {
     const stopped = vi.fn();
     const host = shelf({ state: 'idle', onStop: stopped });
-    expect(textOf(host, 'shelf__rowsub')).not.toBe('Still working');
+    expect(textOf(host, 'shelf__rowsub')).not.toBe('Working');
     press(host, 'More for “Make the pricing page work on a phone”');
     expect(
       [...host.querySelectorAll('button')].some((one) =>

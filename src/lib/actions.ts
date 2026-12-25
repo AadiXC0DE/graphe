@@ -83,6 +83,7 @@ export const ACTIONS: readonly Action[] = [
   },
   { id: 'shelf', says: 'Show or hide the shelf', where: 'in a project', chord: 'mod+b' },
   { id: 'files', says: 'Show everything in this project', where: 'in a project', chord: 'mod+shift+f' },
+  { id: 'panel', says: 'Show or hide the panel', where: 'in a project', chord: 'mod+shift+b' },
   { id: 'changes', says: 'Review the working diff', where: 'in a project', chord: null },
   { id: 'history', says: 'Look through the history', where: 'in a project', chord: null },
   { id: 'reviews', says: 'Read the pull requests', where: 'in a project', chord: null },

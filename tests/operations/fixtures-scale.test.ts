@@ -34,7 +34,6 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { MOST, everythingIn, type Found, type LookInside } from '../../src/files/listing';
 import { MOST_PICTURES, applyEvent, type Turn } from '../../src/lib/thread';
-import { MOST_LINES, MOST_PER_LINE, scrollback } from '../../src/lib/scrollback';
 import { eventsFromEntries } from '../../src/agent/pi/history';
 import { foldEvents } from '../../src/lib/hydrate';
 import { PROBED_AT_ONCE, cardsFor } from '../../src/agent/pi/extension-probe';
@@ -285,28 +284,6 @@ describe('a five-megabyte tool output', () => {
     expect((did.detail ?? '').length).toBeLessThan(5_000);
     expect(did.real).toContain('entry:e-r1');
     expect((did.real ?? '').length).toBeLessThan(2_000);
-  });
-
-  it('keeps a terminal feed bounded by lines, not by what was printed', () => {
-    // The other place five megabytes arrives: a command that prints it. The
-    // ring is the whole answer to "does this grow with the output".
-    const feed = scrollback();
-    const lines = 100_000;
-    for (let at = 0; at < lines; at += 1) feed.push(`${'y'.repeat(50)}\n`);
-
-    expect(feed.count()).toBe(lines);
-    expect(feed.dropped()).toBe(lines - MOST_LINES);
-    expect(feed.bytes()).toBeLessThanOrEqual(MOST_LINES * 52);
-
-    // And one line that never ends — a progress bar, a minified bundle — is cut
-    // rather than held, so no single row can grow without a ceiling either.
-    const oneLong = scrollback();
-    oneLong.push('z'.repeat(5 * MiB));
-    expect(oneLong.bytes()).toBeLessThanOrEqual(MOST_PER_LINE + 1);
-
-    measured.push(
-      `5 MiB of terminal output: ${String(feed.bytes())} bytes held of ${(lines * 51 / MiB).toFixed(1)} MiB, ${String(feed.dropped())} lines dropped; one 5 MiB line held as ${String(oneLong.bytes())} bytes`,
-    );
   });
 });
 

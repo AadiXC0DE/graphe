@@ -13,28 +13,8 @@ import { oneAtATime, type PackageChange, type PackageProgress } from './package-
 import { installPlanFor } from '../../projects/setup';
 import { REACHABLE, type Reach } from './reach';
 
-export {
-  RELOAD_TO_ACTIVATE,
-  RELOAD_TO_LET_GO,
-  reloadWords,
-  type PackageChange,
-  type PackageProgress,
-} from './package-lifecycle';
-
-export {
-  REACHABLE,
-  SAID,
-  describeStart,
-  reachShelf,
-  reachesMatching,
-  readReach,
-  readStored,
-  readValues,
-  toKept,
-  whereOf,
-  withAdded,
-} from './reach';
-export type { Kept, Reach, ReachShelf, ReachStore, Read, Start, Typed } from './reach';
+export { reloadWords, type PackageChange, type PackageProgress } from './package-lifecycle';
+export type { Reach } from './reach';
 
 /* -------------------------------------------------------------------------- */
 /* One addition                                                                */

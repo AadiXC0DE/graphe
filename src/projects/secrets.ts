@@ -235,10 +235,6 @@ export async function keepProviderCredential(
   return secrets.keep(providerKey(provider), JSON.stringify(credential));
 }
 
-export async function forgetProviderCredential(secrets: HoldsProviders, provider: string): Promise<void> {
-  await secrets.forget(providerKey(provider));
-}
-
 /** Every provider sign-in being held, in the shape `auth.json` is read in.
  *  Anything that will not parse is left out rather than written back as text a
  *  runtime would choke on. */

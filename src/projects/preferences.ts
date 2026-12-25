@@ -24,7 +24,7 @@ import { asTelling } from '../work/notify';
 import { asTrusted, type Trusted } from './carried';
 import { asKept } from './kept';
 
-export { keeping, type Kept } from './kept';
+export { keeping } from './kept';
 
 /** Everything the window is told, and the one thing it is not. */
 export type Preferences = Shown & {

@@ -47,8 +47,3 @@ export function worthShowing(answered: Answered): boolean {
   const said = answered.type.toLowerCase();
   return DRAWABLE.some((one) => said.startsWith(one));
 }
-
-export const SHOWABLE_WORDS = {
-  /** Said beside a piece that is up but has nothing to look at. */
-  notAPage: 'Running, with nothing to look at',
-} as const;

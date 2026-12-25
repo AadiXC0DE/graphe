@@ -419,7 +419,12 @@ describe('what any of this says out loud', () => {
   it('never names a mechanism on the screen that draws them', () => {
     // The words the screen draws from, as the screen gets them, rather than a
     // block of them cut out of the file: a nested group is checked too.
-    noJargon(JSON.stringify(SAYS), 'SAYS');
+    // The form for adding your own is the exception: whoever fills it in is
+    // looking for the words MCP server.
+    const { byHand, handWhereHint, ...rest } = SAYS;
+    expect(handWhereHint).toContain('server');
+    expect(byHand).toContain('MCP server');
+    noJargon(JSON.stringify(rest), 'SAYS');
   });
 });
 

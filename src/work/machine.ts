@@ -23,9 +23,6 @@
  *   own pressure level is the honest reading there.
  */
 
-import { execFile } from 'node:child_process';
-import { availableParallelism, freemem, totalmem } from 'node:os';
-
 /** What the answer is worked out from. Passed in rather than read, so the
  *  sizing is a function and not a mood. */
 export type MachineFacts = {
@@ -73,63 +70,10 @@ export function howManyFit(facts: MachineFacts, want: number): number {
   return Math.max(1, Math.min(want, byMemory, byProcessors(facts.cores)));
 }
 
-/** This computer, as the two numbers the sizing needs. */
-export function thisMachine(): MachineFacts {
-  return { memory: totalmem(), cores: availableParallelism() };
-}
 
-/** How many pieces this computer can carry, asked of the computer itself. */
-export function roomHere(want: number): number {
-  return howManyFit(thisMachine(), want);
-}
 
-/* ------------------------------------------------------- right this moment */
 
-/** How the machine is doing. `struggling` means something else should wait. */
-export type Pressure = 'fine' | 'struggling';
 
-/** macOS: 1 normal, 2 warning, 4 critical. Anything but normal is a machine
- *  already giving memory back under duress. */
-const MACOS_NORMAL = 1;
-
-/** Everywhere else `freemem` means what it says. Below this share of the
- *  machine, another whole piece of work is not a thing to start. */
-const ENOUGH_FREE = 0.15;
-
-/** Asked at most this often. The reading costs a process on macOS, and the
- *  answer does not change between two pieces starting a second apart. */
-const ASK_EVERY_MS = 5_000;
-
-let lastAsked = 0;
-let lastAnswer: Pressure = 'fine';
-
-function readingOn(platform: string): Promise<Pressure> {
-  if (platform !== 'darwin') {
-    const share = totalmem() === 0 ? 1 : freemem() / totalmem();
-    return Promise.resolve(share < ENOUGH_FREE ? 'struggling' : 'fine');
-  }
-  return new Promise((answer) => {
-    execFile('sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'], { timeout: 2_000 }, (bad, out) => {
-      // A machine that will not say is a machine we do not hold work back on.
-      if (bad !== null) return answer('fine');
-      const level = Number.parseInt(out.trim(), 10);
-      answer(Number.isNaN(level) || level <= MACOS_NORMAL ? 'fine' : 'struggling');
-    });
-  });
-}
-
-/**
- * Whether this is a moment to start another piece of work.
- *
- * Cached briefly, and never throws: a reading we could not take is not a reason
- * to stop working, only the absence of a reason to hold back.
- */
-export async function pressureNow(now = Date.now()): Promise<Pressure> {
-  if (now - lastAsked < ASK_EVERY_MS) return lastAnswer;
-  lastAsked = now;
-  lastAnswer = await readingOn(process.platform).catch<Pressure>(() => 'fine');
-  return lastAnswer;
-}
 
 /* ------------------------------------------------------------ one at a time */
 

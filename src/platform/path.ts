@@ -4,7 +4,6 @@ import { homedir } from 'node:os';
 import { delimiter, join, relative, isAbsolute } from 'node:path';
 
 export const onWindows = process.platform === 'win32';
-export const onMac = process.platform === 'darwin';
 
 /** Where installers put programs that a desktop app's own PATH leaves out. */
 export function usualPlaces(

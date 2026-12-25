@@ -58,7 +58,7 @@ export const SAYS = {
   filterAdditions: 'Extensions and skills',
   reachHeading: 'Connected tools',
   reachNote:
-    'Let the agent read your design files, databases and services over MCP.',
+    'Let the agent read your design files, databases and services.',
   noReaches: 'No tool matches that.',
   byHand: 'Add your own MCP server',
   handName: 'Name',

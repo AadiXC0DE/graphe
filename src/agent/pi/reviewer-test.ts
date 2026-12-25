@@ -225,7 +225,3 @@ export function reviewerTestDecision(command: string, projectRoot: string): Revi
   if (!looksLikeTestFile(file)) return { ok: false, reason: REVIEWER_TEST_WORDS.notTest };
   return { ok: true, file };
 }
-
-export function isReviewerTestCommand(command: string, projectRoot: string): boolean {
-  return reviewerTestDecision(command, projectRoot).ok;
-}

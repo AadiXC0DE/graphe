@@ -108,24 +108,6 @@ export const NOTHING_SAID: Conversation = {
 /** Every conversation open in one project, by address. */
 export type Conversations = Readonly<Record<string, Conversation>>;
 
-export const noConversations: Conversations = {};
-
-/**
- * Change the conversation named, or answer with the same map when this project
- * does not have it. A reply arriving for a chat that has been closed is not a
- * reason to open it again.
- */
-export function withConversation(
-  all: Conversations,
-  address: string,
-  change: (one: Conversation) => Conversation,
-): Conversations {
-  const was = all[address];
-  if (was === undefined) return all;
-  const next = change(was);
-  return next === was ? all : { ...all, [address]: next };
-}
-
 /** Whether a turn is in flight after this event. The shell says so directly;
  *  a settle is the end of one whatever else was said. */
 export function busyAfter(busy: boolean, event: AgentNotice['event']): boolean {

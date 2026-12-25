@@ -104,12 +104,6 @@ export function note(plan: readonly Task[], n: number, said: string): readonly T
   return plan.map((one) => (one.n === n ? { ...one, note: said } : one));
 }
 
-/** The first task that is either being worked on now or still to come — the one
- *  a settled turn just finished, or failed. */
-export function inHand(plan: readonly Task[]): Task | null {
-  return plan.find((one) => one.status === 'doing') ?? nextOf(plan) ?? null;
-}
-
 /** New requirements found while building get their own rows, appended after the
  *  existing ones (the plan's own numbering keeps them ordered). */
 export function addTasks(plan: readonly Task[], titles: readonly string[]): readonly Task[] {

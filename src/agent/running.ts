@@ -36,7 +36,7 @@ import { hold } from './sandbox';
 import type { Bounds } from './sandbox/profile';
 import type { RunningPiece } from './types';
 
-export type { RunningPiece, RunState } from './types';
+export type { RunningPiece } from './types';
 
 /** How much of a server's talking to keep. Enough to see why it would not
  *  start; far short of a log file. */

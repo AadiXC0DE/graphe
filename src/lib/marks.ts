@@ -1,21 +1,4 @@
-/** When things happened, so "it feels slow" becomes a number.
- *
- * The app publishes targets — under 400ms to first paint, under 600ms to a
- * conversation on screen, a first token that arrives when the model says it —
- * and until now nothing anywhere measured any of them. This is the tape: a
- * handful of named moments, the gaps between them, and a line each for the
- * machinery views.
- *
- * It is a ring of a couple of hundred entries and it never throws. A recorder
- * that can fail is a recorder somebody switches off, and a moment that is
- * missing has to read as "not yet" rather than as a crash. Where the browser
- * offers `performance` the same names are stamped into its own timeline too, so
- * a profile lines up with this report without anybody correlating by hand.
- */
 
-/** The moments the published targets are measured between. Anything else can
- *  still be marked — this is the vocabulary, not the limit. */
-export type Moment = 'launch' | 'first-paint' | 'project-open' | 'first-token' | 'settled';
 
 /** One moment, and how long after the first one it happened. */
 export type Mark = { name: string; ms: number };

@@ -40,7 +40,7 @@ import { join } from 'node:path';
 
 import { bubblewrapArgs, seatbeltProfile, usableFolder, type Bounds } from './profile';
 
-export type { Bounds, Reach } from './profile';
+export type { Bounds } from './profile';
 
 /** Why a command is running with nothing but the Guard around it. */
 export type Why =
@@ -142,19 +142,6 @@ async function appliesAnything(): Promise<boolean> {
     args: ['-p', '(version 1)(allow default)', '/usr/bin/true'],
   });
   return ran.ok;
-}
-
-/** Can this computer hold work inside a folder at all? Asked once at launch, so
- *  the window can say it is running with less around it than usual before
- *  anybody presses anything. */
-export async function sandboxWorks(): Promise<boolean> {
-  return (await boundaryHere()).ok;
-}
-
-/** Why not, in a sentence, or null when there is nothing to say. */
-export async function sandboxSaying(): Promise<string | null> {
-  const look = await boundaryHere();
-  return look.ok ? null : SENTENCE[look.why];
 }
 
 /**

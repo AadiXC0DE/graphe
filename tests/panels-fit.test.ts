@@ -73,7 +73,7 @@ describe('settings can be scrolled to the end', () => {
       .map((after) => /grid-template-columns: ([^;]+);/.exec(after.slice(0, after.indexOf('}')))?.[1]);
     expect(counts.filter((one) => one !== undefined)).toEqual([
       'minmax(0, 1fr)',
-      '220px minmax(0, 1fr)',
+      '190px minmax(0, 1fr)',
     ]);
   });
 });

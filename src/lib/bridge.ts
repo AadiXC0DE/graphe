@@ -39,6 +39,7 @@ import {
   type BlockRun,
 } from '../work/canvas';
 import { newRunId } from '../domain/identity';
+import { ON_MAC } from './here';
 import { PREVIEW_HISTORY, PREVIEW_STEPS } from './preview-chat';
 import { Ledger } from '../cost/ledger';
 import { createLimit } from '../cost/limits';
@@ -818,9 +819,6 @@ let previewPlanMode = false;
 
   /** The preview's own copy of what a person has chosen. Real state, so the
    *  switch in the project menu can be turned on and its effect looked at. */
-  /** `showFiles` starts on here and nowhere else, for the same reason the
-   *  version rail has versions: a region that has to be asked for is a region
-   *  a browser tab would never draw, and one nobody could look at. */
   let preferred: Preferences = {
     showMe: false,
     model: null,
@@ -837,7 +835,6 @@ let previewPlanMode = false;
     ),
     thinking: {},
     kept: {},
-    showFiles: true,
     keptLogins: {},
     ceiling: null,
     // There is no preferences file in a browser tab, so the choice lives where
@@ -1247,11 +1244,6 @@ let previewPlanMode = false;
       return Promise.resolve(done({ ...preferred }));
     },
 
-    setShowFiles(on: boolean): Promise<Result<Preferences>> {
-      preferred = { ...preferred, showFiles: on };
-      return Promise.resolve(done({ ...preferred }));
-    },
-
     setTheme(theme: unknown): Promise<Result<Preferences>> {
       const base = themeFrom(theme);
       preferred = { ...preferred, theme: base, appearance: { ...preferred.appearance, base } };
@@ -1645,7 +1637,7 @@ let previewPlanMode = false;
       return Promise.resolve(done({ ...preferred }));
     },
 
-    setPreference(which: PlainPreference, value: string | boolean): Promise<Result<Preferences>> {
+    setPreference(which: PlainPreference, value: string | boolean | Preferences['customAgents']): Promise<Result<Preferences>> {
       preferred = { ...preferred, [which]: value };
       return Promise.resolve(done({ ...preferred }));
     },
@@ -2609,7 +2601,6 @@ function connect(): Bridge {
     preferences: () => api.preferences(),
     setShowMe: (on) => api.setShowMe(on),
     keepVersion: (versionId, keep, where) => api.keepVersion(versionId, keep, where),
-    setShowFiles: (on) => api.setShowFiles(on),
     setTheme: (theme) => api.setTheme(theme),
     setAppearance: (appearance) => api.setAppearance(appearance),
     ownStyles: () => api.ownStyles(),
@@ -2808,9 +2799,8 @@ function connect(): Bridge {
  *  behave differently at two moments for no reason. */
 export const bridge: Bridge = connect();
 
-// The desktop window hides its title bar, so the layout needs to know to leave
-// room for the traffic lights. A stylesheet is the right place for that, and an
-// attribute is how a stylesheet finds out.
+// The desktop window has no title bar of its own. A Mac puts its buttons over
+// the top left of the page, Windows and Linux over the top right.
 if (typeof document !== 'undefined' && bridge.desktop) {
-  document.documentElement.dataset['shell'] = 'desktop';
+  document.documentElement.dataset['chrome'] = ON_MAC ? 'lights' : 'overlay';
 }

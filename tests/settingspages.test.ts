@@ -9,7 +9,6 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { matches } from '../src/lib/commands';
 import {
   PAGES,
   ROWS,
@@ -78,7 +77,6 @@ describe('the rows', () => {
     for (const id of [
       'theme',
       'show-me',
-      'files',
       'keep-logins',
       'always',
       'folder',
@@ -142,7 +140,7 @@ describe('the rows', () => {
   /* Reached from the Advanced row rather than the sidebar, so it is a page with
      a name but not one the sidebar lists. */
   it('give the always list a page of its own, off the sidebar', () => {
-    expect(pageWords.always.name).toBe('Always');
+    expect(pageWords.always.name).toBe('Hooks');
     expect(pageWords.always.note.length).toBeGreaterThan(20);
     expect(PAGES).not.toContain('always');
   });
@@ -178,13 +176,8 @@ describe('searching', () => {
     expect(search('kubernetes')).toEqual([]);
   });
 
-  it('is the palette’s own ranking', () => {
-    const ids = search('cost').map((one) => one.id);
-    const same = matches(
-      ROWS.map((row) => ({ id: row.id, name: row.name, run: (): void => undefined })),
-      'cost',
-    ).map((one) => one.id);
-    expect(ids[0]).toBe(same[0]);
+  it('puts a word a row owns above letters scattered through a name', () => {
+    expect(search('cost')[0]?.id).toBe('usage');
   });
 
   it('says which page to open for what was typed', () => {
@@ -194,7 +187,7 @@ describe('searching', () => {
   });
 
   it('names the page a result came from', () => {
-    expect(settingsWords.on('add-ons' as Page)).toBe('on Add-ons');
+    expect(settingsWords.on('add-ons' as Page)).toBe('Add-ons');
   });
 });
 
@@ -214,8 +207,8 @@ describe('every preference has a keyboard path', () => {
   });
 
   it('carries the chord where a row already has one', () => {
-    const files = settingsCommands(() => undefined).find((one) => one.id === 'settings:files');
-    expect(files?.keys).toBe('mod+shift+f');
+    const palette = settingsCommands(() => undefined).find((one) => one.id === 'settings:palette');
+    expect(palette?.keys).toBe('mod+k');
   });
 
   it('never takes an id the palette already uses', () => {

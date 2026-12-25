@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Always from './Always';
 import AppearanceBand from './AppearanceBand';
 import ComputerUse from './ComputerUse';
+import CustomAgents from './CustomAgents';
 import Switch from './Switch';
 import { saysBytes } from '../work/bytes';
 import ColourPicker from './ColourPicker';
@@ -19,6 +20,7 @@ import type {
   ConnectionState,
   MigrationNow,
   ModelChoice,
+  Preferences,
   StorageNow,
   ThinkingLevel,
   TrashView,
@@ -67,7 +69,6 @@ type Props = {
    *  the page holding it rather than on the first one. */
   startAt?: string | null;
   showMe: boolean;
-  showFiles: boolean;
   /** The browser this project drives keeps what it is signed in to. */
   keepLogins: boolean;
   /** What this project does without being asked, or null before it is read. */
@@ -85,7 +86,6 @@ type Props = {
   theme: Theme;
   onTheme: (theme: Theme) => void;
   onToggleShowMe: () => void;
-  onToggleShowFiles: () => void;
   onToggleKeepLogins: () => void;
   onGo: (link: SettingsLink) => void;
   /** Which build this is, so a report can say. Nothing in the window said it
@@ -152,6 +152,10 @@ type Props = {
   advisorGates?: { completionGate: boolean; loopGate: boolean };
   onAdvisorGate?: (which: 'completionGate' | 'loopGate', on: boolean) => void;
 
+  /** Agents added by hand, started by a command. */
+  customAgents?: Preferences['customAgents'];
+  onCustomAgents?: (next: Preferences['customAgents']) => void;
+
   /* ------------------------------------------------------------ behaviour */
   /** Where a launch lands, and how the shelf comes back. Both are habits of
    *  this window rather than anything the shell acts on. */
@@ -213,15 +217,15 @@ const APP_WORDS = {
 } as const;
 
 const ADDON_WORDS = {
-  none: 'Nothing is loaded here yet. Open a conversation and this fills in.',
+  none: 'None loaded. Open a conversation to load this project’s.',
   /** Above the list, so the three-way above it is read as the default it is. */
-  each: 'What is loaded here',
+  each: 'Loaded here',
 } as const;
 
 /** Rows whose control will not sit on the right-hand end of a row, so each one
  *  gets a card of its own. The model chip opens a menu over the card, which a
  *  card that clips its corners would cut in half. */
-const BLOCKS = new Set(['folders', 'trash', 'moved', 'theme', 'model', 'addons', 'new-model']);
+const BLOCKS = new Set(['folders', 'trash', 'moved', 'theme', 'model', 'addons', 'new-model', 'custom-agents']);
 
 /** The three answers to which way the palette runs, in the order a segmented
  *  control reads them. */
@@ -260,10 +264,10 @@ function runs(rows: readonly Row[]): readonly [Row, ...Row[]][] {
 }
 
 const KEY_WORDS = {
-  reading: 'Press a row, then the keys you want. Escape leaves it alone; Backspace clears it.',
-  listening: 'Press the keys…',
+  reading: 'Press a shortcut to change it. Escape cancels, Backspace clears.',
+  listening: 'Press keys…',
   clear: 'No key',
-  reset: 'Put them all back',
+  reset: 'Reset all',
   /** Two actions on one chord. Said where it happens rather than found later by
    *  pressing it and getting the wrong one. */
   clash: (says: readonly string[]): string => `Also ${says.join(' and ')}.`,
@@ -284,11 +288,9 @@ export default function Settings({
   onClose,
   startAt = null,
   showMe,
-  showFiles,
   theme,
   onTheme,
   onToggleShowMe,
-  onToggleShowFiles,
   keepLogins,
   onToggleKeepLogins,
   always,
@@ -328,6 +330,8 @@ export default function Settings({
   onAdvisorThinking,
   advisorGates,
   onAdvisorGate,
+  customAgents = [],
+  onCustomAgents,
   computerUse = defaultComputerUse,
   onComputerUse,
   computerStatus = null,
@@ -581,7 +585,7 @@ export default function Settings({
                 {theme === 'system' ? (
                   /* Saying which palette the computer picked spares the reader
                      a guess about what they are actually looking at. */
-                  <p className="settings__system-note">{onScreenName} right now.</p>
+                  <p className="settings__system-note">{onScreenName} now</p>
                 ) : null}
               </div>
 
@@ -664,13 +668,6 @@ export default function Settings({
           </li>
         );
 
-      case 'files':
-        return (
-          <li key={row.id} className={at}>
-            {flip(row, showFiles, onToggleShowFiles)}
-          </li>
-        );
-
       case 'keep-logins':
         return (
           <li key={row.id} className={at}>
@@ -738,6 +735,16 @@ export default function Settings({
 
       case 'accounts':
         return <li key={row.id} className={at}>{goes(row, 'accounts')}</li>;
+
+      case 'custom-agents':
+        return (
+          <li key={row.id} className={`settings__block${at}`}>
+            <div className="settings__blockhead">{words(row)}</div>
+            {onCustomAgents === undefined ? null : (
+              <CustomAgents agents={customAgents} onChange={onCustomAgents} />
+            )}
+          </li>
+        );
 
       case 'usage':
         return <li key={row.id} className={at}>{goes(row, 'usage')}</li>;
@@ -892,8 +899,8 @@ export default function Settings({
               {words(row)}
               <span className="settings__meta">
                 {always === null || always.rows.length === 0
-                  ? 'None yet'
-                  : `${String(always.rows.length)} of them`}
+                  ? 'None'
+                  : `${String(always.rows.length)}`}
               </span>
               <span className="settings__chev" aria-hidden="true">
                 ›
@@ -964,8 +971,8 @@ export default function Settings({
               {words(row)}
               <span className="settings__meta">
                 {computerUse.allowedApps.length === 0
-                  ? 'None yet'
-                  : `${String(computerUse.allowedApps.length)} of them`}
+                  ? 'None'
+                  : `${String(computerUse.allowedApps.length)}`}
               </span>
               <span className="settings__chev" aria-hidden="true">
                 ›
@@ -988,8 +995,8 @@ export default function Settings({
               {words(row)}
               <span className="settings__meta">
                 {computerUse.browserSites.length === 0
-                  ? 'The open web'
-                  : `${String(computerUse.browserSites.length)} held`}
+                  ? 'Any site'
+                  : `${String(computerUse.browserSites.length)}`}
               </span>
               <span className="settings__chev" aria-hidden="true">
                 ›
@@ -1149,11 +1156,7 @@ export default function Settings({
     <section className="settings" aria-label={settingsWords.title} role="dialog" aria-modal="true">
       <header className="settings__top">
         <div className="settings__topinner">
-          <div>
-            <p className="settings__eyebrow">Graphe</p>
-            <h1>{settingsWords.title}</h1>
-            <p>{settingsWords.note}</p>
-          </div>
+          <h1>{settingsWords.title}</h1>
           <button type="button" className="settings__close" onClick={onClose}>
             Close <kbd>Esc</kbd>
           </button>
@@ -1198,11 +1201,9 @@ export default function Settings({
 
           <div className="settings__page-body scroll--auto">
             <h2 className="settings__pagetitle">
-              {found === null ? pageWords[page].name : settingsWords.search}
+              {found === null ? pageWords[page].name : settingsWords.results}
             </h2>
-            <p className="settings__pagenote">
-              {found === null ? pageWords[page].note : ''}
-            </p>
+            {found === null ? <p className="settings__pagenote">{pageWords[page].note}</p> : null}
 
             {/* The panel draws its own cards, so it is not put inside one. */}
             {found === null && page === 'computer' ? (
@@ -1244,7 +1245,6 @@ export default function Settings({
             appearance !== undefined &&
             onAppearance !== undefined ? (
               <div className="settings__group">
-                <h3 className="settings__subtitle">Make it yours</h3>
                 <AppearanceBand
                   appearance={appearance}
                   onChange={onAppearance}
@@ -1252,10 +1252,10 @@ export default function Settings({
                 />
                 {ownStyles === undefined || ownStyles === '' ? null : (
                   <p className="settings__machine">
-                    Write your own tokens in <code>{ownStyles}</code>. It loads last, so it wins.{' '}
+                    Your own CSS: <code>{ownStyles}</code>{' '}
                     {onReloadStyles === undefined ? null : (
                       <button type="button" className="settings__inline" onClick={onReloadStyles}>
-                        Read it again
+                        Reload
                       </button>
                     )}
                   </p>

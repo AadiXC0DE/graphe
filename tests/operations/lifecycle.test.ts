@@ -309,10 +309,10 @@ describe('a preference accepted a moment before the quit', () => {
     const file = await PreferenceFile.open(join(root, 'preferences.json'));
     // What somebody changed, and the whole of what a quit has to have kept:
     // `change` returns once the file is written, not once it has been queued.
-    await file.change({ showFiles: true });
+    await file.change({ showMe: true });
 
     const back = await PreferenceFile.open(join(root, 'preferences.json'));
-    expect(back.all().showFiles).toBe(true);
+    expect(back.all().showMe).toBe(true);
     expect(readdirSync(root).filter((one) => one.includes('writing'))).toEqual([]);
   });
 });

@@ -171,7 +171,6 @@ describe('D1 — the real name of what just happened', () => {
           thinking: {},
           kept: {},
           trusted: {},
-          showFiles: false,
           keptLogins: {},
           ceiling: null,
           theme: 'system',

@@ -933,9 +933,6 @@ export default function Gallery() {
   /** Live, so the switch can be turned on here and the sections below it change
    *  — which is the only way to review "quiet and secondary" as a claim. */
   const [showMe, setShowMe] = useState(false);
-  /** Live too: the row in the menu and the panel it opens are one gesture, and
-   *  the only way to review that is to press it. */
-  const [showFiles, setShowFiles] = useState(true);
   const [openFile, setOpenFile] = useState<string | null>('src/components/Hero.tsx');
   /** Live for the same reason: the connect screen is a moment, not a picture,
    *  and the closest thing to the moment is opening and closing it. */
@@ -1204,8 +1201,7 @@ export default function Gallery() {
                 onAddMore={noop}
                 showMe={showMe}
                 onShowMe={setShowMe}
-                showFiles={showFiles}
-                onShowFiles={setShowFiles}
+                onShowFiles={noop}
               />
             </div>
             <p className="gallery__caption">

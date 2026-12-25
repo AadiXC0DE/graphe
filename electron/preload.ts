@@ -360,13 +360,6 @@ const api: GrapheApi = {
     return ipcRenderer.invoke(CHANNEL.setShowMe, on) as Promise<Result<Preferences>>;
   },
 
-  setShowFiles(on: boolean): Promise<Result<Preferences>> {
-    if (typeof on !== 'boolean') {
-      return Promise.resolve(refuse<Preferences>('I could not tell whether that was on or off.'));
-    }
-    return ipcRenderer.invoke(CHANNEL.setShowFiles, on) as Promise<Result<Preferences>>;
-  },
-
   projectFiles(where?: Where): Promise<Result<FilesRead>> {
     return ipcRenderer.invoke(CHANNEL.projectFiles, named(where)) as Promise<Result<FilesRead>>;
   },
@@ -626,7 +619,7 @@ const api: GrapheApi = {
     return ipcRenderer.invoke(CHANNEL.setOpensIn, which, name) as Promise<Result<Preferences>>;
   },
 
-  setPreference(which: PlainPreference, value: string | boolean): Promise<Result<Preferences>> {
+  setPreference(which: PlainPreference, value: string | boolean | Preferences['customAgents']): Promise<Result<Preferences>> {
     return ipcRenderer.invoke(CHANNEL.setPreference, which, value) as Promise<Result<Preferences>>;
   },
 

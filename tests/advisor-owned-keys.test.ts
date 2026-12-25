@@ -188,8 +188,8 @@ describe('the settings written before a turn', () => {
 
 describe('the words on the two switches, and on the notice', () => {
   it('say what happens, not what fires', () => {
-    expect(advisorSwitchWords.completionGate.label).toBe('Ask the advisor before saying it’s done');
-    expect(advisorSwitchWords.loopGate.label).toBe('Ask when it repeats itself');
+    expect(advisorSwitchWords.completionGate.label).toBe('Check before finishing');
+    expect(advisorSwitchWords.loopGate.label).toBe('Check when stuck');
     for (const one of Object.values(advisorSwitchWords)) {
       expect(one.hint.length).toBeGreaterThan(30);
       expect(one.hint.endsWith('.')).toBe(true);

@@ -53,9 +53,9 @@ describe('the cask template', () => {
       const field = /^\s*(version|sha256 arm:|intel:)/.exec(line)?.[1];
       expect(field, `nothing fills in: ${line.trim()}`).toBeDefined();
     }
-    expect(workflow).toContain('s/^  version \\".*\\"/  version \\"$VERSION\\"/');
-    expect(workflow).toContain('s/^  sha256 arm:   \\".*\\",/  sha256 arm:   \\"$arm\\",/');
-    expect(workflow).toContain('s/^         intel: \\".*\\"/         intel: \\"$intel\\"/');
+    expect(workflow).toContain('s/^  version \\".*\\"/  version \\"$version\\"/');
+    expect(workflow).toContain('s/^  sha256 arm:   \\".*\\",/  sha256 arm:   \\"$(sum arm64)\\",/');
+    expect(workflow).toContain('s/^         intel: \\".*\\"/         intel: \\"$(sum x64)\\"/');
   });
 
   it('never disarms Gatekeeper on somebody else’s behalf', () => {

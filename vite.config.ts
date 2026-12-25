@@ -56,10 +56,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/helpers/setup.ts'],
-    /* Enough for anything that only touches a temp folder. The few suites that
-       walk node_modules or start real processes ask for longer themselves, with
-       `vi.setConfig` at the top of the file, so a test that hangs here is red in
-       ten seconds rather than thirty. */
-    testTimeout: 10_000,
+    /* Starting a git process costs a tenth of a second on Windows, and several
+       suites start dozens. */
+    testTimeout: 30_000,
   },
 });

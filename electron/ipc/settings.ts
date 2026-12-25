@@ -25,7 +25,7 @@ import { sessionsFolder } from '../shell/checkouts';
 import { showWhatIsWaiting } from '../shell/notify';
 import { factsFrom, onePreference, preferences, syncComputerUse } from '../shell/preferences';
 import { projectAt } from '../shell/projects';
-import { mainWindow } from '../shell/window';
+import { mainWindow, repaintFrame } from '../shell/window';
 import { detailsOf, done, fail, NOTHING_OPEN } from '../shell/words';
 import { readTokenUsage } from '../tokens';
 import type { Handle } from './handle';
@@ -37,12 +37,6 @@ export function registerSettings(handle: Handle): void {
     const [on] = args;
     if (typeof on !== 'boolean') return done((await preferences()).all());
     return done(await (await preferences()).change({ showMe: on }));
-  });
-
-  handle<Preferences>(CHANNEL.setShowFiles, async (_event, args) => {
-    const [on] = args;
-    if (typeof on !== 'boolean') return done((await preferences()).all());
-    return done(await (await preferences()).change({ showFiles: on }));
   });
 
   handle<Preferences>(CHANNEL.setOpensIn, async (_event, args) => {
@@ -65,6 +59,7 @@ export function registerSettings(handle: Handle): void {
     if (some === null) return done(prefs.all());
     const saved = await prefs.change(some);
     showWhatIsWaiting();
+    if (which === 'customAgents') mainWindow?.webContents.send(CHANNEL.connectionChanged);
     return done(saved);
   });
 
@@ -114,9 +109,9 @@ export function registerSettings(handle: Handle): void {
     const base = themeFrom(theme);
     const prefs = await preferences();
     // The base belongs to the appearance; the theme is its mirror.
-    return done(
-      await prefs.change({ theme: base, appearance: { ...prefs.all().appearance, base } }),
-    );
+    const appearance = { ...prefs.all().appearance, base };
+    repaintFrame(appearance);
+    return done(await prefs.change({ theme: base, appearance }));
   });
 
   /* Off keeps an add-on's tools and drops its hooks; it takes effect on the
@@ -136,6 +131,7 @@ export function registerSettings(handle: Handle): void {
     const [raw] = args;
     const prefs = await preferences();
     const appearance = readAppearance(raw);
+    repaintFrame(appearance);
     return done(await prefs.change({ appearance, theme: appearance.base }));
   });
 

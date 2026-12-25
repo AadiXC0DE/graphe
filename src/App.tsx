@@ -740,7 +740,6 @@ function Conversation() {
     appearance: defaultAppearance,
     thinking: {},
     kept: {},
-    showFiles: false,
     keptLogins: {},
     ceiling: null,
     theme: 'system',
@@ -1109,15 +1108,12 @@ function Conversation() {
 
   useEffect(() => loadOwnStyles(), [loadOwnStyles]);
 
-  const finish = preferences.appearance.finish;
-
   useEffect(() => {
     const mark = markFor(theme);
     // Removing it is the point of "follow this computer": the stylesheet's own
     // prefers-color-scheme block then decides, and keeps deciding.
     if (mark === null) document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', mark);
-    document.documentElement.dataset.finish = finish;
     // Diagrams are drawn in the palette that was on screen when they rendered;
     // this is their cue to draw again.
     window.dispatchEvent(new Event('graphe:theme'));
@@ -1126,7 +1122,7 @@ function Conversation() {
     } catch {
       // A window with no storage still gets the theme, just not next time.
     }
-  }, [theme, finish]);
+  }, [theme]);
 
   const changeTheme = useCallback(
     (next: Theme) => {
@@ -1852,7 +1848,7 @@ function Conversation() {
   const projectFiles = useProjectFiles({
     desksNow,
     project: openProject,
-    showFiles: preferences.showFiles,
+    shown: panelOpen && panelTab === 'files',
   });
   const {
     files,
@@ -1862,7 +1858,6 @@ function Conversation() {
     refresh: refreshFiles,
     refreshSoon: refreshFilesSoon,
     readFile,
-    wanted: wantsFiles,
   } = projectFiles;
 
   /* ------------------------------------------------------------- the folder */
@@ -3452,19 +3447,6 @@ function Conversation() {
     setShelfAtLaunch(choice);
     try { localStorage.setItem(SHELF_STORE, choice); } catch { /* private mode */ }
   }, []);
-
-  /** Sticky the same way, and the menu closes on the way out: what was asked
-   *  for is about to appear beside the conversation. Closing it puts the file
-   *  that was open away with it. */
-  const changeShowFiles = useCallback((on: boolean) => {
-    setSwitching(false);
-    setPreferences((was) => ({ ...was, showFiles: on }));
-    wantsFiles(on);
-    if (!on) setReading(null);
-    void bridge.setShowFiles(on).then((answer) => {
-      if (answer.ok) setPreferences(answer.value);
-    });
-  }, [wantsFiles, setReading]);
 
   /** Both hatches close the menu on the way out: the thing you asked for is
    *  about to appear in front of this window, and a dropdown still hanging open
@@ -5849,8 +5831,10 @@ function Conversation() {
                     onRevealFolder={revealFolder}
                     showMe={preferences.showMe}
                     onShowMe={changeShowMe}
-                    showFiles={preferences.showFiles}
-                    onShowFiles={changeShowFiles}
+                    onShowFiles={() => {
+                      setSwitching(false);
+                      showFiles();
+                    }}
                     onPreview={() => {
                       if (!severalProjects) {
                         void seeIt();
@@ -6154,11 +6138,9 @@ function Conversation() {
           }}
           startAt={settingsAt}
           showMe={preferences.showMe}
-          showFiles={preferences.showFiles}
           theme={theme}
           onTheme={changeTheme}
           onToggleShowMe={() => changeShowMe(!preferences.showMe)}
-          onToggleShowFiles={() => changeShowFiles(!preferences.showFiles)}
           always={alwaysNow}
           onAlwaysWrite={writeAlways}
           editors={appsHere.editors}
@@ -6175,6 +6157,13 @@ function Conversation() {
           onRefreshComputerStatus={refreshComputerStatus}
           onOpenComputerSettings={openComputerSettings}
           onGo={openSettingsLink}
+          customAgents={preferences.customAgents}
+          onCustomAgents={(next) => {
+            setPreferences((was) => ({ ...was, customAgents: next }));
+            void bridge.setPreference('customAgents', next).then((answer) => {
+              if (answer.ok) setPreferences(answer.value);
+            });
+          }}
           version={version ?? undefined}
           storage={storage}
           onCopyDiagnostics={() => {

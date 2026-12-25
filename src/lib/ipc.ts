@@ -729,11 +729,6 @@ export type Preferences = {
    *  Keyed by folder because keeping is about one project — two folders sharing
    *  a shelf would put somebody else's afternoon at the top of yours. */
   kept: Readonly<Record<string, readonly string[]>>;
-  /** Show everything the project holds, alongside the conversation. Off by
-   *  default and sticky once asked for, like `showMe`: opening a file tree on
-   *  somebody who did not ask for one is the thing this product exists not to
-   *  do. */
-  showFiles: boolean;
   /** Whether each project's browser keeps its logins between sittings, keyed by
    *  its path. Absent is off — read it through `keepsLogins`. */
   keptLogins: Readonly<Record<string, boolean>>;
@@ -768,8 +763,7 @@ export type ComputerStatus = {
   excelInstalled: boolean;
 };
 
-/** The preferences a row on Behaviour or Notifications writes by name. The
- *  rows differ only in which one they hold, so they share one road. */
+/** The preferences a settings row writes by name. */
 export type PlainPreference =
   | 'nameConversations'
   | 'snapBeforeApply'
@@ -777,7 +771,8 @@ export type PlainPreference =
   | 'whenRunFinishes'
   | 'whenSomethingNeedsYou'
   | 'notifySound'
-  | 'badgeDock';
+  | 'badgeDock'
+  | 'customAgents';
 
 /* -------------------------------------------------------------------------- */
 /* Work that carries on without you                                            */
@@ -1610,7 +1605,6 @@ export const CHANNEL = {
   pages: 'graphe:pages',
   preferences: 'graphe:preferences',
   setShowMe: 'graphe:set-show-me',
-  setShowFiles: 'graphe:set-show-files',
   projectFiles: 'graphe:project-files',
   fileText: 'graphe:file-text',
   keepVersion: 'graphe:keep-version',
@@ -1945,7 +1939,6 @@ export type GrapheApi = {
   keepVersion(versionId: string, keep: boolean, where?: Where): Promise<Result<Preferences>>;
   /** Show everything the project holds, or stop showing it. Sticky, like
    *  "Show me". */
-  setShowFiles(on: boolean): Promise<Result<Preferences>>;
 
   /** Everything the open project holds, with each file's size and whether this
    *  version touched it. Empty — never a failure — when nothing is open. The
@@ -2013,7 +2006,7 @@ export type GrapheApi = {
   setOpensIn(which: 'editor' | 'terminal', name: string | null): Promise<Result<Preferences>>;
   /** One preference on Behaviour or Notifications. Whatever is handed back is
    *  what was actually kept, so a refused write shows as the old answer. */
-  setPreference(which: PlainPreference, value: string | boolean): Promise<Result<Preferences>>;
+  setPreference(which: PlainPreference, value: string | boolean | Preferences['customAgents']): Promise<Result<Preferences>>;
   /** A goal per project, kept on disk. Null when none. */
   goalLoad(where?: Where): Promise<Result<Goal | null>>;
   goalSave(goal: Goal, where?: Where): Promise<Result<null>>;

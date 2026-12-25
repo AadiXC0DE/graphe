@@ -111,7 +111,7 @@ export default function ComputerUse({ use, onChange, status = null, onRefreshSta
       ? ''
       : status.excelInstalled
         ? ''
-        : 'Not installed here';
+        : 'Not installed';
 
   return (
     <div className="computer">
@@ -217,7 +217,7 @@ export default function ComputerUse({ use, onChange, status = null, onRefreshSta
         )}
       </div>
       {use.allowedApps.length >= MOST_ALLOWED_APPS ? (
-        <p className="settings__machine">The list is full. Take one off to add another.</p>
+        <p className="settings__machine">The list is full. Remove one to add another.</p>
       ) : (
         <div className="computer__add">
           <input
@@ -255,7 +255,7 @@ export default function ComputerUse({ use, onChange, status = null, onRefreshSta
                       <button
                         type="button"
                         className="computer__install"
-                        aria-label={`Release ${held}`}
+                        aria-label={`Remove ${held}`}
                         onClick={() => onChange(releaseSite(use, held))}
                       >
                         {computerWords.remove}
@@ -267,7 +267,7 @@ export default function ComputerUse({ use, onChange, status = null, onRefreshSta
             )}
           </div>
           {use.browserSites.length >= MOST_BROWSER_SITES ? (
-            <p className="settings__machine">The list is full. Release one to hold another.</p>
+            <p className="settings__machine">The list is full. Remove one to add another.</p>
           ) : (
             <div className="computer__add">
               <input
@@ -286,9 +286,6 @@ export default function ComputerUse({ use, onChange, status = null, onRefreshSta
               </button>
             </div>
           )}
-          <p className="settings__machine">
-            Held to named sites, the browser starts clean every time, so staying signed in and holding sites cannot both be had.
-          </p>
         </>
       ) : null}
     </div>

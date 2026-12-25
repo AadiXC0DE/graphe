@@ -199,7 +199,11 @@ describe('RU-02 something that stays up', () => {
     expect(await running.stop('run-nothing')).toBe(false);
   }, 30_000);
 
-  it('forces down a server that ignores the polite stop, without leaving the button waiting', async () => {
+  it.each([
+    ['on its own', `${NODE} stubborn.mjs`],
+    // The shell goes at once and the server does not, as with a package script.
+    ['behind a shell', `${NODE} stubborn.mjs; true`],
+  ])('forces down a server that ignores the polite stop, %s', async (_how, command) => {
     const running = register();
     const folder = mkdtempSync(join(tmpdir(), 'graphe-running-'));
     writeFileSync(
@@ -213,7 +217,7 @@ s.listen(0, '127.0.0.1', () => console.log('http://localhost:' + s.address().por
       'utf8',
     );
     const piece = await running.start({
-      command: `${NODE} stubborn.mjs`,
+      command,
       folder,
       parts: PARTS,
       writable: [folder],

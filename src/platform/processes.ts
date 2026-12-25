@@ -205,6 +205,17 @@ export function endTree({ pid, since }: Root, signal: 'SIGTERM' | 'SIGKILL' = 'S
   }
 }
 
+/** Whether anything a child started in its own group is still running. Windows
+ *  has no groups, and ends the child last. */
+export function groupLives(pid: number): boolean {
+  if (onWindows || !endable(pid)) return false;
+  try {
+    return process.kill(-pid, 0);
+  } catch {
+    return false;
+  }
+}
+
 /** All of these with nothing left to wait on: a quit handler. */
 export function endTreeNow(...roots: readonly Root[]): void {
   const all = roots.filter((one) => endable(one.pid));

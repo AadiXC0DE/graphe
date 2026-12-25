@@ -28,7 +28,7 @@
 import * as noted from '../share/spawned';
 import { spawn, type ChildProcess } from 'node:child_process';
 
-import { endTree, endTreeNow, listeningPort } from '../platform/processes';
+import { endTree, endTreeNow, groupLives, listeningPort } from '../platform/processes';
 import { onWindows } from '../platform/path';
 import { seenOut } from '../platform/program';
 import { portEnv } from '../work/ports';
@@ -377,11 +377,17 @@ export class Running {
     const entry = this.#entries.get(id);
     if (entry === undefined) return false;
     if (entry.piece.state === 'stopped' || entry.child === null) return true;
+    const { pid } = entry.child;
+    const until = Date.now() + STOP_WAIT_MS;
     end(entry.child, entry.piece.since, entry.ended);
     await Promise.race([
       entry.ended,
       new Promise<void>((resolve) => setTimeout(resolve, STOP_WAIT_MS)),
     ]);
+    // The shell can go at once and leave a server that will not.
+    while (pid !== undefined && groupLives(pid) && Date.now() < until) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
     // A process that never delivered an exit event is no reason to leave the UI
     // claiming it is alive after both TERM and KILL have been sent.
     const latest = this.#entries.get(id);
@@ -472,5 +478,7 @@ function end(child: ChildProcess | null, since: number, ended?: Promise<void>): 
   if (onWindows) return;
   const hard = setTimeout(() => endTree({ pid, since }, 'SIGKILL'), FORCE_AFTER_MS);
   hard.unref?.();
-  void ended?.then(() => clearTimeout(hard));
+  void ended?.then(() => {
+    if (!groupLives(pid)) clearTimeout(hard);
+  });
 }

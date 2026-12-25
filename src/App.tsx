@@ -5181,7 +5181,7 @@ function Conversation() {
         run: () => { goToScreen('skills'); refreshSkills(); refreshWorkflows(); startScreen(() => setSkillsOpen(true)); } },
       { id: 'connected', name: 'Other tools', where: 'Graphe',
         run: () => { goToScreen('connected'); setConnectedOpen(true); void refreshConnected(); } },
-      { id: 'more', name: 'Add more to Graphe', where: 'Graphe', run: () => openAddMore() },
+      { id: 'more', name: 'Browse add-ons', where: 'Graphe', run: () => openAddMore() },
       { id: 'model', name: 'Change which model answers', where: 'Graphe', run: () => openConnect() },
       { id: 'usage', name: 'See what this cost', where: 'Graphe', run: () => goToScreen('usage') },
       { id: 'open', name: 'Open another project', where: 'Project', keys: keysFor('open'), run: () => void browse() },

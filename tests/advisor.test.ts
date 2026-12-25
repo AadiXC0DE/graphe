@@ -70,7 +70,7 @@ describe('the words', () => {
    *  something else entirely, which reads as a dead end rather than a step. */
   it('says the addition is missing before offering anything, and names where the press lands', () => {
     expect(advisorWords.missing).toMatch(/addition/i);
-    expect(advisorWords.missingAdd).toBe('Add more to Graphe');
+    expect(advisorWords.missingAdd).toBe('Browse add-ons');
   });
 });
 

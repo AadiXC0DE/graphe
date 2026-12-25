@@ -253,7 +253,7 @@ function placesOf(p: Props): readonly Place[] {
     { id: 'skills', name: 'Skills', tip: 'Skills', on: p.onSkills, icon: <SkillsIcon /> },
     { id: 'files', name: 'Project files', tip: `Project files (${keyed('mod+shift+f')})`, on: p.onFiles, icon: <FilesIcon /> },
     { id: 'commands', name: 'Commands', tip: `Commands (${keyed('mod+`')})`, on: p.onCommands, icon: <CommandsIcon /> },
-    { id: 'more', name: 'Add more', tip: 'Add more to Graphe', on: p.onAddMore, icon: <AddIcon /> },
+    { id: 'more', name: 'Add-ons', tip: 'Browse add-ons', on: p.onAddMore, icon: <AddIcon /> },
     { id: 'settings', name: 'Settings', tip: 'Settings', on: p.onSettings, icon: <SettingsIcon /> },
   ].filter((one) => one.on !== undefined) as Place[];
 }

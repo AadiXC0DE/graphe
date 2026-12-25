@@ -63,7 +63,7 @@ export const ACTIONS: readonly Action[] = [
   { id: 'open', says: 'Open another project', where: 'anywhere', chord: 'mod+o', also: ['mod+shift+t'] },
   { id: 'skills', says: 'Look at the skills', where: 'anywhere', chord: null },
   { id: 'connected', says: 'Other tools', where: 'anywhere', chord: null },
-  { id: 'more', says: 'Add more to Graphe', where: 'anywhere', chord: null },
+  { id: 'more', says: 'Browse add-ons', where: 'anywhere', chord: null },
   { id: 'model', says: 'Change which model answers', where: 'anywhere', chord: null },
   { id: 'usage', says: 'See what this cost', where: 'anywhere', chord: null },
   { id: 'settings', says: 'Settings', where: 'anywhere', chord: null },

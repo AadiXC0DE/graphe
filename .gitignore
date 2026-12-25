@@ -9,8 +9,7 @@ dist-electron/
 coverage/
 .eval/
 results/
-.screenshots/*.png
-!.screenshots/.gitkeep
+.screenshots/
 .agents/
 .claude/
 skills-lock.json
@@ -41,9 +40,6 @@ site/.shots-server.pid
 # Subagent scratch: what a helper was asked, what it said, its transcript.
 # Runtime state, not project config — .pi/hooks.json and .pi/mcp.json stay.
 .pi/subagents/
-
-# Local architecture audit and implementation plan.
-/docs/graphe-stabilization-plan-2026-09-13.md
 
 # Vitest 5 writes its artifacts here rather than beside the tests.
 .vitest/

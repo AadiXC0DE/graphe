@@ -22,10 +22,7 @@
  *    which is what a real profile does — running nobody's code.
  *  - two previews served at once, each answering for its own folder only.
  *
- * The numbers are recorded rather than asserted where the plan asks for a
- * measurement, and asserted where it asks for a bound. Nothing here measures a
- * window: RSS, launch time and typing latency need a running app, and
- * `scripts/measure-runtime.mjs` is where those numbers come from.
+ * Nothing here measures a window: that needs a running app.
  */
 
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';

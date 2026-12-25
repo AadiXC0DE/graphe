@@ -252,17 +252,6 @@ function fixtureProject(profile: string): string {
   return project;
 }
 
-/** The project file panel, turned on the way somebody turns it on: in the file
- *  the shell reads at first paint. Written before the launch rather than
- *  pressed afterwards, because what is under test is the file a turn wrote,
- *  not the switch that shows the panel. */
-function showTheProjectFiles(profile: string): void {
-  writeFileSync(
-    join(profile, 'preferences.json'),
-    `${JSON.stringify({ version: 1, preferences: { showFiles: true } })}\n`,
-  );
-}
-
 /** Every error-level line in the profile's log. An uncaught exception, an
  *  unhandled rejection and a window that stopped are all written there, at that
  *  level, and nothing else is. */
@@ -457,6 +446,27 @@ function copyFolders(profile: string): readonly string[] {
   return out;
 }
 
+/** Where the foot of a message comes apart: what Copy answers over the button
+ *  beside it, or a row that grew to hold it. */
+async function brokenFeet(window: Page): Promise<readonly string[]> {
+  return await window.evaluate(() => {
+    const found: string[] = [];
+    for (const width of [240, 280, 320, 400]) {
+      for (const said of ['Copied', 'Could not copy']) {
+        const host = document.createElement('section');
+        host.style.width = `${String(width)}px`;
+        host.innerHTML = `<div class="message__foot"><button class="message__action">Fork here</button><button class="message__copy message__copy--held"><svg width="12" height="12"></svg><span class="message__copysaid">${said}</span></button></div>`;
+        document.body.append(host);
+        const box = (at: string): DOMRect => (host.querySelector(at) as Element).getBoundingClientRect();
+        if (box('.message__copy').right > box('.message__action').left) found.push(`copy over fork at ${String(width)}`);
+        if (box('.message__foot').height !== 24) found.push(`foot grew at ${String(width)}`);
+        host.remove();
+      }
+    }
+    return found;
+  });
+}
+
 suite('the app in a real window, on a profile nothing else uses', () => {
   it('boots, draws the first screen, and writes what it knows into the profile', async () => {
     expect(existsSync(BUILT_SHELL), 'run npm run app:build first').toBe(true);
@@ -649,7 +659,6 @@ suite('the app in a real window, on a profile nothing else uses', () => {
   it('writes a file through a tool call, and the conversation beside it sees the same file', async () => {
     const profile = freshProfile();
     const project = fixtureProject(profile);
-    showTheProjectFiles(profile);
     const model = await scriptedModel();
     const files = await serve(BUILT_RENDERER);
     const { app, window } = await launchApp(profile, files.url, model.url);
@@ -697,6 +706,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
         { timeout: 60_000 },
       );
       expect(await window.locator('.thread__row').count()).toBeGreaterThanOrEqual(3);
+      await window.getByRole('tab', { name: 'Files' }).click();
       await vi.waitFor(
         async () => {
           expect(await window.locator('.files__row', { hasText: 'a note.md' }).count()).toBe(1);
@@ -784,6 +794,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       expect(await window.locator('.tabs__title').allTextContents()).toEqual(['say three words']);
 
       expect(errorsIn(await readWhenWritten(join(profile, 'logs', 'graphe.log')))).toEqual([]);
+      expect(await brokenFeet(window)).toEqual([]);
       expect(thrown).toEqual([]);
     } finally {
       await model.stop();
@@ -1615,7 +1626,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
     try {
       await openTheFolder(window);
       await window.setViewportSize({ width: 1280, height: 800 });
-      await window.locator('.shelf__more').filter({ hasText: 'Commands' }).click();
+      await window.getByRole('button', { name: 'Commands and terminal' }).click();
       await window.locator('.commands').waitFor({ timeout: 30_000 });
       await window.locator('.commands__tab').filter({ hasText: 'Terminal' }).click();
       await window.locator('.termpane').waitFor({ timeout: 60_000 });

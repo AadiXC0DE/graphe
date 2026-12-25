@@ -36,7 +36,7 @@ export const SAYS = {
   none: 'No skills yet.',
   noneHow:
     'Put a folder with a SKILL.md under .pi/skills in the project, or ~/.pi/skills for every project.',
-  addMore: 'Add more',
+  addMore: 'Browse add-ons',
 } as const;
 
 /** What one row in the library stands for. */

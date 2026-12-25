@@ -44,7 +44,7 @@ export const advisorWords = {
    *  choice made here would quietly do nothing. */
   missing: 'The advisor comes from an addition somebody else wrote, and nothing here works until that addition is on this computer.',
   /** Named after where it lands, so the press is not a surprise. */
-  missingAdd: 'Add more to Graphe',
+  missingAdd: 'Browse add-ons',
 } as const;
 
 /** The two moments somebody can ask the advisor into, beyond the ones it takes

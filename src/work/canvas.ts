@@ -207,7 +207,7 @@ export const canvasWords = {
   answerIt: 'Answer',
   watchNote: 'Read every turn this block took',
   counted: (blocks: number, done: number, going: number): string => {
-    if (blocks === 0) return 'Nothing placed yet.';
+    if (blocks === 0) return 'Empty';
     const many = `${String(blocks)} ${blocks === 1 ? 'block' : 'blocks'}`;
     if (going > 0) return `${many} · ${String(done)} done, ${String(going)} running`;
     if (done > 0) return `${many} · ${String(done)} done`;

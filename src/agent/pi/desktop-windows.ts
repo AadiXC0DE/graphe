@@ -132,7 +132,7 @@ function scriptFile(): Promise<string> {
     const file = join(folder, `${createHash('sha256').update(WINDOWS_DESK).digest('hex').slice(0, 16)}.ps1`);
     await mkdir(folder, { recursive: true });
     // The mark tells Windows PowerShell the file is UTF-8.
-    await writeFile(file, `﻿${WINDOWS_DESK}`, 'utf8');
+    await writeFile(file, `${String.fromCharCode(0xfeff)}${WINDOWS_DESK}`, 'utf8');
     return file;
   })();
   written.catch(() => {

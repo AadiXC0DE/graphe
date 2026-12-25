@@ -70,8 +70,7 @@ function LockIcon(): ReactNode {
 }
 
 /**
- * Computer use, drawn the way Codex draws it: what Graphe may work, and which
- * apps skip the question.
+ * Computer use: what the agent may work, and which apps skip the question.
  *
  * One panel rather than six scattered rows, because these switches only make
  * sense beside each other: the master that enables the rest, the rows it

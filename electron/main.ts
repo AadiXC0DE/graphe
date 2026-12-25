@@ -24,7 +24,7 @@
  * written sentence here rather than a stack trace in the window.
  */
 
-import { execFileAsync, here, pathIsWide } from './shell/launch';
+import { here, pathIsWide } from './shell/launch';
 import {
   app,
   BrowserWindow,
@@ -35,28 +35,15 @@ import {
   Menu,
   nativeImage,
   Notification,
-  safeStorage,
   shell,
 } from 'electron';
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import {
-  copyFile,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { ADVISOR_PACKAGE, fromPackage } from '../src/agent/advisor';
-import { containsPath, isCredentialPath } from '../src/agent/guard/paths';
-import { evaluate, type GuardFacts } from '../src/agent/guard/policy';
+import { evaluate } from '../src/agent/guard/policy';
 import {
   advisorScopeSaid,
   connection as readConnection,
@@ -70,7 +57,6 @@ import {
   type GrapheSession,
   importAccount,
   listAllConversations,
-  type OurAuthInteraction,
   packageHost,
   readTranscript,
   warmUp,
@@ -90,7 +76,6 @@ import {
   mcpFile,
   readMcpConfig,
   savingFrom,
-  signInThrough,
   writeMcpConfig,
 } from '../src/agent/pi/mcp';
 import {
@@ -100,7 +85,6 @@ import {
   packageShelf,
   reloadWords,
 } from '../src/agent/pi/packages';
-import { attachedPaper, readPdfPages } from '../src/agent/pi/pdf';
 import { projectContextBlock, sharedFrom } from '../src/agent/pi/project-context';
 import { REACHABLE } from '../src/agent/pi/reach';
 import { parseReview, trimDiff } from '../src/agent/pi/review';
@@ -120,32 +104,20 @@ import {
 } from '../src/agent/pi/standing';
 import { availableWorkflows, workflowNamed } from '../src/agent/pi/workflows';
 import { Running } from '../src/agent/running';
-import type { AgentEvent, ImageCard, Money, RunningPiece, WaitingSend } from '../src/agent/types';
+import type { AgentEvent, Money, RunningPiece, WaitingSend } from '../src/agent/types';
 import { fleet, readCeiling } from '../src/cost/fleet';
 import { createLimit } from '../src/cost/limits';
 import { limitReached } from '../src/cost/phrasing';
 import { SpendRecorder } from '../src/cost/recorder';
 import { readAppearance } from '../src/design/appearance';
-import { artifactsAmong, paletteFrom } from '../src/design/artifacts';
+import { paletteFrom } from '../src/design/artifacts';
 import { capture, forgetEverything } from '../src/diff/capture';
 import { filesWrittenBy } from '../src/diff/changed';
 import { conflictWords, readConflict } from '../src/diff/conflict';
 import { inFlight, movedByWork, reportedState, workEventOf } from '../src/domain/conversations';
 import { runOwner } from '../src/domain/events';
-import {
-  asConversationId,
-  asWorkspaceId,
-  newConversationId,
-  newRunId,
-} from '../src/domain/identity';
-import {
-  cannotOpen,
-  everythingIn,
-  type Found,
-  looksBinary,
-  markChanged,
-  tooBig,
-} from '../src/files/listing';
+import { asConversationId, newRunId } from '../src/domain/identity';
+import { cannotOpen, everythingIn, looksBinary, markChanged, tooBig } from '../src/files/listing';
 import {
   bothChanged,
   holdWords,
@@ -174,7 +146,7 @@ import {
   seedingNotes,
   seedWords,
 } from '../src/history/seeding';
-import { Timeline, type Version } from '../src/history/timeline';
+import { Timeline } from '../src/history/timeline';
 import {
   beforeBringingWorkIn,
   blockingChanges,
@@ -194,7 +166,6 @@ import {
   reopenWorktree,
   repoKeyOf,
   type Rescue,
-  type RunGit,
   sameRepository,
   sharedBase,
   sweepCheckouts,
@@ -202,15 +173,13 @@ import {
   worktreeWords,
 } from '../src/history/worktree';
 import { Answered } from '../src/lib/answered';
-import { writeAtomically, writeAtomicallySync } from '../src/lib/atomic';
-import { parseBranches } from '../src/lib/branches';
-import { parseGitStatus, parseNumstat } from '../src/lib/gitstatus';
+import { writeAtomically } from '../src/lib/atomic';
+import { parseNumstat } from '../src/lib/gitstatus';
 import {
   type AddonHere,
   type AddonReport,
   type AlwaysDoes,
   type AppNotice,
-  type Artifact,
   asViewShown,
   type AttachmentCopy,
   type Away,
@@ -223,14 +192,11 @@ import {
   type ConnectedState,
   type ConnectionState,
   type ConnectOutcome,
-  type ConnectStep,
   type ExtensionAnswer,
   type ExtensionAsk,
   type ExtensionHere,
   type Fetched,
   type FilesRead,
-  type GitBranch,
-  type GitSnapshot,
   type Hatches,
   type HowFar,
   type KeptAttachments,
@@ -240,14 +206,11 @@ import {
   type OpenedProject,
   type Overview,
   type Preferences,
-  type PromptAttachment,
   type PromptOptions,
-  type ProviderAuth,
   type PullCheck,
   type PullComment,
   type PutBack,
   type RecentProject,
-  type RepoItem,
   type RepoLook,
   type RepoOverview,
   type Result,
@@ -285,29 +248,18 @@ import { drainQueued, drainStarted, withoutOurs } from '../src/lib/queue';
 import { saysWhyStopped } from '../src/lib/showme';
 import { themeFrom } from '../src/lib/theme';
 import type { TokenUsageView } from '../src/lib/token-days';
-import { endTree } from '../src/platform/processes';
 import { type Page, pagesIn } from '../src/preview/pages';
-import type { Serving } from '../src/preview/serve';
 import { makeAndServe } from '../src/preview/show';
 import { asAddress, type Said, saidFrom } from '../src/preview/tabs';
-import { isTrusted, trusting } from '../src/projects/carried';
+import { trusting } from '../src/projects/carried';
 import { FlowFile, FlowFileUnreadable } from '../src/projects/flows';
 import { GoalFile } from '../src/projects/goals';
 import { keepsLogins } from '../src/projects/logins';
-import { asCustomAgents, keeping, PreferenceFile } from '../src/projects/preferences';
-import { Recents } from '../src/projects/recents';
-import { SecretFile, writeProviderAuth } from '../src/projects/secrets';
+import { keeping } from '../src/projects/preferences';
 import { type Dependencies, dependenciesNotStarted, setupFilesIn } from '../src/projects/setup';
 import { type Workspace, Workspaces } from '../src/projects/workspaces';
 import { notHere, runHelper, runLine } from '../src/share/run';
-import { ended as noteEnded, started as noteStarted } from '../src/share/spawned';
-import {
-  chosenFrom,
-  type Editor,
-  findEditors,
-  findTerminals,
-  openWith,
-} from '../src/shell/editors';
+import { openWith } from '../src/shell/editors';
 import { afterWords, Following } from '../src/work/after';
 import {
   ALWAYS_TEMPLATE,
@@ -351,7 +303,7 @@ import {
   withRun,
 } from '../src/work/canvas';
 import { capsNow } from '../src/work/capacity';
-import { asComputerUse, type ComputerUse } from '../src/work/computeruse';
+import { asComputerUse } from '../src/work/computeruse';
 import { handoffMessage } from '../src/work/continuing';
 import { copiesFolder } from '../src/work/copies';
 import {
@@ -405,12 +357,7 @@ import {
   type Sweepable,
   whatToSweep,
 } from '../src/work/storage';
-import {
-  endStrays,
-  listRunningPrograms,
-  type NotedServer,
-  whichServersAreStray,
-} from '../src/work/strays';
+import { endStrays } from '../src/work/strays';
 import { awayWords, saysNotice, saysWhileAway, Unattended } from '../src/work/unattended';
 import { promptFor, type Workflow as WorkflowFile, workflowWords } from '../src/work/workflows';
 import { type WorkspaceFacts, workspaceWords } from '../src/work/workspaces';
@@ -438,7 +385,7 @@ import { MENU_IDS, type MenuItem, menuTemplate } from './menu';
 import { knownTrouble, plainMessage, plainTrouble } from './plainly';
 import { preparePrWorktree } from './prWorktree';
 import { addonProcesses } from './processes';
-import { Answering, choiceFor, sameRuntime } from './services/answering';
+import { choiceFor, sameRuntime } from './services/answering';
 import { copyOf, type Incoming, keep } from './services/attachment-store';
 import {
   continued,
@@ -470,37 +417,81 @@ import {
 } from './services/readings';
 import { readReviewIndex, type ReviewIndex, reviewIndexText } from './services/review-record';
 import { tookRunNoteAway, wroteRunNote } from './services/run-record';
-import { Terminals } from './services/terminal';
 import { readTokensFor } from './services/tokens';
 import { emptyTrash, listTrash, moveToTrash, restoreFromTrash, TRASH_RULE } from './services/trash';
 import { type Live, type LiveWriter, writingIn } from './services/workspace-live';
 import { WorkspaceLocks } from './services/workspace-locks';
 import {
-  addConversation,
   addWorkspace,
   attachConversation,
   canonical,
   conversationById,
   dropView,
-  emptyIndex,
   ensureProject,
   markDeleted,
   noteViewForProject,
-  parseIndex,
   projectAtPath,
-  serializeIndex,
-  setRepoKey,
   updateConversation,
-  verdictOn,
   viewInPaneForProject,
   viewInProject,
-  workspaceAtPath,
   workspaceById,
   workspaceForConversation,
-  type WorkspaceIndex,
   type WorkspaceRecord,
 } from './services/workspace-registry';
+import {
+  abandonPrompts,
+  dialogueFor,
+  FIGMA_SECRET,
+  figmaCredential,
+  kept_secrets,
+  openTheSignIns,
+  pendingPrompts,
+  providerAuthPath,
+} from './shell/accounts';
+import { answering, chooseAModelIfNoneIs, thinkingFor, whoCanAnswer } from './shell/answers';
+import { imageCards, paperWords, promptAttachments, whatWasAttached } from './shell/attachments';
 import { previewOf, sayPointed, stopWatching, watchTheBrowser } from './shell/browser';
+import {
+  atPage,
+  cannotShowFile,
+  fileInProject,
+  fileReadings,
+  filesUnder,
+  inside,
+  insideFolder,
+  listingReadings,
+} from './shell/files';
+import {
+  artifactsIn,
+  baseOfBranch,
+  childRepoNotes,
+  gitRun,
+  gitRunHereFor,
+  headSha,
+  mergeFileText,
+  mergeTrouble,
+  previewForPanel,
+  readBranches,
+  readGitStatus,
+  readGitStatusWithLines,
+  readRepoOverview,
+  versionsOf,
+  worktreeTrouble,
+} from './shell/git';
+import {
+  GH_WORDS,
+  ghComment,
+  ghJSON,
+  ghOpenPr,
+  ghText,
+  githubRepo,
+  NOT_GITHUB,
+  pullCheck,
+  readChecks,
+  readPullComments,
+  readRepo,
+  whereThisFolderIs,
+} from './shell/github';
 import { log, spawned } from './shell/log';
 import {
   clearNotesOnPage,
@@ -512,6 +503,20 @@ import {
   setPageProject,
   showTheWorkOnPage,
 } from './shell/page';
+import {
+  computerUseFacts,
+  editor,
+  editorsHere,
+  factsFrom,
+  onePreference,
+  preferences,
+  preferencesNow,
+  recents,
+  rememberedProjects,
+  syncComputerUse,
+  terminalsHere,
+  trustsIn,
+} from './shell/preferences';
 import {
   addressOf,
   closeSession,
@@ -530,6 +535,32 @@ import {
   workingAt,
   workspaces,
 } from './shell/projects';
+import {
+  addressFor,
+  chosenHere,
+  claimCheckout,
+  loadWorkspaceIndex,
+  localWorkspaceFor,
+  nameConversation,
+  namedWorkspaceOf,
+  noteConversationWorkspace,
+  noteWhereItWorks,
+  projectIdFor,
+  recordedFolderNow,
+  recordedWorkspace,
+  rememberChoice,
+  rememberLineage,
+  rememberRepo,
+  saveWorkspaceIndex,
+  setWorkspaceIndex,
+  spreadOutAgain,
+  workspaceIndex,
+  workspaceIndexFile,
+  workspaceIndexTooNew,
+  worktreeWorkspaceFor,
+} from './shell/registry';
+import { endStrayServers, noteServers } from './shell/servers';
+import { terminals } from './shell/terminals';
 import {
   applyContentPolicy,
   applyPermissionPolicy,
@@ -752,827 +783,6 @@ function owesWork(project: string, session: GrapheSession): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * The id a conversation is known by for the whole of its life.
- *
- * Minted when the chat is made and kept when it is written down, so a
- * conversation nobody has sent in yet has an identity of its own rather than a
- * name taken from how many chats the process had already made. A counter
- * restarts with the process, so a draft kept under one could resurface in a
- * later launch's new chat; a generated id cannot.
- *
- * The transcript is an attribute of the conversation, not the conversation, so
- * the id does not change when Pi writes one.
- */
-function newAddress(): string {
-  return newConversationId();
-}
-
-/**
- * The id for the conversation a session is, reusing the one already written
- * down for the transcript it holds.
- *
- * A conversation opened again is the conversation already recorded rather than
- * a second row pointing at the same file, so the record is found by the file
- * before an id is made. Found by *either* name it can carry: a profile written
- * before ids existed files a conversation under its transcript, with no
- * `sessionFile` of its own, and resolving only by the field minted a second id
- * for one transcript.
- */
-function addressFor(session: GrapheSession): string {
-  const file = session.conversation;
-  const known =
-    file === null || !workspaceIndexLoaded ? null : conversationById(workspaceIndex, file);
-  return known?.conversationId ?? newAddress();
-}
-
-/**
- * A checkout row filed under the name a conversation used to be known by.
- *
- * Rows written by an older version are keyed by the Pi transcript, because that
- * is what an address was then. They are moved onto the conversation's own id
- * the first time it is opened, so the row is not orphaned by the change.
- */
-function claimCheckout(held: Held, address: string, session: GrapheSession): void {
-  const file = session.conversation;
-  if (file === null || file === address) return;
-  const row = held.checkouts.get(file) ?? held.checkouts.get(address);
-  if (row === undefined) return;
-  held.checkouts.delete(file);
-  held.checkouts.set(address, row);
-}
-
-/**
- * The sign-ins this computer holds for tool servers that ask for one.
- *
- * One file beside the app's other data, locked with the login keychain and
- * never written in the clear — `SecretFile` refuses rather than fall back, and
- * that refusal is the right one for somebody's account. When the lock is not
- * available the panel simply does not offer to sign in.
- *
- * The browser is opened by the shell because only the shell can. Everything
- * else about the flow is in src/agent/pi/mcpauth.ts, where it can be read
- * without a running app.
- */
-async function openTheSignIns(): Promise<void> {
-  try {
-    const keeps = await SecretFile.open(join(app.getPath('userData'), 'signins.json'), {
-      available: () => safeStorage.isEncryptionAvailable(),
-      encrypt: (plain) => safeStorage.encryptString(plain),
-      decrypt: (sealed) => safeStorage.decryptString(sealed),
-    });
-    signInThrough({ keeps, opens: (url) => void shell.openExternal(url.href) });
-    // The same store holds the credentials the app itself needs — the Figma
-    // token most of all, which used to work only for somebody who launched from
-    // a terminal.
-    kept_secrets = keeps;
-    /* Provider credentials live in Pi's own `auth.json` — mode 0600, but a
-       plain file holding OAuth tokens and an API key. Anything mirrored into
-       the keychain is written back out to a file under this app's data folder
-       and handed to Pi as its `authPath`, so the keychain is the store and the
-       file is a copy Pi can read. */
-    providerAuthPath = await writeProviderAuth(app.getPath('userData'), keeps).catch(() => null);
-  } catch {
-    // No store, no signing in. A server that wants one says so when it is
-    // pressed, which is better than an app that will not start.
-  }
-}
-
-/**
- * The list of projects this computer remembers.
- *
- * Opened on demand rather than at module scope because `app.getPath` is not
- * answerable before the app is ready, and this file is imported long before it
- * is. One promise, so two calls in the same tick cannot make two readers of the
- * same file.
- */
-let recentsPromise: Promise<Recents> | null = null;
-
-function recents(): Promise<Recents> {
-  recentsPromise ??= Recents.open(join(app.getPath('userData'), 'projects.json'));
-  return recentsPromise;
-}
-
-/**
- * What this person has chosen about the app itself, and what this machine has
- * to offer them.
- *
- * Both are opened once and held, for the same reason `recents` is: `app.getPath`
- * cannot be asked before the app is ready, and looking through every
- * Applications folder on every click would be a search for an answer that
- * cannot change while the app is open.
- */
-let preferencesPromise: Promise<PreferenceFile> | null = null;
-
-/** The same file, once it is open, for the few readers that cannot wait — a
- *  tool being built has to answer now or not at all. */
-let preferencesNow: PreferenceFile | null = null;
-
-function preferences(): Promise<PreferenceFile> {
-  preferencesPromise ??= PreferenceFile.open(join(app.getPath('userData'), 'preferences.json')).then(
-    (file) => {
-      preferencesNow = file;
-      return file;
-    },
-  );
-  return preferencesPromise;
-}
-
-type ComputerUseFacts = NonNullable<GuardFacts['computerUse']>;
-
-/** The enrolment as the Guard reads it: plain values, copied out of prefs so
- *  nothing later can rewrite what a sitting was judged against. */
-async function computerUseFacts(): Promise<ComputerUseFacts> {
-  return factsFrom((await preferences()).all().computerUse);
-}
-
-function factsFrom(use: ComputerUse): ComputerUseFacts {
-  return {
-    anyApp: use.anyApp,
-    browser: use.browser,
-    excel: use.excel,
-    lockedUse: use.lockedUse,
-    allowedApps: [...use.allowedApps],
-    browserSites: [...use.browserSites],
-  };
-}
-
-/** Hand new enrolment to every live conversation, so the switch takes effect
- *  on the next tool call and not on the next session. */
-function syncComputerUse(use: ComputerUseFacts): void {
-  for (const one of workspaces.open) {
-    for (const session of one.held.sessions.open) {
-      session.held.setComputerUse(use);
-    }
-  }
-}
-
-let editorsPromise: Promise<readonly Editor[]> | null = null;
-
-let terminalsPromise: Promise<readonly Editor[]> | null = null;
-
-function editorsHere(): Promise<readonly Editor[]> {
-  editorsPromise ??= findEditors().catch(() => []);
-  return editorsPromise;
-}
-
-function terminalsHere(): Promise<readonly Editor[]> {
-  terminalsPromise ??= findTerminals().catch(() => []);
-  return terminalsPromise;
-}
-
-/** The editor to open in: what somebody chose while it is still installed,
- *  else the first found. A machine with two always gave the same one. */
-async function editor(): Promise<Editor | null> {
-  const prefs = await preferences();
-  return chosenFrom(await editorsHere(), prefs.all().editor);
-}
-
-/** The remembered list, with "is that folder still there?" answered now rather
- *  than stored. A folder can go away while the app is not looking, and a picker
- *  that only finds out when you click it is a picker that greets you with a
- *  failure. */
-async function rememberedProjects(): Promise<readonly RecentProject[]> {
-  const list = (await recents()).list();
-  return Promise.all(
-    list.map(async (one) => {
-      const found = await stat(one.path).catch(() => null);
-      const missing = found === null || !found.isDirectory();
-      const named = missing
-        ? null
-        : await gitRun(one.path, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => null);
-      const branch = named?.code === 0 ? (named.out ?? '').trim() : '';
-      return { ...one, missing, branch: branch === '' || branch === 'HEAD' ? null : branch };
-    }),
-  );
-}
-
-/** Which of a project's own extensions somebody has said yes to. Read at the
- *  moment a session is built, so a decision taken a minute ago counts. */
-async function trustsIn(path: string): Promise<(id: string) => boolean> {
-  const { trusted } = (await preferences()).all();
-  return (id: string) => isTrusted(trusted, path, id);
-}
-
-/** What the window is told about a version. */
-function asSaved(version: Version, currentId: string | null): SavedVersion {
-  return {
-    id: version.id,
-    shortId: version.shortId,
-    at: version.at,
-    title: version.title,
-    by: version.by,
-    named: version.named,
-    current: version.id === currentId,
-    parents: version.parents,
-    refs: version.refs,
-    wentBackTo: version.wentBackTo,
-  };
-}
-
-/** The whole timeline of the project in front, newest first. No project open is
- *  an empty list rather than a failure: the rail simply has nothing to draw, and
- *  a card saying so would be a card about us. */
-async function versionsOf(timeline: Timeline | null): Promise<readonly SavedVersion[]> {
-  // A folder holding several projects has no folder-level history to list;
-  // empty is the true answer, and the rail draws nothing.
-  if (timeline === null) return [];
-  const [versions, current] = await Promise.all([timeline.versions(), timeline.currentVersion()]);
-  return versions.map((version) => asSaved(version, current?.id ?? null));
-}
-
-/* -------------------------------------------------------------------------- */
-/* The pictures and the folder's saved state                                   */
-/* -------------------------------------------------------------------------- */
-
-/**
- * What arrived over the wire as attachments, checked into the picture cards the
- * session knows. Anything that does not look like a real image is let go rather
- * than refused: one odd entry should cost the whole message nothing.
- */
-function imageCards(value: unknown): readonly ImageCard[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const cards: ImageCard[] = [];
-  for (const entry of value) {
-    if (entry === null || typeof entry !== 'object') continue;
-    const picture = entry as Record<string, unknown>;
-    if (picture['kind'] !== 'image') continue;
-    const bytes = picture['bytes'];
-    const mimeType = picture['mimeType'];
-    if (typeof bytes !== 'string' || bytes === '' || typeof mimeType !== 'string' || mimeType === '') {
-      continue;
-    }
-    cards.push({ bytes, mimeType });
-  }
-  return cards.length === 0 ? undefined : cards;
-}
-
-/**
- * What arrived over the wire, as the store takes it.
- *
- * The same shape `imageCards` and `paperWords` read, normalised once more for
- * the profile: name, kind, type, and the bytes decoded out of base64. Entries
- * that do not look like an attachment are let go rather than refused, so one
- * odd entry costs the message nothing.
- */
-function whatWasAttached(value: unknown): readonly Incoming[] {
-  if (!Array.isArray(value)) return [];
-  const files: Incoming[] = [];
-  for (const entry of value) {
-    if (entry === null || typeof entry !== 'object') continue;
-    const attached = entry as Record<string, unknown>;
-    const kind = attached['kind'];
-    const name = attached['name'];
-    const mimeType = attached['mimeType'];
-    const bytes = attached['bytes'];
-    if (
-      (kind !== 'image' && kind !== 'document') ||
-      typeof mimeType !== 'string' ||
-      mimeType === '' ||
-      typeof bytes !== 'string' ||
-      bytes === ''
-    ) {
-      continue;
-    }
-    files.push({
-      name: typeof name === 'string' && name !== '' ? name : 'attachment',
-      kind,
-      mimeType,
-      bytes: Buffer.from(bytes, 'base64'),
-    });
-  }
-  return files;
-}
-
-/**
- * What arrived as documents, read into the words that go with the message.
- *
- * A PDF cannot travel to the model as a PDF — the session carries text and
- * pictures — so it is read here, where `webfetch` already reads papers off an
- * address. A PDF that will not open still says so in the message: a paper that
- * arrives and then means nothing reads as the app having lost it.
- */
-async function paperWords(value: unknown): Promise<string> {
-  if (!Array.isArray(value)) return '';
-  const blocks: string[] = [];
-  for (const entry of value) {
-    if (entry === null || typeof entry !== 'object') continue;
-    const paper = entry as Record<string, unknown>;
-    if (paper['kind'] !== 'document') continue;
-    const bytes = paper['bytes'];
-    if (typeof bytes !== 'string' || bytes === '') continue;
-    const name = typeof paper['name'] === 'string' ? paper['name'] : 'attachment.pdf';
-    try {
-      // A plain Uint8Array, not the Buffer decoding hands back: the reader
-      // refuses one outright.
-      const { pages } = await readPdfPages(new Uint8Array(Buffer.from(bytes, 'base64')));
-      blocks.push(attachedPaper(name, pages));
-    } catch {
-      blocks.push(attachedPaper(name, []));
-    }
-  }
-  return blocks.join('\n\n');
-}
-
-/**
- * The folder's saved state, in the window's words.
- *
- * The overview panel lives or dies on this being a folder fact, not a process
- * fact: a folder that is not a repository, or a machine without git, is "git:
- * null" — a fact about the folder, shown as an empty history rather than a
- * failure. Read with a short timeout so a folder that will not answer (a
- * network drive, a locked machine) costs the panel the section, not the window.
- */
-/** A git runner, for the worktree work. The working directory comes with each call. */
-function gitRunHereFor(): RunGit {
-  return (args, options) => gitRun(options.cwd, args);
-}
-
-/** Run git in a folder and say whether it worked, with what it said. */
-async function gitRun(cwd: string, args: string[]): Promise<{ code: number; out?: string }> {
-  try {
-    const made = await execFileAsync('git', args, { cwd, encoding: 'utf8' });
-    return { code: 0, out: made.stdout };
-  } catch (cause) {
-    const failed = cause as { code?: number };
-    return { code: typeof failed.code === 'number' ? failed.code : 1, out: '' };
-  }
-}
-
-/** A mistake to hold the window by, in the shape a reading makes. */
-function worktreeTrouble(because: string): Trouble {
-  return { what: 'This conversation needs its own checkout.', because, actionLabel: 'Got it' };
-}
-
-/** A refused merge, with both sides named. The two workspaces are the whole
- *  point of the action, and neither was ever said out loud. */
-function mergeTrouble(copy: string, target: string, because: string): Trouble {
-  return { what: `I could not merge ${copy} into ${target}.`, because, actionLabel: 'Got it' };
-}
-
-function readGitStatus(cwd: string): Promise<GitSnapshot | null> {
-  return new Promise((resolve) => {
-    const child = spawn('git', ['status', '--porcelain=v2', '--branch'], {
-      cwd,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let out = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      out += chunk;
-    });
-    // stderr is drained and thrown away: a folder that is not a repository
-    // answers on the exit code, and the error text belongs to git, not to the
-    // window.
-    child.stderr.setEncoding('utf8');
-    child.stderr.resume();
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      resolve(null);
-    }, 4000);
-    child.on('error', () => {
-      clearTimeout(timeout);
-      resolve(null);
-    });
-    child.on('close', (code) => {
-      clearTimeout(timeout);
-      if (code !== 0) {
-        resolve(null);
-        return;
-      }
-      resolve(parseGitStatus(out));
-    });
-  });
-}
-
-/**
- * A status with its line totals filled in.
- *
- * Two calls rather than one, because git's porcelain format carries no line
- * counts and "3 files" and "+734 −7" answer two different questions. A folder
- * with nothing changed skips the second call entirely.
- */
-async function readGitStatusWithLines(cwd: string): Promise<GitSnapshot | null> {
-  const git = await readGitStatus(cwd);
-  if (git === null || !git.dirty) return git;
-  const counted = await gitRun(cwd, ['diff', '--numstat', 'HEAD']);
-  if (counted.code !== 0 || counted.out === undefined) return git;
-  return { ...git, ...parseNumstat(counted.out) };
-}
-
-/** Every line of work the project keeps, from git's own listing. The format
- *  stays on one line per branch with NUL separators, so a branch name or a
- *  message that contains spaces cannot break the parse. */
-async function readBranches(cwd: string): Promise<readonly GitBranch[]> {
-  const FORMAT = '%(refname:short)%00%(upstream:short)%00%(upstream:track)%00%(objectname:short)%00%(subject)';
-  const [refs, head] = await Promise.all([
-    gitRun(cwd, ['for-each-ref', `--format=${FORMAT}`, 'refs/heads']),
-    gitRun(cwd, ['symbolic-ref', '--short', 'HEAD']),
-  ]);
-  if (refs.code !== 0 || refs.out === undefined) return [];
-  const current = head.code === 0 && head.out !== undefined ? head.out.trim() : null;
-  return parseBranches(refs.out, current);
-}
-
-/** One child project's saved-state summary, read in its own folder. Null when
- *  the child is not a repository after all — folders move. */
-async function readRepoOverview(one: DetectedRepo): Promise<RepoOverview | null> {
-  const git = await readGitStatus(one.path);
-  if (git === null) return null;
-  return { name: one.rel, path: one.path, git: { ...git, branches: await readBranches(one.path) } };
-}
-
-/**
- * The things a turn made that are in this folder.
- *
- * A relative path is spelled from the folder the agent was working in, so it is
- * read from the folder this answer is about. A file that is not there — one
- * written in another conversation's copy, or in the project while this chat
- * works in its own checkout — is not this panel's to show, and is left out
- * rather than offered as something it never wrote.
- */
-async function artifactsIn(folder: string, files: Iterable<string>): Promise<readonly Artifact[]> {
-  const made = artifactsAmong([...files]);
-  const there = await Promise.all(
-    made.map(async (one) => {
-      const found = await stat(resolve(folder, one.path)).catch(() => null);
-      return found !== null && found.isFile() ? one : null;
-    }),
-  );
-  return there.filter((one): one is Artifact => one !== null);
-}
-
-/**
- * The preview address a panel may show for the folder it is about.
- *
- * Nothing served there is nothing to show: a preview of another conversation's
- * own copy, or of some other project, is not this panel's page to open. A folder
- * that holds several projects is the one case where the answer is not the
- * folder's own: the repositories it names below are where a preview of it can be
- * served from, and each of those is identified by name.
- */
-function previewForPanel(
-  serving: Serving | null,
-  folder: string,
-  named: readonly RepoOverview[] | undefined,
-): string | null {
-  if (serving === null) return null;
-  if (serving.folder === folder) return serving.address;
-  return (named ?? []).some((one) => one.path === serving.folder) ? serving.address : null;
-}
-
-/** What the agent is told about a folder holding several projects: the names,
- *  and where each one stands, because a command run from the parent lands in
- *  no repository at all and the agent has no other way of knowing that. */
-async function childRepoNotes(children: readonly DetectedRepo[]): Promise<readonly string[]> {
-  const parts = await Promise.all(
-    children.map(async (one) => {
-      const git = await readGitStatus(one.path);
-      return git?.branch == null ? one.rel : `${one.rel} (on "${git.branch}")`;
-    }),
-  );
-  return [
-    `This folder itself is not a repository. It holds ${parts.length} projects beside each other: ${parts.join(', ')}.`,
-    'Run git and package commands inside the project folder they belong to, for example `git -C backend status`, never from this folder.',
-  ];
-}
-
-/* -------------------------------------------------------------------------- */
-/* A project's github repository, read through the terminal's own `gh`         */
-/* -------------------------------------------------------------------------- */
-
-/** Run `gh` in cwd and give back its JSON stdout, or null when it is not there
- *  or not logged in. `gh` reads the person's own credentials from their keyring,
- *  so no token has to be stored, refreshed or guarded here.
- */
-/** Asked and answered, or asked and not answered. Never the two as one value:
- *  a list that could not be read used to come back empty, and an empty list is
- *  read by everything above as "there are none of these", which is a different
- *  thing and a lie. */
-type Asked = { ok: true; value: unknown } | { ok: false; because: string };
-
-/** Long enough for a network call on a busy machine. It was eight seconds, and
- *  this app can hold its own event loop for longer than that while it makes a
- *  checkout — so asking github went unanswered, came back empty, and the panel
- *  said the project had no pull requests. */
-const GH_PATIENCE_MS = 30_000;
-
-function ghJSON(
-  cwd: string,
-  args: readonly string[],
-  fields = 'number,title,state,url,body,author,updatedAt',
-): Promise<Asked> {
-  return new Promise((resolve) => {
-    const child = spawn('gh', [...args, '--json', fields], {
-      cwd,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let out = '';
-    let noise = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      out += chunk;
-    });
-    // Kept, not dropped: when github refuses, what it said is the only thing
-    // that tells somebody whether to log in again or check their connection.
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => {
-      noise = `${noise}${chunk}`.slice(-400);
-    });
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      resolve({ ok: false, because: GH_WORDS.tooSlow });
-    }, GH_PATIENCE_MS);
-    child.on('error', () => {
-      clearTimeout(timeout);
-      resolve({ ok: false, because: GH_WORDS.noTool });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timeout);
-      if (code !== 0) {
-        const said = noise.trim().split('\n').filter((line) => line.trim() !== '').pop();
-        resolve({ ok: false, because: said === undefined ? GH_WORDS.refused : said });
-        return;
-      }
-      try {
-        resolve({ ok: true, value: JSON.parse(out) });
-      } catch {
-        resolve({ ok: false, because: GH_WORDS.unreadable });
-      }
-    });
-  });
-}
-
-const GH_WORDS = {
-  tooSlow: 'github did not answer in time.',
-  noTool:
-    'I could not start the github command (`gh`). It needs to be installed and logged in, the same one your terminal uses.',
-  refused: 'github refused the request.',
-  unreadable: 'github answered with something this could not read.',
-} as const;
-
-const NOT_GITHUB = 'This folder does not look like a github repository.';
-
-/** Which github repository this folder answers to, or `owner/name`. Read from a
- *  remote the folder already knows about, so a project with no remote or a
- *  remote that is not github is simply not a github repository.
- */
-function githubRepo(cwd: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const child = spawn(
-      'git',
-      ['config', '--get', 'remote.origin.url'],
-      { cwd, stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-    let out = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => out += chunk);
-    child.stderr.resume();
-    child.on('close', (code) => {
-      if (code !== 0) {
-        resolve(null);
-        return;
-      }
-      const url = out.trim();
-      // Accept https://github.com/o/r, git@github.com:o/r, and ssh variants.
-      const m = /github\.com[/:]([^/]+)\/([^/.]+)(?:\.git)?$/.exec(url);
-      const full = m === null ? null : `${m[1]}/${m[2]}`;
-      resolve(full);
-    });
-  });
-}
-
-/** One issue or pull request, narrowed from gh's JSON to what the screen needs. */
-function repoItem(raw: Record<string, unknown>, kind: 'issue' | 'pr'): RepoItem {
-  const author =
-    (raw['author'] as Record<string, unknown> | null)?.['login'] ?? 'unknown';
-  const number = typeof raw['number'] === 'number' ? raw['number'] : 0;
-  return {
-    number,
-    kind,
-    title: typeof raw['title'] === 'string' ? raw['title'] : '',
-    state: typeof raw['state'] === 'string' ? raw['state'] : '',
-    url: typeof raw['url'] === 'string' ? raw['url'] : '',
-    description:
-      typeof raw['body'] === 'string' && raw['body'].trim() !== '' ? raw['body'] : null,
-    author: typeof author === 'string' ? author : 'unknown',
-    updatedAt: typeof raw['updatedAt'] === 'string' ? raw['updatedAt'] : '',
-    baseRef: typeof raw['baseRefName'] === 'string' ? raw['baseRefName'] : null,
-    headRef: typeof raw['headRefName'] === 'string' ? raw['headRefName'] : null,
-    headSha: typeof raw['headRefOid'] === 'string' ? raw['headRefOid'] : null,
-    draft: raw['isDraft'] === true,
-  };
-}
-
-/** Everything the reviews screen asks about a project's repository, fetched in
- *  one call. Null when this folder is not a github repo, or gh is not ready —
- *  both are "nothing to show" rather than a failure.
- */
-/** The line of work this folder is on, and the commit it sits at. A review that
- *  does not know this reads whatever happens to be checked out and reports it as
- *  the pull request. */
-async function whereThisFolderIs(
-  path: string,
-): Promise<{ branch: string | null; sha: string } | null> {
-  const at = await gitRun(path, ['rev-parse', 'HEAD']);
-  if (at.code !== 0 || at.out === undefined || at.out.trim() === '') return null;
-  const named = await gitRun(path, ['rev-parse', '--abbrev-ref', 'HEAD']);
-  const branch = named.code === 0 ? (named.out ?? '').trim() : '';
-  return { branch: branch === '' || branch === 'HEAD' ? null : branch, sha: at.out.trim() };
-}
-
-async function readRepo(open: { path: string }): Promise<RepoLook> {
-  try {
-    const full = await githubRepo(open.path);
-    if (full === null) return null;
-    const split = full.split('/');
-    const owner = split[0] ?? '';
-    const name = split[1] ?? '';
-    const issues = await ghJSON(open.path, ['issue', 'list', '-R', full, '--limit', '50']);
-    const prs = await ghJSON(
-      open.path,
-      ['pr', 'list', '-R', full, '--limit', '50'],
-      'number,title,state,url,body,author,updatedAt,baseRefName,headRefName,headRefOid,isDraft',
-    );
-    const rows = (asked: Asked): readonly Record<string, unknown>[] =>
-      asked.ok && Array.isArray(asked.value)
-        ? (asked.value as readonly Record<string, unknown>[])
-        : [];
-    // One sentence for whichever could not be read. Said out loud, because the
-    // alternative is a panel that reports nothing where there is something.
-    const trouble = !prs.ok ? prs.because : !issues.ok ? issues.because : null;
-    return {
-      full,
-      owner,
-      name,
-      url: `https://github.com/${full}`,
-      issues: rows(issues).map((one) => repoItem(one, 'issue')),
-      prs: rows(prs).map((one) => repoItem(one, 'pr')),
-      here: await whereThisFolderIs(open.path),
-      trouble,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Run `gh` for its plain stdout rather than its JSON. Same guards as `ghJSON`:
- *  a missing command, a refusal and a silence are three different sentences,
- *  and none of them is an empty string. */
-function ghText(cwd: string, args: readonly string[]): Promise<Asked> {
-  return new Promise((resolve) => {
-    const child = spawn('gh', [...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    noteStarted({ pid: child.pid, what: `gh ${args.join(' ')}`, kind: 'tool', project: cwd });
-    let out = '';
-    let noise = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      out += chunk;
-    });
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => {
-      noise = `${noise}${chunk}`.slice(-400);
-    });
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      resolve({ ok: false, because: GH_WORDS.tooSlow });
-    }, GH_PATIENCE_MS);
-    child.on('error', () => {
-      clearTimeout(timeout);
-      noteEnded(child.pid);
-      resolve({ ok: false, because: GH_WORDS.noTool });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timeout);
-      noteEnded(child.pid);
-      if (code !== 0) {
-        const said = noise.trim().split('\n').filter((line) => line.trim() !== '').pop();
-        resolve({ ok: false, because: said === undefined ? GH_WORDS.refused : said });
-        return;
-      }
-      resolve({ ok: true, value: out });
-    });
-  });
-}
-
-/** What `gh pr checks` calls a state, narrowed to the four the screen draws.
- *  Anything unrecognised is still running as far as this is concerned, which is
- *  the reading that claims the least. */
-function checkState(raw: string): PullCheck['state'] {
-  const word = raw.trim().toLowerCase();
-  if (word === 'pass' || word === 'success' || word === 'passed' || word === 'neutral') return 'passed';
-  if (word === 'fail' || word === 'failure' || word === 'failed' || word === 'error' || word === 'cancelled' || word === 'timed_out') {
-    return 'failed';
-  }
-  if (word === 'skipping' || word === 'skipped') return 'skipped';
-  return 'pending';
-}
-
-/** The checks on one pull request. `gh pr checks` exits non-zero when a check
- *  failed and when there are none at all, so the rows it printed matter more
- *  than the code: an answer with rows is an answer. */
-async function readChecks(cwd: string, full: string, number: number): Promise<Asked> {
-  const asked = await ghJSON(
-    cwd,
-    ['pr', 'checks', String(number), '-R', full],
-    'name,state,link',
-  );
-  if (asked.ok) return asked;
-  // "no checks reported" is github saying there are none, not a failure.
-  return /no checks/i.test(asked.because) ? { ok: true, value: [] } : asked;
-}
-
-function pullCheck(raw: Record<string, unknown>): PullCheck {
-  const link = typeof raw['link'] === 'string' && raw['link'] !== '' ? raw['link'] : null;
-  return {
-    name: typeof raw['name'] === 'string' ? raw['name'] : 'check',
-    state: checkState(typeof raw['state'] === 'string' ? raw['state'] : ''),
-    link,
-  };
-}
-
-function pullComment(raw: Record<string, unknown>): PullComment | null {
-  const path = raw['path'];
-  const line = raw['line'] ?? raw['original_line'];
-  const body = raw['body'];
-  if (typeof path !== 'string' || typeof body !== 'string' || typeof line !== 'number') return null;
-  const user = (raw['user'] as Record<string, unknown> | null)?.['login'];
-  return {
-    id: String(raw['id'] ?? `${path}:${String(line)}`),
-    path,
-    line,
-    author: typeof user === 'string' ? user : 'unknown',
-    body,
-    at: typeof raw['created_at'] === 'string' ? raw['created_at'] : '',
-  };
-}
-
-/** The review comments on a pull request, through `gh api` so the person's own
- *  login is the one github sees. */
-async function readPullComments(
-  cwd: string,
-  full: string,
-  number: number,
-): Promise<{ ok: true; value: readonly PullComment[] } | { ok: false; because: string }> {
-  const asked = await ghText(cwd, [
-    'api',
-    `repos/${full}/pulls/${String(number)}/comments?per_page=100`,
-  ]);
-  if (!asked.ok) return asked;
-  try {
-    const rows: unknown = JSON.parse(String(asked.value));
-    if (!Array.isArray(rows)) return { ok: false, because: GH_WORDS.unreadable };
-    return {
-      ok: true,
-      value: (rows as Record<string, unknown>[])
-        .map(pullComment)
-        .filter((one): one is PullComment => one !== null),
-    };
-  } catch {
-    return { ok: false, because: GH_WORDS.unreadable };
-  }
-}
-
-/** Post a review as a comment on a pull request, speaking as the person whose
- *  terminal `gh` is logged in as. The body is written to a temp file first so
- *  a long review survives gh's argv and needs no shell quoting. The exit code
- *  is what answers: 0 is the comment landed.
- */
-async function ghComment(
-  cwd: string,
-  full: string,
-  number: number,
-  body: string,
-): Promise<number> {
-  return new Promise((resolve) => {
-    const dir = tmpdir();
-    const file = join(dir, `graphe-review-${String(Date.now())}.md`);
-    void writeAtomically(file, body)
-      .then(() => {
-        const child = spawn(
-          'gh',
-          ['pr', 'comment', String(number), '-R', full, '--body-file', file],
-          { cwd, stdio: ['ignore', 'ignore', 'pipe'] },
-        );
-        let err = '';
-        child.stderr.setEncoding('utf8');
-        child.stderr.on('data', (chunk: string) => (err += chunk));
-        const timeout = setTimeout(() => child.kill('SIGKILL'), 20000);
-        child.on('close', (code) => {
-          clearTimeout(timeout);
-          void rm(file, { force: true }).catch(() => {});
-          resolve(code ?? 1);
-        });
-        child.on('error', () => {
-          clearTimeout(timeout);
-          void rm(file, { force: true }).catch(() => {});
-          resolve(1);
-        });
-      })
-      .catch(() => resolve(1));
-  });
 }
 
 /** Which conversation a relay is speaking for. Filled the moment the session
@@ -1837,23 +1047,6 @@ function childRepoFor(open: Workspace<Held>, where: Where): DetectedRepo | null 
   return childNamed(open.held.childRepos, where.repo);
 }
 
-/**
- * The folder the registry already knows a conversation works in.
- *
- * Read out of the index in memory so a sync caller need not wait for it, and
- * null before it has been read at all. Only ever a workspace of the project the
- * call names: a conversation of another project must not pull this answer into
- * a folder the call never mentioned.
- */
-function recordedFolderNow(open: Workspace<Held>, where: Where): string | null {
-  if (where.conversation === undefined || !workspaceIndexLoaded) return null;
-  const record = workspaceForConversation(workspaceIndex, where.conversation);
-  if (record === null) return null;
-  if (record.state === 'deleted' || record.state === 'deleting') return null;
-  const project = projectAtPath(workspaceIndex, canonical(open.path));
-  return project !== null && project.projectId === record.projectId ? record.cwd : null;
-}
-
 /** The folder a call means, in the order it means them: a conversation's own
  *  copy, one of the projects inside a folder that holds several, the folder the
  *  registry wrote down for the conversation, then the folder itself.
@@ -1889,75 +1082,6 @@ async function timelineFor(open: Workspace<Held>, where: Where): Promise<Timelin
   return made;
 }
 
-/** Where a project's conversation checkouts live — outside the project, like a
- *  copy, so nothing the worktree writes ever appears in the folder the person
- *  is looking at. Keyed by the project's own path so repos never collide. */
-/* ------------------------------------------------- servers left running -- */
-
-/** Where the note of what this app started is kept. Outside every project, like
- *  everything else of ours. */
-function serversNoted(): string {
-  return join(app.getPath('userData'), 'servers-running.json');
-}
-
-/** What the note says right now. Unreadable or absent is an empty list: a note
- *  we cannot read is not a licence to end anything. */
-function readNotedServers(): NotedServer[] {
-  try {
-    const raw = JSON.parse(readFileSync(serversNoted(), 'utf8')) as unknown;
-    if (!Array.isArray(raw)) return [];
-    return raw.flatMap((one) => {
-      if (typeof one !== 'object' || one === null) return [];
-      const row = one as { pid?: unknown; command?: unknown };
-      if (typeof row.pid !== 'number' || !Number.isInteger(row.pid) || row.pid <= 0) return [];
-      if (typeof row.command !== 'string' || row.command.trim() === '') return [];
-      return [{ pid: row.pid, command: row.command }];
-    });
-  } catch {
-    return [];
-  }
-}
-
-function writeNotedServers(all: readonly NotedServer[]): void {
-  try {
-    writeAtomicallySync(serversNoted(), JSON.stringify(all));
-  } catch {
-    // A note we cannot write costs a port after a crash, which is worth far
-    // less than the turn this would otherwise interrupt.
-  }
-}
-
-/** Told by the register when a server starts and when it ends. */
-const noteServers = {
-  began: (pid: number, command: string): void => {
-    const all = readNotedServers().filter((one) => one.pid !== pid);
-    writeNotedServers([...all, { pid, command }]);
-  },
-  ended: (pid: number): void => {
-    writeNotedServers(readNotedServers().filter((one) => one.pid !== pid));
-  },
-};
-
-/**
- * End servers a copy of the app left holding a port.
- *
- * A helper can be recognised by its own filename; a server is whatever somebody
- * asked to be started, so it has to have been written down at the time. The
- * number alone is not enough to act on — the machine may have handed it to
- * somebody else since — so the command has to still match too.
- */
-async function endStrayServers(): Promise<number> {
-  const noted = readNotedServers();
-  if (noted.length === 0) return 0;
-  const stray = whichServersAreStray(noted, await listRunningPrograms());
-  const ended = new Set(stray);
-  for (const pid of stray) endTree(pid);
-  // Only the ones ended. Clearing the whole note would forget a server started
-  // by this copy of the app while the machine was being asked what is running.
-  writeNotedServers(readNotedServers().filter((one) => !ended.has(one.pid)));
-  return stray.length;
-}
-
 /**
  * Where this project's conversation checkouts live.
  *
@@ -1975,25 +1099,6 @@ function worktreesFolder(project: string): string {
   const before = join(base, project.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-'));
   if (existsSync(before)) return before;
   return copiesFolder(app.getPath('userData'), 'worktrees', project);
-}
-
-/**
- * The project id a folder is filed under, minting the record when this is the
- * first time anybody has asked.
- *
- * Rescued writing is filed under a digest of this rather than the folder's
- * path, because two projects can carry the same name and a shared root is one
- * project's copy written over another's. A project that moves keeps its id, so
- * what somebody has not come back for is still found from where it is now.
- */
-async function projectIdFor(path: string): Promise<string> {
-  const index = await loadWorkspaceIndex();
-  const ensured = ensureProject(index, path);
-  if (ensured.made) {
-    workspaceIndex = ensured.index;
-    await saveWorkspaceIndex();
-  }
-  return ensured.project.projectId;
 }
 
 /** Carry a copy's own writing out before the copy is given back, and say where
@@ -2224,7 +1329,7 @@ async function runWorkspaceMigration(): Promise<void> {
       log.line('warn', 'workspace migration deferred after concurrent registry updates');
       return;
     }
-    workspaceIndex = run.index;
+    setWorkspaceIndex(run.index);
     await saveWorkspaceIndex();
     await writeAtomically(
       markerFile,
@@ -2328,270 +1433,6 @@ async function migrationNow(): Promise<MigrationNow> {
     backupFolder: dir,
     keptBackups: (paths) => paths.filter((one) => existsSync(one)).length,
   });
-}
-
-/* ---------------------------------------------- which folder, written down -- */
-
-/**
- * Where every conversation works, in one file.
- *
- * One index for the whole app rather than one per project: a conversation has to
- * be answerable about its folder before any project is open, and a workspace's
- * identity is only worth having if one writer decides it.
- */
-function workspaceIndexFile(): string {
-  return join(app.getPath('userData'), 'workspaces.json');
-}
-
-let workspaceIndex: WorkspaceIndex = emptyIndex();
-
-let workspaceIndexLoaded = false;
-
-/**
- * The profile on disk was written by a newer app than this one.
- *
- * It is read and never written: going back to an older build must not tidy a
- * newer profile away or overwrite it with less than it holds. The shell keeps
- * running without persisting the registry until the newer app is back. See
- * RELEASING.md, "Rolling back".
- */
-let workspaceIndexTooNew = false;
-
-let writingWorkspaceIndex: Promise<void> = Promise.resolve();
-
-/**
- * Read the index once and keep it.
- *
- * A file that cannot be read is moved aside, with the reason in the log, rather
- * than replaced. What is in it is the record of where somebody's work was, and
- * deciding on their behalf what it said is worse than starting empty. A file
- * from a newer app is not moved anywhere: it is left exactly as it is.
- */
-async function loadWorkspaceIndex(): Promise<WorkspaceIndex> {
-  if (workspaceIndexLoaded) return workspaceIndex;
-  workspaceIndexLoaded = true;
-  const file = workspaceIndexFile();
-  const text = await readFile(file, 'utf8').catch(() => null);
-  if (text === null) return workspaceIndex;
-  const read = parseIndex(text);
-  if (read.problem !== null) {
-    const verdict = verdictOn(read);
-    if (verdict === 'leave-alone') {
-      workspaceIndexTooNew = true;
-      log.line('warn', 'workspace index is from a newer app; leaving it as it is', {
-        problem: read.problem,
-        file,
-      });
-      return workspaceIndex;
-    }
-    const kept = `${file}.unreadable-${String(Date.now())}`;
-    await rename(file, kept).catch(() => undefined);
-    log.line('warn', 'workspace index was unreadable; kept aside', { problem: read.problem, kept });
-    return workspaceIndex;
-  }
-  workspaceIndex = read.index;
-  return workspaceIndex;
-}
-
-/** Written in the order it was asked for, so two saves cannot interleave and
- *  leave the file holding half of each. Nothing is written at all while the
- *  profile on disk belongs to a newer app. */
-function saveWorkspaceIndex(): Promise<void> {
-  if (workspaceIndexTooNew) return Promise.resolve();
-  const text = serializeIndex(workspaceIndex);
-  // Keep the queue alive after a failed write, while returning that failure to
-  // the operation that asked for persistence. Swallowing here made relink,
-  // view and conversation updates report success although a restart lost them.
-  const write = writingWorkspaceIndex.then(() => writeAtomically(workspaceIndexFile(), text));
-  writingWorkspaceIndex = write.catch(() => undefined);
-  return write;
-}
-
-/**
- * The repository a workspace's folder is, written onto its record.
- *
- * Read when a workspace is made or reopened, which is when the answer can
- * change: a folder replaced by somebody else's repository, a checkout restored
- * from a branch. A record with no key cannot be matched against a folder that
- * has one, so an unfilled record is a gap in every identity check below.
- */
-async function rememberRepo(record: WorkspaceRecord): Promise<WorkspaceRecord> {
-  const key = existsSync(record.cwd) ? await repoKeyOf(gitRunHereFor(), record.cwd) : null;
-  if (key === null || key === record.repoKey) return record;
-  workspaceIndex = setRepoKey(workspaceIndex, record.workspaceId, key, Date.now());
-  await saveWorkspaceIndex();
-  return workspaceIndex.workspaces[record.workspaceId] ?? record;
-}
-
-/** The project's own folder, written down. No git: opening a folder is not an
- *  operation on a repository, and this is what opening one does. */
-async function localWorkspaceFor(
-  projectPath: string,
-): Promise<{ projectId: string; workspace: WorkspaceRecord }> {
-  const index = await loadWorkspaceIndex();
-  const ensured = ensureProject(index, projectPath);
-  const added = addWorkspace(ensured.index, {
-    projectId: ensured.project.projectId,
-    path: projectPath,
-    kind: 'local',
-    managed: false,
-    now: Date.now(),
-  });
-  workspaceIndex = added.index;
-  if (ensured.made || added.made) await saveWorkspaceIndex();
-  return { projectId: ensured.project.projectId, workspace: await rememberRepo(added.workspace) };
-}
-
-/** A checkout this app works in, written down if it is not already known. Used
- *  for a worktree that exists (ours or imported), so a conversation can point at
- *  it without inventing a second record for the same folder. */
-async function worktreeWorkspaceFor(
-  projectPath: string,
-  folder: string,
-  branch: string | null,
-  baseSha: string | null,
-): Promise<WorkspaceRecord> {
-  const index = await loadWorkspaceIndex();
-  const ensured = ensureProject(index, projectPath);
-  // Read before the record is matched or written: a folder that holds another
-  // repository now is a workspace of its own, not the one recorded at this path.
-  const repoKey = existsSync(folder) ? await repoKeyOf(gitRunHereFor(), folder) : null;
-  const known = workspaceAtPath(ensured.index, ensured.project.projectId, folder, repoKey);
-  const added =
-    known === null
-      ? addWorkspace(ensured.index, {
-          projectId: ensured.project.projectId,
-          path: folder,
-          kind: 'worktree',
-          managed: true,
-          branch,
-          baseSha,
-          repoKey,
-          now: Date.now(),
-        })
-      : { index: ensured.index, workspace: known, made: false };
-  workspaceIndex = added.index;
-  if (ensured.made || added.made) await saveWorkspaceIndex();
-  return rememberRepo(added.workspace);
-}
-
-/** Remember which workspace a conversation works in. The one line that answers
- *  "which files am I changing" without asking which tab is in front. */
-async function noteConversationWorkspace(
-  conversationId: string,
-  workspaceId: string,
-): Promise<void> {
-  await loadWorkspaceIndex();
-  const attached = attachConversation(workspaceIndex, conversationId, workspaceId);
-  if (attached === workspaceIndex) return;
-  workspaceIndex = attached;
-  await saveWorkspaceIndex();
-}
-
-/** What the registry says about a conversation, or null when it has never been
- *  written down. Null is an answer, not a reason to pick the folder in front. */
-async function recordedWorkspace(conversationId: string): Promise<WorkspaceRecord | null> {
-  return workspaceForConversation(await loadWorkspaceIndex(), conversationId);
-}
-
-/** The workspace a request named, when it named one. `how` carries it for a New
- *  worktree, which is the only way a chat starts somewhere other than the
- *  project's own folder. */
-async function namedWorkspaceOf(how: Opening): Promise<WorkspaceRecord | null> {
-  const id = how.kind === 'fresh' ? how.workspace : undefined;
-  if (id === undefined) return null;
-  return workspaceById(await loadWorkspaceIndex(), id);
-}
-
-/**
- * Write down which workspace a conversation works in, and the transcript it is
- * being written into.
- *
- * One record, under the conversation's own id: the id is minted when the chat
- * is made and the transcript is attached to it, so the record is not a second
- * name for the same conversation and a resume does not make another one.
- */
-async function noteWhereItWorks(
-  open: { path: string; held: Held },
-  address: string,
-  folder: string | null,
-  session: GrapheSession,
-  lineage: { from: string; kind: 'continue' | 'fork' } | null = null,
-): Promise<void> {
-  const home =
-    folder === null
-      ? (await localWorkspaceFor(open.path)).workspace
-      : await worktreeWorkspaceFor(
-          open.path,
-          folder,
-          open.held.checkouts.get(address)?.branch ?? null,
-          null,
-        );
-  await loadWorkspaceIndex();
-  // The record first, then the transcript: a conversation exists from the
-  // moment it starts, so its folder is answerable before Pi has written a word
-  // of it.
-  const added = addConversation(workspaceIndex, {
-    conversationId: address,
-    workspaceId: home.workspaceId,
-    title: session.name ?? '',
-    lineage,
-    now: Date.now(),
-  });
-  workspaceIndex = updateConversation(added.index, address, {
-    // The session is intentionally passed explicitly: this function runs
-    // before the new address is adopted by `held.sessions`, so looking it up
-    // there records a newly-created conversation with no transcript. That
-    // loses the stable id on restart and leaves a blank duplicate tab when a
-    // saved view is restored.
-    sessionFile: session.conversation,
-    updatedAt: Date.now(),
-    ...(lineage === null ? {} : { lineage }),
-  });
-  // The folder is the registry's; the note a run leaves behind names it too, so
-  // a launch can say which workspace the interrupted turn was in rather than
-  // leaving the field null. Told here because this is where the link is written.
-  states.inWorkspace(named(address), asWorkspaceId(home.workspaceId));
-  await saveWorkspaceIndex();
-}
-
-/**
- * A checkout that exists, spread out again if it was put away.
- *
- * A record with no folder on disk and no branch to bring back is a workspace
- * that is gone: the answer is that, and never the project folder, because an
- * agent that thinks it is editing its own copy while it edits somebody's work
- * is the failure this whole file is arranged around.
- */
-async function spreadOutAgain(
-  project: string,
-  record: WorkspaceRecord,
-): Promise<Result<Checkout>> {
-  if (existsSync(record.cwd)) {
-    // The folder is there, and it has to be the same repository: a folder
-    // holding somebody else's project at the path this conversation recorded is
-    // not where its work is, and handing it over would edit the wrong files.
-    if (!(await sameRepository(gitRunHereFor(), project, record.cwd))) return fail(workspaceGone(record));
-    await rememberRepo(record);
-    return done({ folder: record.cwd, branch: record.branch ?? '' });
-  }
-  if (record.branch === null || record.branch === '') return fail(workspaceGone(record));
-  const back = await reopenWorktree(gitRunHereFor(), project, record.branch, record.cwd).catch(
-    () => null,
-  );
-  if (back === null || !back.ok) return fail(workspaceGone(record));
-  await rememberRepo(record);
-  return done({ folder: record.cwd, branch: record.branch });
-}
-
-/** Said when a conversation's workspace is not where it was. It is not opened
- *  somewhere else, and this is the sentence that says so. */
-function workspaceGone(record: WorkspaceRecord): Trouble {
-  return {
-    what: 'The folder this conversation was working in is not there any more.',
-    because: `It worked in ${record.displayPath}, and that folder is gone or is no longer a checkout of this project. Nothing has been opened in your project folder instead.`,
-    actionLabel: 'Got it',
-  };
 }
 
 /**
@@ -2886,36 +1727,6 @@ async function turnInLane(
   return { said: said.trim(), turns, spent };
 }
 
-/** What a conversation is called on disk. A lane's chat is named by the shell,
- *  because nobody opened it from the window and so nobody else knows its name. */
-async function nameConversation(address: string, name: string): Promise<void> {
-  await loadWorkspaceIndex();
-  workspaceIndex = updateConversation(workspaceIndex, address, {
-    title: name,
-    updatedAt: Date.now(),
-  });
-  await saveWorkspaceIndex();
-}
-
-/** Resolve a canvas block's content ids through the same store used by chats.
- * Documents become extracted words, while images keep their original bytes. */
-async function promptAttachments(
-  userData: string,
-  ids: readonly string[],
-): Promise<{ files: readonly PromptAttachment[]; missing: readonly string[] }> {
-  const files: PromptAttachment[] = [];
-  const missing: string[] = [];
-  for (const id of ids) {
-    const kept = await copyOf(userData, id).catch(() => null);
-    if (kept === null) {
-      missing.push(id);
-      continue;
-    }
-    files.push({ kind: kept.kind, name: kept.name, mimeType: kept.mimeType, bytes: kept.bytes });
-  }
-  return { files, missing };
-}
-
 /**
  * The project's own checks, run.
  *
@@ -3188,7 +1999,7 @@ function runnerPortFor(
         }
         if (dropped?.ok === true) {
           if (workspace !== null) {
-            workspaceIndex = markDeleted(workspaceIndex, workspace.workspaceId);
+            setWorkspaceIndex(markDeleted(workspaceIndex, workspace.workspaceId));
             await saveWorkspaceIndex().catch(() => undefined);
           }
         }
@@ -3580,14 +2391,6 @@ function pushFlow(project: string, flow: CanvasFlow): void {
   mainWindow.webContents.send(CHANNEL.flowChanged, { project, flow });
 }
 
-/** The commit a checkout is being made from, written down so the copy can say
- *  what it started at even after the branch has moved on. */
-async function headSha(folder: string): Promise<string | null> {
-  const found = await gitRun(folder, ['rev-parse', 'HEAD']).catch(() => null);
-  const sha = found?.code === 0 ? (found.out ?? '').trim() : '';
-  return sha === '' ? null : sha;
-}
-
 /**
  * What a project carries into a checkout, and what one would still need.
  *
@@ -3713,18 +2516,6 @@ function lastThingSaid(history: readonly AgentEvent[]): string | null {
   }
   const text = said.join('').trim();
   return text === '' ? null : text;
-}
-
-/** Write down where a conversation came from. A link, never a copy. */
-async function rememberLineage(
-  address: string,
-  lineage: { from: string; kind: 'continue' | 'fork' | 'flow' },
-): Promise<void> {
-  await loadWorkspaceIndex();
-  // One id, because a conversation has one: the record is keyed by it, and the
-  // transcript is an attribute of it rather than a second name for it.
-  workspaceIndex = updateConversation(workspaceIndex, address, { lineage });
-  await saveWorkspaceIndex();
 }
 
 /** A conversation just started, in the shape the window opens one. */
@@ -3901,16 +2692,6 @@ async function syncCheckoutBranch(project: string, held: Held, address: string):
   if (branch === '' || branch === 'HEAD' || branch === one.branch) return;
   one.branch = branch;
   await saveCheckouts(project, held).catch(() => undefined);
-}
-
-/* ------------------------------------------- every copy, as a card each      */
-
-/** The commit a copy's branch and the project last had in common. Asked of the
- *  branch rather than the folder, so a copy already given back still counts. */
-async function baseOfBranch(repo: string, branch: string): Promise<string | null> {
-  const { code, out } = await gitRun(repo, ['merge-base', branch, 'HEAD']);
-  const found = (out ?? '').trim();
-  return code === 0 && found !== '' ? found : null;
 }
 
 type CopyTally = { changed: number; added: number; removed: number };
@@ -4317,76 +3098,6 @@ function insideProject(folder: string, path: string): string | null {
  *  the checkout's own folder, which would merge a branch into itself. */
 function reviewRepo(open: Workspace<Held>, where: Where): string {
   return childRepoFor(open, where)?.path ?? open.path;
-}
-
-/** `git merge-file`, keeping what it printed.
- *
- * It exits with the number of clashes it left in, so a non-zero code here is
- * the ordinary answer rather than a failure — and the merged text with the
- * markers in it is on stdout either way. The shared runner throws that away.
- */
-async function mergeFileText(cwd: string, args: string[]): Promise<string | null> {
-  try {
-    const made = await execFileAsync('git', args, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
-    return made.stdout;
-  } catch (cause) {
-    const failed = cause as { stdout?: string; code?: number };
-    if (typeof failed.stdout !== 'string') return null;
-    return typeof failed.code === 'number' && failed.code >= 0 ? failed.stdout : null;
-  }
-}
-
-/** Open a pull request from a branch and give back its address, speaking as
- *  whoever this computer's `gh` is logged in as. The body goes through a file
- *  so a long summary needs no quoting. */
-async function ghOpenPr(
-  cwd: string,
-  branch: string,
-  title: string,
-  body: string,
-): Promise<{ url: string } | { because: string }> {
-  const file = join(tmpdir(), `graphe-pr-${String(Date.now())}.md`);
-  try {
-    await writeAtomically(file, body);
-  } catch {
-    return { because: 'I could not write the description down before sending it.' };
-  }
-  return new Promise((settle) => {
-    const child = spawn(
-      'gh',
-      ['pr', 'create', '--head', branch, '--title', title, '--body-file', file],
-      { cwd, stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-    let out = '';
-    let noise = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      out += chunk;
-    });
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => {
-      noise = `${noise}${chunk}`.slice(-400);
-    });
-    const timeout = setTimeout(() => child.kill('SIGKILL'), GH_PATIENCE_MS);
-    const tidy = (): void => {
-      clearTimeout(timeout);
-      void rm(file, { force: true }).catch(() => undefined);
-    };
-    child.on('error', () => {
-      tidy();
-      settle({ because: GH_WORDS.noTool });
-    });
-    child.on('close', (code) => {
-      tidy();
-      const address = out.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('http')).pop();
-      if (code === 0 && address !== undefined) {
-        settle({ url: address });
-        return;
-      }
-      const said = noise.trim().split('\n').filter((line) => line.trim() !== '').pop();
-      settle({ because: said === undefined ? GH_WORDS.refused : said });
-    });
-  });
 }
 
 /** Where a project's build plan lives, so it survives the window closing.
@@ -4861,9 +3572,9 @@ async function answerWith(
   await loadWorkspaceIndex();
   const record = workspaceIndex.conversations[here.path];
   if (record !== undefined) {
-    workspaceIndex = updateConversation(workspaceIndex, here.path, {
+    setWorkspaceIndex(updateConversation(workspaceIndex, here.path, {
       overrides: { ...record.overrides, model: kept },
-    });
+    }));
     await saveWorkspaceIndex();
   }
   await startConversation(open, { kind: 'carry-on', path: here.path }, here.path);
@@ -4994,135 +3705,8 @@ async function openTheProject(path: string): Promise<Result<OpenedProject>> {
   });
 }
 
-/** Folders a page never lives in, skipped before they are opened — a project
- *  with node_modules in it is otherwise most of a minute of reading. */
-const NOT_WORTH_WALKING = new Set([
-  'node_modules',
-  '.git',
-  'dist',
-  'build',
-  'out',
-  '.next',
-  '.svelte-kit',
-  'coverage',
-  '.cache',
-]);
-
-/** Six levels is deeper than any route anybody nests, and it bounds the walk on
- *  a folder that turns out to be somebody's home directory. */
-const DEPTH = 6;
-
-const MOST_FILES = 4000;
-
-/** Every file under a folder, relative to it. Unreadable folders are skipped
- *  rather than fatal: a project with one locked directory still has pages. */
-async function filesUnder(root: string): Promise<string[]> {
-  const found: string[] = [];
-  const walk = async (folder: string, prefix: string, depth: number): Promise<void> => {
-    if (depth > DEPTH || found.length >= MOST_FILES) return;
-    let entries;
-    try {
-      entries = await readdir(folder, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (found.length >= MOST_FILES) return;
-      const name = entry.name;
-      if (name.startsWith('.') && name !== '.') continue;
-      if (entry.isDirectory()) {
-        if (NOT_WORTH_WALKING.has(name)) continue;
-        await walk(join(folder, name), `${prefix}${name}/`, depth + 1);
-      } else if (entry.isFile()) {
-        found.push(`${prefix}${name}`);
-      }
-    }
-  };
-  await walk(root, '', 0);
-  return found;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Everything in this project                                                  */
-/* -------------------------------------------------------------------------- */
-
-/** One folder, read. Anything that will not open is an empty answer: a project
- *  with one locked folder in it still has the rest of itself. */
-async function insideFolder(where: string): Promise<readonly Found[]> {
-  let entries;
-  try {
-    entries = await readdir(where, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  const found: Found[] = [];
-  for (const entry of entries) {
-    // A link can point anywhere, and following one is how a walk leaves the
-    // folder it was given.
-    if (entry.isSymbolicLink()) continue;
-    if (entry.isDirectory()) {
-      found.push({ name: entry.name, kind: 'folder', size: 0 });
-      continue;
-    }
-    if (!entry.isFile()) continue;
-    const size = (await stat(join(where, entry.name)).catch(() => null))?.size ?? 0;
-    found.push({ name: entry.name, kind: 'file', size });
-  }
-  return found;
-}
-
-/**
- * What each listing and each file was last read at.
- *
- * Kept so an answer can say whether the folder has moved since the window last
- * looked: a panel drawn from memory is the thing that goes stale, and this is
- * the record it is checked against. Nothing here is a cache — every read goes
- * to disk — so the worst a wrong entry can do is make a caller read again.
- */
-const listingReadings = new Readings();
-
-const fileReadings = new Readings();
-
 /** One per copy and base: what the diff on screen was read from. */
 const reviewDiffReadings = new Readings();
-
-/** Where a file the window asked for really is, or why it is not somewhere we
- *  will read from. Checked as written and again as resolved, so a link out of
- *  the project is refused rather than followed. */
-async function fileInProject(
-  root: string,
-  asked: string,
-): Promise<{ full: string; because?: undefined } | { full?: undefined; because: string }> {
-  const check = containsPath(root, asked);
-  if (!check.inside || check.resolved === null) {
-    return { because: check.reason ?? cannotOpen.outside };
-  }
-  if (isCredentialPath(check.resolved)) return { because: cannotOpen.secret };
-  const [real, realRoot] = await Promise.all([
-    realpath(check.resolved).catch(() => null),
-    realpath(root).catch(() => root),
-  ]);
-  if (real === null) return { because: cannotOpen.gone };
-  if (!containsPath(realRoot, real).inside) return { because: cannotOpen.outside };
-  return { full: real };
-}
-
-/** A file that cannot be shown. One sentence, and nothing about machinery. */
-function cannotShowFile(because: string): Trouble {
-  return { what: 'I could not open that file.', because, actionLabel: 'Got it' };
-}
-
-/** One path inside a project, or null when it tries to leave. */
-function inside(root: string, file: string): string | null {
-  const full = resolve(root, file);
-  return full === root || full.startsWith(root + sep) ? full : null;
-}
-
-/** The served address, pointed at one page of it. */
-function atPage(address: string, at: unknown): string {
-  if (typeof at !== 'string' || !at.startsWith('/')) return address;
-  return `${address.replace(/\/$/, '')}${at}`;
-}
 
 /* -------------------------------------------------------------------------- */
 /* The ceiling                                                                 */
@@ -5825,26 +4409,6 @@ const runsHere = new Map<string, { key: string; runId: string }>();
 const waitingForTheFolder = new Map<string, readonly WaitingSend[]>();
 
 let runsSoFar = 0;
-
-/**
- * Every terminal this app has open.
- *
- * Output is forwarded to the window as it arrives, chunk by chunk: a terminal
- * is a stream, not a document, and buffering it until something asks would make
- * a build log arrive in one lump at the end.
- */
-const terminals = new Terminals(
-  (chunk) => {
-    const win = mainWindow;
-    if (win === null || win.isDestroyed()) return;
-    win.webContents.send(CHANNEL.terminalData, chunk);
-  },
-  (exit) => {
-    const win = mainWindow;
-    if (win === null || win.isDestroyed()) return;
-    win.webContents.send(CHANNEL.terminalExit, exit);
-  },
-);
 
 /**
  * Take the messages waiting for the folder out of the queue.
@@ -6743,28 +5307,6 @@ function tellThem(title: string, body: string, path: string, sound = false): voi
   }
 }
 
-/** One row on Behaviour or Notifications, narrowed to what it is allowed to
- *  hold. Null for anything this does not recognise, which the caller reads as
- *  "leave the preferences alone". */
-function onePreference(which: unknown, value: unknown): Partial<Preferences> | null {
-  if (which === 'whenRunFinishes' || which === 'whenSomethingNeedsYou') {
-    return { [which]: asTelling(value) };
-  }
-  if (which === 'replyLanguage') {
-    return typeof value === 'string' ? { replyLanguage: value } : null;
-  }
-  if (
-    which === 'nameConversations' ||
-    which === 'snapBeforeApply' ||
-    which === 'notifySound' ||
-    which === 'badgeDock'
-  ) {
-    return typeof value === 'boolean' ? { [which]: value } : null;
-  }
-  if (which === 'customAgents') return { customAgents: asCustomAgents(value) };
-  return null;
-}
-
 /** Once a sitting. macOS may refuse to deliver a notification from a bundle it
  *  has not been told to trust, and silence reads as nothing having happened. */
 let saidNotificationsAreOff = false;
@@ -7415,247 +5957,9 @@ function handle<T>(channel: string, run: (event: IpcMainInvokeEvent, args: unkno
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Connecting an account                                                       */
-/* -------------------------------------------------------------------------- */
-
-/**
- * After connecting: make sure something is actually chosen to think with.
- *
- * Pi binds a model when the session is made and will not pick one later, so an
- * account connected with no model chosen leaves the agent with nothing — and
- * the failure it raises then is "no model selected", which reads to everybody
- * as the account not having worked. Connecting is somebody saying "use this";
- * picking the first thing it offers is what they meant.
- *
- * Only ever fills a blank. A choice already made is never overwritten, and a
- * choice whose provider is still offering it is a choice already made.
- */
-function thinkingFor(preferences: Preferences): ThinkingLevel | undefined {
-  const choice = preferences.model;
-  return choice === null ? undefined : preferences.thinking[modelKey(choice)];
-}
-
-/** The one a catalogue calls its default, or its balanced tier — never the top
- *  of the list, which is as often the priciest as it is the sensible one. */
-function balancedModel(
-  models: readonly { id: string; available: boolean; tier?: string; recommended?: boolean }[],
-): { id: string } | undefined {
-  const here = models.filter((one) => one.available);
-  return (
-    here.find((one) => one.recommended === true) ??
-    here.find((one) => one.tier === 'balanced' || one.tier === 'default') ??
-    undefined
-  );
-}
-
-/** Who can answer: the accounts Pi has, and the agents on this computer. */
-const answering = new Answering(
-  join(app.getPath('userData'), 'agents.json'),
-  () => preferencesNow?.all().customAgents ?? [],
-  () => {
-    if (mainWindow === null || mainWindow.isDestroyed()) return;
-    mainWindow.webContents.send(CHANNEL.connectionChanged);
-  },
-);
-
-setInterval(() => void answering.rest(), 60_000).unref();
-
-/** Everybody who can answer, Pi's own accounts first. */
-async function whoCanAnswer(options: { fresh?: boolean } = {}): Promise<readonly ProviderAuth[]> {
-  await pathIsWide();
-  const [accounts, agents] = await Promise.all([
-    readConnection(await defaultAgentDir(), options),
-    answering.providers(),
-  ]);
-  return [...accounts, ...agents];
-}
-
-/** What one conversation chose for itself, or null while it has chosen nothing. */
-function chosenHere(address: string | null | undefined): ModelChoice | null {
-  if (address == null) return null;
-  return workspaceIndex.conversations[address]?.overrides.model ?? null;
-}
-
-/** Write down what a conversation answers with, so it opens the same way. */
-async function rememberChoice(address: string, model: ModelChoice, thinking: ThinkingLevel): Promise<void> {
-  await loadWorkspaceIndex();
-  const record = workspaceIndex.conversations[address];
-  if (record === undefined) return;
-  workspaceIndex = updateConversation(workspaceIndex, address, {
-    overrides: { ...record.overrides, model, thinking },
-  });
-  await saveWorkspaceIndex();
-}
-
-async function chooseAModelIfNoneIs(): Promise<void> {
-  const prefs = await preferences();
-  const providers = await whoCanAnswer();
-
-  const chosen = prefs.all().model;
-  const stillGood =
-    chosen !== null &&
-    providers.some(
-      (provider) =>
-        provider.providerId === chosen.providerId &&
-        provider.connected &&
-        provider.models.some((model) => model.id === chosen.modelId && model.available),
-    );
-  if (stillGood) return;
-
-  for (const provider of providers) {
-    if (!provider.connected) continue;
-    /* Not simply the first model this provider lists — that can be the most
-       expensive one, and picking it for somebody who has never chosen is a
-       decision nobody made. A model the catalogue marks as the balanced or
-       default one, where there is one; the first available otherwise. */
-    const first = balancedModel(provider.models) ?? provider.models.find((model) => model.available);
-    if (first === undefined) continue;
-    await prefs.change({ model: { providerId: provider.providerId, modelId: first.id } });
-    // Every conversation live in the project in front, not only the one on
-    // screen: a model chosen once is the model chosen for all of them.
-    for (const one of workspaces.current?.held.sessions.open ?? []) {
-      await one.held.useModel({ providerId: provider.providerId, modelId: first.id });
-    }
-    return;
-  }
-}
-
-/** The window hears about every step of a connection as it happens. */
-function sendConnectStep(step: ConnectStep): void {
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send(CHANNEL.connectStep, step);
-}
-
-/** One question asked while connecting, waiting on the window's answer. */
-type PendingPrompt = {
-  resolve: (value: string) => void;
-  reject: (error: Error) => void;
-};
-
-const pendingPrompts = new Map<string, PendingPrompt>();
-
 /** The connection in progress, if any. One at a time: two browser sign-ins
  *  would be two windows nobody is watching. */
 let connecting: AbortController | null = null;
-
-/**
- * The bridge between Pi's login flow and this window.
- *
- * `auth_url` and `device_code` are told to the window *and* opened here, so
- * the browser appears even if the window is busy; the window's paste field is
- * the fallback for when the redirect never makes it back. Every prompt is
- * parked until the window answers with `connectAnswer`.
- */
-function dialogueFor(controller: AbortController): OurAuthInteraction {
-  let serial = 0;
-  return {
-    signal: controller.signal,
-    prompt: (prompt) =>
-      new Promise<string>((resolve, reject) => {
-        const promptId = `prompt-${++serial}`;
-        const pending: PendingPrompt = { resolve, reject };
-        pendingPrompts.set(promptId, pending);
-
-        // A prompt Pi races against something else (a callback server) comes
-        // with its own signal; when it fires, the prompt is over and the race
-        // has been decided elsewhere. "Cancelled" either way, and the login
-        // continues without this branch.
-        let detach: (() => void) | undefined;
-        const cancel = () => reject(new Error('Login cancelled'));
-        if (prompt.signal !== undefined) {
-          if (prompt.signal.aborted) {
-            pendingPrompts.delete(promptId);
-            cancel();
-            return;
-          }
-          prompt.signal.addEventListener('abort', cancel, { once: true });
-          detach = () => prompt.signal?.removeEventListener('abort', cancel);
-        }
-        // The resolution path owns the cleanup, whichever side it came from.
-        pendingPrompts.set(promptId, {
-          resolve: (value) => {
-            detach?.();
-            pendingPrompts.delete(promptId);
-            resolve(value);
-          },
-          reject: (error) => {
-            detach?.();
-            pendingPrompts.delete(promptId);
-            reject(error);
-          },
-        });
-
-        sendConnectStep({
-          type: 'prompt',
-          promptId,
-          kind: prompt.type,
-          message: prompt.message,
-          ...(prompt.type === 'select' || prompt.placeholder === undefined
-            ? {}
-            : { placeholder: prompt.placeholder }),
-          ...(prompt.type === 'select'
-            ? { options: prompt.options.map((one) => ({ id: one.id, label: one.label })) }
-            : {}),
-        });
-      }),
-    notify: (event) => {
-      if (event.type === 'auth_url') {
-        sendConnectStep({ type: 'auth-url', url: event.url, ...(event.instructions === undefined ? {} : { instructions: event.instructions }) });
-        void shell.openExternal(event.url);
-      } else if (event.type === 'device_code') {
-        sendConnectStep({
-          type: 'device-code',
-          userCode: event.userCode,
-          verificationUri: event.verificationUri,
-          ...(event.expiresInSeconds === undefined ? {} : { expiresInSeconds: event.expiresInSeconds }),
-        });
-        void shell.openExternal(event.verificationUri);
-      } else if (event.type === 'info' || event.type === 'progress') {
-        sendConnectStep({ type: 'progress', message: event.message });
-      }
-    },
-  };
-}
-
-/** Every open question is answered no when a connection ends, whichever way
- *  it ended. An unanswered prompt must never outlive the attempt. */
-function abandonPrompts(): void {
-  for (const { reject } of pendingPrompts.values()) reject(new Error('Login cancelled'));
-  pendingPrompts.clear();
-}
-
-/* -------------------------------------------------------------------------- */
-/* Figma, as the agent's own reading of a link                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The Figma token, from the keychain first and the environment second.
- *
- * It used to be read from `process.env` alone, and `widenPath` widens PATH and
- * nothing else — so an app launched from the Dock inherits launchd's
- * environment, which has neither variable in it, and Figma worked only for
- * somebody who started the app from a terminal. Connect → Figma puts it in the
- * keychain; the environment stays as an override for anybody who prefers it.
- */
-function figmaCredential(): string {
-  const kept = kept_secrets?.get(FIGMA_SECRET) ?? null;
-  if (kept !== null && kept.trim() !== '') return kept.trim();
-  return (process.env['FIGMA_TOKEN'] ?? process.env['FIGMA_ACCESS_TOKEN'] ?? '').trim();
-}
-
-/** What the Figma token is filed under. */
-const FIGMA_SECRET = 'figma';
-
-/** The keychain-backed store, once the app is ready. Null until then, and null
- *  on a machine whose keychain will not answer — in which case nothing is kept
- *  and the panel says so rather than writing a token in the clear. */
-let kept_secrets: SecretFile | null = null;
-
-/** Where Pi is told to read provider credentials from, when the keychain is
- *  holding any. Null when it holds none, because handing Pi an empty file reads
- *  as being signed out of everything. */
-let providerAuthPath: string | null = null;
 
 function register(): void {
 
@@ -8935,7 +7239,7 @@ function register(): void {
       return fail(NO_SUCH_ENTRY);
     }
     await loadWorkspaceIndex();
-    workspaceIndex = updateConversation(workspaceIndex, id, { archived: on, updatedAt: Date.now() });
+    setWorkspaceIndex(updateConversation(workspaceIndex, id, { archived: on, updatedAt: Date.now() }));
     await saveWorkspaceIndex();
     const listed = await conversationsInProject(open.path);
     if (!listed.ok) return fail(NOTHING_OPEN);
@@ -8997,9 +7301,9 @@ function register(): void {
       createdBy: 'relink',
       now: Date.now(),
     });
-    workspaceIndex = added.index;
+    setWorkspaceIndex(added.index);
     const verified = await rememberRepo(added.workspace);
-    workspaceIndex = attachConversation(workspaceIndex, asked, verified.workspaceId);
+    setWorkspaceIndex(attachConversation(workspaceIndex, asked, verified.workspaceId));
     await saveWorkspaceIndex();
     // A checkout row still filed under the old folder would spread the
     // conversation out somewhere else again, so it goes: the folder just chosen
@@ -11589,7 +9893,7 @@ function register(): void {
       }
     }
     if (next === workspaceIndex) return done(null);
-    workspaceIndex = next;
+    setWorkspaceIndex(next);
     await saveWorkspaceIndex();
     return done(null);
   });

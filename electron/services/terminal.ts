@@ -259,7 +259,16 @@ export class Terminals {
   /** Windows closes the console and leaves what it was running. */
   private endWhatRuns(these: readonly Held[]): void {
     if (process.platform !== 'win32') return;
-    endTreeNow(...these.filter((one) => one.session.exit === null).map((one) => one.pty.pid));
+    const shells = these.filter((one) => one.session.exit === null).map((one) => one.pty.pid);
+    endTreeNow(...shells);
+    // The app cannot exit while a shell it opened is running.
+    for (const pid of shells) {
+      try {
+        process.kill(pid);
+      } catch {
+        // Already gone.
+      }
+    }
   }
 
   private letGo(id: string, one: Held): boolean {

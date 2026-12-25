@@ -84,6 +84,8 @@ const SCRATCH_DAYS = 7;
 /** Everything under `scratch` that nothing has written to in a week. Run on the
  *  way in, where a sweep costs nobody anything. */
 export async function sweepScratch(): Promise<void> {
+  // A cache earlier versions kept.
+  await rm(join(app.getPath('userData'), 'compiled'), { recursive: true, force: true }).catch(() => undefined);
   const root = join(app.getPath('userData'), 'scratch');
   const cut = Date.now() - SCRATCH_DAYS * 24 * 60 * 60 * 1000;
   const projects = await readdir(root, { withFileTypes: true }).catch(() => []);

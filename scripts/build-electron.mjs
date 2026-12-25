@@ -10,9 +10,8 @@
 // Three builds rather than one, because the files load in different worlds and
 // the module format is not a style choice in either case:
 //
-//   boot    → ESM (.mjs). What Electron starts. Turns V8's compile cache on
-//             and then reaches the shell, which is the whole reason it is a
-//             separate file — see electron/boot.ts.
+//   boot    → ESM (.mjs). What Electron starts. Settles the profile, then
+//             loads the shell.
 //
 //   main    → ESM (.mjs). Pi is an ESM-only package and the adapter reaches it
 //             through a dynamic import. Emitting CommonJS turns that import into

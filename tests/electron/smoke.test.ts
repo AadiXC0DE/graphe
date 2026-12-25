@@ -1617,7 +1617,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       await window.setViewportSize({ width: 1280, height: 800 });
       await window.locator('.shelf__more').filter({ hasText: 'Commands' }).click();
       await window.locator('.commands').waitFor({ timeout: 30_000 });
-      await window.locator('.commands__press').filter({ hasText: 'Terminal' }).click();
+      await window.locator('.commands__tab').filter({ hasText: 'Terminal' }).click();
       await window.locator('.termpane').waitFor({ timeout: 60_000 });
       await window.locator('.xterm-screen').waitFor({ timeout: 60_000 });
 

@@ -16,3 +16,8 @@ export const ON_MAC = SYSTEM === 'mac';
 
 /** A chord as this machine writes it. */
 export const keyed = (chord: Chord): string => saysChord(chord, ON_MAC);
+
+/** The last part of a path, whichever way its separators lean. */
+export function folderName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+}

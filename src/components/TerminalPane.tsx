@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { bridge } from '../lib/bridge';
 import type { TerminalKind, TerminalSession } from '../lib/ipc';
+import { folderName } from '../lib/here';
+import { terminalTheme } from '../lib/terminal-theme';
 import '@xterm/xterm/css/xterm.css';
 import './TerminalPane.css';
 
@@ -16,10 +18,9 @@ type Props = {
 
 export const SAYS = {
   heading: 'Terminal',
-  shell: (name: string) => `${name} in`,
-  start: 'Open a terminal',
-  stop: 'Close terminal',
-  here: 'This is your shell in this workspace. The agent is not watching it.',
+  shell: (name: string, folder: string) => `${name.replace(/\.exe$/i, '')} in ${folder}`,
+  stop: 'End shell',
+  here: 'Your own shell. The agent is not watching it.',
   gone: 'That shell has ended.',
   unavailable: 'No terminal in this build.',
 } as const;
@@ -28,7 +29,7 @@ type Xterm = {
   open(host: HTMLElement): void;
   write(data: string): void;
   onData(listener: (data: string) => void): { dispose(): void };
-  loadAddon?(addon: unknown): void;
+  options?: Record<string, unknown>;
   dispose(): void;
   cols: number;
   rows: number;
@@ -98,10 +99,11 @@ export default function TerminalPane({ workspace, conversation, open, onClose }:
         const one = new Terminal({
           convertEol: false,
           cursorBlink: true,
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-          fontSize: 12,
+          fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() || 'monospace',
+          fontSize: 12.5,
+          lineHeight: 1.25,
           scrollback: 5000,
-          theme: { background: '#00000000' },
+          theme: terminalTheme(),
           // No link handling and no window openers: a sequence printed by a
           // program must not become a way to reach the browser or the clipboard.
           allowProposedApi: false,
@@ -109,6 +111,14 @@ export default function TerminalPane({ workspace, conversation, open, onClose }:
         if (host.current !== null) one.open(host.current);
         made = one;
         term.current = one;
+
+        // The colours are read off the page once, so they are read again when
+        // the page changes its own.
+        const repaint = new MutationObserver(() => {
+          if (one.options !== undefined) one.options.theme = terminalTheme();
+        });
+        repaint.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+        stop.push(() => repaint.disconnect());
 
         const fit = (): void => {
           const element = host.current;
@@ -235,9 +245,10 @@ export default function TerminalPane({ workspace, conversation, open, onClose }:
   return (
     <section className="termpane" aria-label={SAYS.heading}>
       <header className="termpane__head">
-        <h2 className="termpane__title">{SAYS.heading}</h2>
         {session === null ? null : (
-          <p className="termpane__where" title={session.workspace}>{SAYS.shell(session.shell)} {session.workspace.split('/').filter(Boolean).at(-1) ?? session.workspace}</p>
+          <p className="termpane__where" title={session.workspace}>
+            {SAYS.shell(session.shell, folderName(session.workspace))}
+          </p>
         )}
         <p className="termpane__note">{SAYS.here}</p>
         <button type="button" className="termpane__close" disabled={stopping} onClick={() => {

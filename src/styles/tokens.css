@@ -50,7 +50,7 @@
   --font-ui:
     'Satoshi', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
     system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', monospace;
 
   /* One step under --text-xs, for the second line of a chip and nothing bigger.
      It was already in the app as a literal in Attachments.css; it is here now so

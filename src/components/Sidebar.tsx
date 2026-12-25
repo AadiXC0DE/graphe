@@ -9,7 +9,7 @@ import { byDay, foldOlder, matching, needsDayLabels, needsSearch } from '../lib/
 import { keepAsking, mergeInto, offersOwnCopy, OWN_COPY_WORDS } from '../lib/owncopy';
 import { MOST_SHOWN } from './ProjectPicker';
 import './Sidebar.css';
-import { keyed } from '../lib/here';
+import { keyed, folderName } from '../lib/here';
 
 /** A conversation as the shelf reads it. Whether one has been put away is the
  *  shell's to know — it fills this in from the registry on every listing — so
@@ -205,11 +205,6 @@ function Pin({
       )}
     </li>
   );
-}
-
-/** The last part of a path, whichever way its separators lean. */
-function folderName(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 }
 
 function PlusMark() {

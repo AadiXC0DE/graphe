@@ -191,6 +191,8 @@ export default function Commands(props: Props) {
 
   if (!open) return null;
 
+  /** The person's own shell is in front, rather than a record of the agent's. */
+  const inShell = terminal?.open === true;
   const gone = cleared[at] ?? 0;
   const shown = at === 'agent' ? rows.slice(gone) : [];
   const lines =
@@ -204,26 +206,29 @@ export default function Commands(props: Props) {
             key={one.id}
             type="button"
             role="tab"
-            aria-selected={one.id === at}
-            className={`commands__tab ${one.id === at ? 'commands__tab--here' : ''}`}
-            onClick={() => setAt(one.id)}
+            aria-selected={!inShell && one.id === at}
+            className={`commands__tab ${!inShell && one.id === at ? 'commands__tab--here' : ''}`}
+            onClick={() => {
+              setAt(one.id);
+              if (inShell) terminal?.onOpen(false);
+            }}
           >
             {one.title}
           </button>
         ))}
-        <span className="commands__spacer" />
         {terminal === undefined ? null : (
           <button
             type="button"
-            className="commands__press"
-            aria-pressed={terminal.open}
-            title={terminal.open ? terminalWords.hidePanel : terminalWords.showPanel}
-            onClick={() => terminal.onOpen(!terminal.open)}
+            role="tab"
+            aria-selected={inShell}
+            className={`commands__tab ${inShell ? 'commands__tab--here' : ''}`}
+            onClick={() => terminal.onOpen(true)}
           >
             {terminalWords.panel}
           </button>
         )}
-        {server?.address == null ? null : (
+        <span className="commands__spacer" />
+        {inShell || server?.address == null ? null : (
           <button
             type="button"
             className="commands__press"
@@ -232,14 +237,16 @@ export default function Commands(props: Props) {
             {COMMANDS_WORDS.open}
           </button>
         )}
-        {server === null || server.state !== 'running' ? null : (
+        {inShell || server === null || server.state !== 'running' ? null : (
           <button type="button" className="commands__press" onClick={() => onStop(server.id)}>
             {COMMANDS_WORDS.stop}
           </button>
         )}
-        <button type="button" className="commands__press" onClick={clear}>
-          {COMMANDS_WORDS.clear}
-        </button>
+        {inShell ? null : (
+          <button type="button" className="commands__press" onClick={clear}>
+            {COMMANDS_WORDS.clear}
+          </button>
+        )}
         <button
           type="button"
           className="commands__press"
@@ -250,7 +257,7 @@ export default function Commands(props: Props) {
         </button>
       </div>
 
-      {terminal !== undefined && terminal.open ? (
+      {terminal !== undefined && inShell ? (
         <TerminalPane
           workspace={terminal.workspace}
           conversation={terminal.conversation}

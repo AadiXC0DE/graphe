@@ -58,12 +58,12 @@ async function drawer(terminal: {
   return host;
 }
 
-const presses = (where: HTMLElement): readonly HTMLButtonElement[] => [
-  ...where.querySelectorAll<HTMLButtonElement>('.commands__press'),
+const tabs = (where: HTMLElement): readonly HTMLButtonElement[] => [
+  ...where.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
 ];
 
-const pressNamed = (where: HTMLElement, label: string): HTMLButtonElement | undefined =>
-  presses(where).find((one) => one.textContent === label);
+const tabNamed = (where: HTMLElement, label: string): HTMLButtonElement | undefined =>
+  tabs(where).find((one) => one.textContent === label);
 
 describe('the drawer with a shell on offer', () => {
   it('opens on the record, and does not start a shell until somebody asks', async () => {
@@ -72,16 +72,16 @@ describe('the drawer with a shell on offer', () => {
 
     expect(where.querySelector('.termpane')).toBeNull();
     expect(where.querySelector('.commands')?.textContent).toContain(COMMANDS_WORDS.none);
-    const button = pressNamed(where, terminalWords.panel);
+    const button = tabNamed(where, terminalWords.panel);
     expect(button).toBeDefined();
-    expect(button?.getAttribute('aria-pressed')).toBe('false');
+    expect(button?.getAttribute('aria-selected')).toBe('false');
   });
 
   it('swaps the record for the terminal when it is asked for, and back', async () => {
     const onOpen = vi.fn();
     const closed = await drawer({ workspace: '/projects/one', open: false, onOpen });
     await act(async () => {
-      pressNamed(closed, terminalWords.panel)?.click();
+      tabNamed(closed, terminalWords.panel)?.click();
     });
     expect(onOpen).toHaveBeenCalledWith(true);
 
@@ -122,7 +122,7 @@ describe('the drawer with a shell on offer', () => {
         }),
       );
     });
-    expect(pressNamed(host, terminalWords.panel)).toBeUndefined();
+    expect(tabNamed(host, terminalWords.panel)).toBeUndefined();
     expect(host.querySelector('.termpane')).toBeNull();
   });
 });

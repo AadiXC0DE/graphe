@@ -20,6 +20,7 @@ import ActivityLine from '../src/components/ActivityLine';
 import Steps from '../src/components/Steps';
 import type { StepTurn } from '../src/lib/steps';
 import { parseNumstat } from '../src/lib/gitstatus';
+import { shellSource } from './helpers/shell-source';
 
 /** Read from the root: this file runs under jsdom, where `import.meta.url` is
  *  not a file URL. */
@@ -175,7 +176,7 @@ describe('what changed, in lines', () => {
   });
 
   it('is read only when there is something to read', () => {
-    const main = read('electron/main.ts');
+    const main = shellSource();
     const at = main.indexOf('async function readGitStatusWithLines(');
     const block = main.slice(at, main.indexOf('\n}', at));
     expect(block).toContain('if (git === null || !git.dirty) return git;');

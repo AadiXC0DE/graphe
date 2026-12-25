@@ -154,8 +154,8 @@ describe('the door at the seam a turn begins at', () => {
       expect(await session.takeBackQueue()).toEqual({ ok: true, steering: [], followUp: [] });
       session.dispose();
     } finally {
-      rmSync(projectRoot, { recursive: true, force: true });
-      rmSync(agentDir, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 });

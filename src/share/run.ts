@@ -7,9 +7,11 @@
  */
 
 import * as noted from './spawned';
-import { execFile } from 'node:child_process';
-import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { execFile, type ChildProcess } from 'node:child_process';
+
+import { onWindows, searchPath } from '../platform/path';
+import { endTreeNow } from '../platform/processes';
+import { lineShell, startable, type Startable } from '../platform/program';
 
 export type Ran = {
   /** 127 when the helper is not on this computer at all. */
@@ -31,29 +33,12 @@ const NOT_HERE = 127;
  *  wedged helper does not hold a button down all afternoon. */
 const PATIENCE = 8 * 60_000;
 
-/**
- * The places a helper might live, added to whatever we inherited.
- *
- * Same reason as `src/preview/show.ts`: an app opened from the dock inherits
- * almost no path, so everything a person installed is invisible to us while
- * being perfectly visible in their terminal. Exported because a probe that asks
- * "is npm here?" and the child that later runs npm must give the same answer:
- * a check against a narrower path than the one it guards is a check that
- * refuses work the app could have done.
- */
-export function searchPath(): string {
-  const home = homedir();
-  const extra = [
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    join(home, '.volta', 'bin'),
-    join(home, '.local', 'bin'),
-    join(home, '.bun', 'bin'),
-    join(home, '.npm-global', 'bin'),
-  ];
-  const already = (process.env['PATH'] ?? '').split(delimiter).filter(Boolean);
-  return [...new Set([...already, ...extra])].join(delimiter);
-}
+/** Only ever waited out by something that will not go. */
+const END_WAIT = 15_000;
+
+/* Re-exported so a probe that asks "is npm here?" and the child that later
+   runs npm search the same places. */
+export { searchPath };
 
 export type RunOptions = {
   folder: string;
@@ -70,22 +55,34 @@ export type RunOptions = {
   kind?: noted.Kind;
 };
 
+/** One line written for a shell, the way a project writes its checks. */
+export function runLine(line: string, options: RunOptions): Promise<Ran> {
+  return execute(lineShell(line), options);
+}
+
 /** One helper, once. Never throws — a failure is a code and some words. */
 export function runHelper(
   tool: string,
   args: readonly string[],
   options: RunOptions,
 ): Promise<Ran> {
+  return execute(startable(tool, args), options, tool);
+}
+
+function execute(start: Startable, options: RunOptions, tool = start.command): Promise<Ran> {
   return new Promise<Ran>((finished) => {
+    const patience = options.patience ?? PATIENCE;
     const child = execFile(
-      tool,
-      [...args],
+      start.command,
+      start.args,
       {
+        ...start.extra,
         cwd: options.folder,
-        timeout: options.patience ?? PATIENCE,
         maxBuffer: 32 * 1024 * 1024,
         windowsHide: true,
-        ...(options.signal === undefined ? {} : { signal: options.signal }),
+        // On Windows these end the first process alone, so `endWhole` does it.
+        ...(onWindows ? {} : { timeout: patience }),
+        ...(onWindows || options.signal === undefined ? {} : { signal: options.signal }),
         env: {
           ...process.env,
           ...options.also,
@@ -112,6 +109,7 @@ export function runHelper(
         finished({ code, out, errors, said });
       },
     );
+    if (onWindows) endWhole(child, patience, options.signal);
     // Written down while it runs, so quitting can take it with it. A helper
     // that outlives the app spends until it is done with nobody watching.
     noted.started({ pid: child.pid, what: tool, kind: options.kind ?? 'tool' });
@@ -121,4 +119,33 @@ export function runHelper(
       child.stdin?.end(options.input);
     }
   });
+}
+
+/** Stopped or out of time, the helper goes with all it started. It answers when
+ *  the last of that has gone, so nothing is still writing after a stop. */
+function endWhole(child: ChildProcess, patience: number, signal?: AbortSignal): void {
+  const since = Date.now();
+  let harder: ReturnType<typeof setTimeout> | undefined;
+  // What it left running can hold its output open for good.
+  const letGo = (): void => {
+    child.kill();
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+  };
+  const end = (): void => {
+    if (child.pid === undefined || harder !== undefined) return;
+    if (child.exitCode !== null) return letGo();
+    endTreeNow({ pid: child.pid, since });
+    harder = setTimeout(letGo, END_WAIT);
+  };
+  const late = setTimeout(end, patience);
+  if (signal?.aborted === true) end();
+  else signal?.addEventListener('abort', end, { once: true });
+  const settled = (): void => {
+    clearTimeout(late);
+    clearTimeout(harder);
+    signal?.removeEventListener('abort', end);
+  };
+  child.once('close', settled);
+  child.once('error', settled);
 }

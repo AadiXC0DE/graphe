@@ -38,6 +38,7 @@ import {
 } from '../src/agent/advisor';
 import { THINKING_LEVELS } from '../src/lib/thinking';
 import { PreferenceFile, defaultPreferences } from '../src/projects/preferences';
+import { shellSource } from './helpers/shell-source';
 
 const OPUS = { providerId: 'anthropic', modelId: 'claude-opus-4-5' };
 const HAIKU = { providerId: 'anthropic', modelId: 'claude-haiku-4-5' };
@@ -69,7 +70,7 @@ describe('the words', () => {
    *  something else entirely, which reads as a dead end rather than a step. */
   it('says the addition is missing before offering anything, and names where the press lands', () => {
     expect(advisorWords.missing).toMatch(/addition/i);
-    expect(advisorWords.missingAdd).toBe('Add more to Graphe');
+    expect(advisorWords.missingAdd).toBe('Browse add-ons');
   });
 });
 
@@ -240,7 +241,7 @@ describe('remembering the choice', () => {
   };
 
   afterEach(async () => {
-    for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+    for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('starts with nobody advising', async () => {
@@ -375,14 +376,14 @@ describe('turning the advisor on and off mid-conversation', () => {
 });
 
 describe('every conversation gets the advisor, including a canvas one', () => {
-  const main = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const main = shellSource();
 
   it('is passed at every place a session is opened', () => {
     // A canvas opens its conversation through the same handler a tab does, so
     // "does the canvas use the advisor" is the same question as "does chat".
-    // Every session goes through `openSession`, which picks the process and
+    // Every session goes through `answering.open`, which picks the process and
     // builds the same options either way.
-    const opens = main.match(/openSession\(\{/g)?.length ?? 0;
+    const opens = main.match(/answering\.open\(\{/g)?.length ?? 0;
     const carried = main.match(/advisor: (?:prefs\.advisor|\(await preferences\(\)\)\.all\(\)\.advisor)/g)?.length ?? 0;
     expect(opens).toBeGreaterThan(0);
     expect(carried).toBe(opens);
@@ -390,7 +391,7 @@ describe('every conversation gets the advisor, including a canvas one', () => {
 
   it('and so is how long it thinks', () => {
     const paced = main.match(/advisorThinking: (?:prefs\.advisorThinking|\(await preferences\(\)\)\.all\(\)\.advisorThinking)/g)?.length ?? 0;
-    expect(paced).toBe(main.match(/openSession\(\{/g)?.length ?? 0);
+    expect(paced).toBe(main.match(/answering\.open\(\{/g)?.length ?? 0);
   });
 });
 
@@ -432,7 +433,7 @@ describe('how readily the advisor is asked', () => {
  * the same checklist.
  */
 describe('the plan the advisor reads', () => {
-  const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const MAIN = shellSource();
 
   /* It used to travel with the typed message, so a steer carried it, a retry
      after a rate limit did not, and neither did anything after the conversation

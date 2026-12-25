@@ -18,11 +18,12 @@ import { POINT_PATH, POINTER_MARK, type Pointed } from '../src/preview/point';
 import { serveFolder } from '../src/preview/serve';
 import { lookAt } from '../src/preview/show';
 import { ago, agoInSentence, clockTime } from '../src/lib/when';
+import { linksFiles } from './helpers/system';
 
 const madeFolders: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function newFolder(): Promise<string> {
@@ -231,7 +232,7 @@ describe('S-02 serving what was made', () => {
     }
   });
 
-  it('will not follow a link out of the folder either', async () => {
+  it.runIf(linksFiles)('will not follow a link out of the folder either', async () => {
     const around = await newFolder();
     await put(around, 'secrets.env', 'API_KEY=hunter2');
     const site = path.join(around, 'site');

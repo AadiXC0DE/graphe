@@ -38,22 +38,12 @@
  * about it costs them their confidence in the change itself.
  */
 
-import { BrowserWindow, nativeImage, type NativeImage } from 'electron';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { BrowserWindow, type NativeImage } from 'electron';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 
-import { saysHowItHolds, WIDTHS, type Look, type Width } from '../design/widths';
 import { makeAndServe } from '../preview/show';
-import { alsoSay, saysItMissed, type Recording } from './flow';
-import { record, type Camera } from './recorder';
-import { comparePictures, realSize, type Bitmap, type ChangedArea } from './regions';
+import { realSize, type Bitmap } from './bitmap';
 import { shotFile, shotsFolder } from './shots';
-import {
-  DRAIN_WATCHING,
-  readDrained,
-  START_WATCHING,
-  STOP_WATCHING,
-  WATCHING_SCRIPT,
-} from './watching';
 
 /** Wide enough to be the desktop layout, short enough that a long page does not
  *  become a picture nobody can see the top of. */
@@ -81,11 +71,6 @@ export type Picture = {
   height: number;
 };
 
-export type Difference = {
-  areas: readonly ChangedArea[];
-  fraction: number;
-};
-
 function bitmapOf(image: NativeImage): Bitmap {
   const size = image.getSize();
   return { width: size.width, height: size.height, data: image.toBitmap() };
@@ -98,25 +83,6 @@ function bitmapOf(image: NativeImage): Bitmap {
 function thumbnailOf(image: NativeImage): string {
   const small = image.resize({ width: THUMB, quality: 'good' });
   return `data:image/jpeg;base64,${small.toJPEG(72).toString('base64')}`;
-}
-
-export function pictureAsDataUri(bytes: Buffer): string {
-  return `data:image/png;base64,${bytes.toString('base64')}`;
-}
-
-/** A picture off the disk, as a data URI the window can draw.
- *
- *  Data rather than a `file://` address because the shipped window runs under a
- *  content policy that allows `img-src 'self' data: blob:` and nothing else —
- *  see `applyContentPolicy` in electron/main.ts. Handing the renderer a path
- *  into somebody's project folder would also be handing it a path into
- *  somebody's project folder. */
-export async function readPicture(file: string): Promise<string | null> {
-  try {
-    return pictureAsDataUri(await readFile(file));
-  } catch {
-    return null;
-  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -156,7 +122,7 @@ function measured(reading: unknown, key: string): number | null {
  * Load an address in a window nobody can see, and photograph it.
  *
  * Its own session partition, and that is not incidental. The shipped app
- * installs a content policy on the *default* session (electron/main.ts), which
+ * installs a content policy on the *default* session (electron/shell/window.ts), which
  * is right for our own window and wrong for somebody else's site: a designer's
  * page with a web font or an inline script would be photographed with the font
  * missing and the script blocked, and they would be looking at a picture of
@@ -309,155 +275,13 @@ export async function capture(request: CaptureRequest): Promise<Captured | null>
 /* The same page, three times                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** One width, photographed and measured. Failure is this width's own: it comes
- *  back as a `Look` with no picture rather than as a thrown error, so the two
- *  that did come out are still worth showing. */
-async function lookAt(address: string, size: Width): Promise<Look> {
-  const named = { id: size.id, name: size.name, width: size.width };
-  try {
-    const taken = await photograph(address, { width: size.width, height: size.height });
-    if (taken === null) return { ...named, shot: null, trouble: null };
-
-    const wide = taken.contentWidth;
-    return {
-      ...named,
-      shot: pictureAsDataUri(taken.image.toPNG()),
-      // A hair over the edge and a layout that has never met this width are both
-      // sideways scroll, and reading the same about them is how a real fault
-      // gets ignored.
-      trouble: wide === null ? null : saysHowItHolds(size.name, size.width, wide),
-    };
-  } catch {
-    return { ...named, shot: null, trouble: null };
-  }
-}
-
-/**
- * The same address at every size worth looking at.
- *
- * The sizes are the project's own where it has said what they are, and the
- * three defaults where it has not. One window at a time rather than all of them
- * at once: each is somebody else's site rendering offscreen, and holding four
- * open to save a second is the kind of saving that shows up as a fan.
- */
-export async function lookAtEveryWidth(
-  address: string,
-  sizes: readonly Width[] = WIDTHS,
-): Promise<readonly Look[]> {
-  const looks: Look[] = [];
-  for (const size of sizes) looks.push(await lookAt(address, size));
-  return looks;
-}
 
 /* -------------------------------------------------------------------------- */
 /* Watching somebody use it                                                    */
 /* -------------------------------------------------------------------------- */
 
-/** How wide a frame is kept. A run is dozens of pictures and each one is
- *  evidence rather than a pixel comparison, so it is a photograph at a size
- *  somebody can look at, not the whole retina buffer forty times over. */
-const FRAME_WIDTH = 900;
 
-function framePicture(image: NativeImage): string {
-  const size = image.getSize();
-  const small =
-    size.width > FRAME_WIDTH ? image.resize({ width: FRAME_WIDTH, quality: 'good' }) : image;
-  return `data:image/jpeg;base64,${small.toJPEG(78).toString('base64')}`;
-}
 
-/** Whatever is showing the page. Described by what it can do rather than by
- *  what it is, so the bookkeeping around one can be tested without opening a
- *  window. */
-export type Showing = {
-  capturePage: () => Promise<NativeImage>;
-  executeJavaScript: (code: string, userGesture?: boolean) => Promise<unknown>;
-};
-
-/** A camera pointed at a view that is already open. */
-export function cameraOn(showing: Showing): Camera {
-  return {
-    snap: async () => {
-      const image = await waitFor(showing.capturePage(), 8000);
-      if (image === null || image.isEmpty()) return null;
-      return framePicture(image);
-    },
-  };
-}
-
-/** How often the page is asked what has happened. Short enough that a press and
- *  the picture of what it did are the same moment. */
-const POLL = 150;
-
-export type Watching = {
-  /** Stop, wait for the pictures still in flight, and hand back the run. */
-  stop: () => Promise<Recording>;
-};
-
-/**
- * Record somebody using the page in front of them.
- *
- * The page keeps its own short list of what it saw and is emptied on a timer
- * rather than reaching back to us. Nothing has to be given a channel, and it
- * works the same on a page we serve and on a server the designer runs
- * themselves — which is most of them.
- */
-export async function watchWhileUsed(
-  showing: Showing,
-  options: { says?: string } = {},
-): Promise<Watching> {
-  const taking = record({ camera: cameraOn(showing), says: options.says });
-  let missed = 0;
-
-  const install = async (): Promise<void> => {
-    await showing.executeJavaScript(WATCHING_SCRIPT, true).catch(() => {});
-    await showing.executeJavaScript(START_WATCHING, true).catch(() => {});
-  };
-
-  const ask = async (): Promise<void> => {
-    const answer = await showing.executeJavaScript(DRAIN_WATCHING, true).catch(() => null);
-    const drained = readDrained(answer);
-    missed += drained.missed;
-    for (const doing of drained.doings) taking.saw(doing);
-    // A page that has moved on has lost the script with it, and the new page
-    // opening is the first state of it.
-    if (drained.gone) await install();
-  };
-
-  await install();
-  const timer = setInterval(() => void ask(), POLL);
-
-  return {
-    stop: async () => {
-      clearInterval(timer);
-      await ask();
-      await showing.executeJavaScript(STOP_WATCHING, true).catch(() => {});
-      const run = await taking.finish();
-      return missed === 0 ? run : { ...run, note: alsoSay(run.note, saysItMissed(missed)) };
-    },
-  };
-}
-
-/** A picture as it is on disk, read back into pixels and a thumbnail. Used for
- *  the older half of a pair when the app has been restarted, or the project
- *  reopened, since it was taken. */
-export async function readShot(
-  file: string,
-): Promise<{ bitmap: Bitmap; thumbnail: string } | null> {
-  try {
-    const image = nativeImage.createFromPath(file);
-    if (image.isEmpty()) return null;
-    return { bitmap: bitmapOf(image), thumbnail: thumbnailOf(image) };
-  } catch {
-    return null;
-  }
-}
-
-/** What moved between two pictures. Empty when either of them cannot be read,
- *  which reads downstream as "nothing to point at" rather than as a failure. */
-export function whatMoved(before: Bitmap | null, after: Bitmap | null): Difference {
-  if (before === null || after === null) return { areas: [], fraction: 0 };
-  return comparePictures(before, after);
-}
 
 /** Pictures nobody needs any more. Failing to delete one is not worth a word:
  *  it is a file in a folder the user never opens. */

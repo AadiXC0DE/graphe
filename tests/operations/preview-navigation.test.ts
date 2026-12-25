@@ -4,17 +4,17 @@
  * restrictions hold, and that navigation and open-window permissions are tested
  * against hostile local pages. The rules that decide a preview page's *address*
  * are pure and are checked here; the restrictions themselves live in
- * `electron/main.ts` and are not reachable from a node test:
+ * the shell and are not reachable from a node test:
  *
- * - `guardNavigation` (:859) cancels any navigation that is not ours, hands
+ * - `guardNavigation` cancels any navigation that is not ours, hands
  *   `http(s)` window-open requests to the OS browser and denies window.open;
- *   it is attached to every web contents through `web-contents-created` (:12025).
- * - `makePageView` (:1008) builds the page view with `contextIsolation: true`,
+ *   it is attached to every web contents through `web-contents-created`.
+ * - `makePageView` builds the page view with `contextIsolation: true`,
  *   `nodeIntegration: false`, `sandbox: true`, `webviewTag: false` and a preload
  *   that exposes nothing (`electron/pagepreload.ts`).
- * - `applyContentPolicy` (:886) and `applyPermissionPolicy` (:923) are installed
+ * - `applyContentPolicy` and `applyPermissionPolicy` are installed
  *   on `session.defaultSession` only. The page view runs in
- *   `persist:graphe-page` (:983), which has no permission handler of its own, and
+ *   `persist:graphe-page`, which has no permission handler of its own, and
  *   `applyContentPolicy` returns early outside a packaged build.
  *
  * Those three need a real Electron process with a real page; the only harness
@@ -49,7 +49,7 @@ describe('what the pane will go to', () => {
   });
 
   /* `asAddress` allows http and https and nothing else, and `pageAt`
-     (electron/main.ts) asks the same rule at the one place that would hand an
+     (electron/ipc/page.ts) asks the same rule at the one place that would hand an
      address to `loadURL` — the window's address bar hands over what somebody
      typed, so `file:///etc/passwd` is not a page the pane will open. */
   it('refuses a local file as a page', () => {

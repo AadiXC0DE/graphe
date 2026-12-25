@@ -19,11 +19,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { CHANNEL } from '../src/lib/ipc';
+import { shellSource } from './helpers/shell-source';
 
 const read = (name: string): string =>
   readFileSync(fileURLToPath(new URL(`../${name}`, import.meta.url)), 'utf8');
 
-const main = read('electron/main.ts');
+const main = shellSource();
 const preload = read('electron/preload.ts');
 const bridge = read('src/lib/bridge.ts');
 const app = read('src/App.tsx');

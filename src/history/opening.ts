@@ -13,6 +13,7 @@
  */
 
 import { readdir, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 
 /** Past either of these and it is not one project, whatever it is called. */
@@ -49,6 +50,12 @@ const SCRATCH_ROOTS = new Set(['/tmp', '/private/tmp', '/var/tmp', '/private/var
 
 const ICLOUD = 'library/mobile documents';
 
+/** The same idea on a Windows disk, below the drive letter. */
+const WINDOWS_ROOTS = new Set(['windows', 'program files', 'program files (x86)', 'programdata', 'users']);
+
+/** OneDrive, and the home folders Windows quietly moves inside it. */
+const ONEDRIVE = /^onedrive[^/]*(\/(desktop|documents|pictures))?$/;
+
 /** Trailing separators, `~`, and `.` segments off; nothing here touches disk. */
 function tidy(folder: string, home: string): string {
   const expanded =
@@ -76,7 +83,13 @@ export function refusedFolder(folder: string, home: string): string | null {
   if (lower === '/volumes' || /^\/volumes\/[^/]+$/.test(lower)) return openingWords.disk;
   if (at === mine) return openingWords.home;
   if (SYSTEM_ROOTS.has(lower)) return openingWords.system;
-  if (SCRATCH_ROOTS.has(lower)) return openingWords.scratch;
+  if (SCRATCH_ROOTS.has(lower) || at === tidy(tmpdir(), home)) return openingWords.scratch;
+  const onDrive = /^[a-z]:\\([^\\]+)(\\.*)?$/.exec(lower);
+  if (onDrive !== null && WINDOWS_ROOTS.has(onDrive[1] ?? '')) {
+    // `C:\Users` is the system's and so is all of `C:\Windows`; a person's own
+    // folder under `C:\Users` is not.
+    if (onDrive[1] !== 'users' || onDrive[2] === undefined) return openingWords.system;
+  }
 
   const inside = under(mine, at);
   if (inside === null) return null;
@@ -84,7 +97,8 @@ export function refusedFolder(folder: string, home: string): string | null {
   // iCloud first: `library` on its own is a system folder, but the drive people
   // actually keep work in lives several segments down inside it.
   if (inside === ICLOUD || new RegExp(`^${ICLOUD}/[^/]+$`).test(inside)) return openingWords.cloud;
-  if (inside === 'library') return openingWords.system;
+  if (inside === 'library' || /^appdata(\/(local|roaming|locallow))?$/.test(inside)) return openingWords.system;
+  if (ONEDRIVE.test(inside)) return openingWords.kept(path.basename(at));
   if (KEPT_FOLDERS.has(inside)) return openingWords.kept(path.basename(at));
   return null;
 }

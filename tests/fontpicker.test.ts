@@ -10,8 +10,6 @@
  *  Source text, not behaviour: the shell's `local-fonts` permission policy; no behavioural test can reach it — it is applied when the shell makes the window, which no test opens.
  */
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -20,6 +18,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import AppearanceBand from '../src/components/AppearanceBand';
 import FontPicker, { FONT_WORDS } from '../src/components/FontPicker';
 import { appearanceWords, defaultAppearance, SYSTEM_FONT } from '../src/design/appearance';
+import { shellSource } from './helpers/shell-source';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -213,7 +212,7 @@ describe('the window it runs in', () => {
   it('is allowed to read the fonts installed on the computer', () => {
     // Read from the working directory: under jsdom, import.meta.url is a URL
     // no file reader will take.
-    const main = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+    const main = shellSource();
     const at = main.indexOf('function applyPermissionPolicy');
     expect(at).toBeGreaterThan(-1);
     expect(main.slice(at, at + 900)).toContain("'local-fonts'");

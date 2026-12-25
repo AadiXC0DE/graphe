@@ -4,7 +4,7 @@
  * what was asked, and that pressing one returns to the right chat. Two of those
  * three are decided in a pure module and are held here: `saysNotice`
  * (src/work/unattended.ts:233) builds the only title and body the shell ever
- * hands to `new Notification` (electron/main.ts:6875). The owner is the
+ * hands to `new Notification` (electron/shell/notify.ts). The owner is the
  * project's own name and stays in the title; every body is trimmed, flattened
  * onto one line and capped.
  *

@@ -6,6 +6,7 @@
  *  tested is that a configured server actually answers. */
 
 import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { importable } from './helpers/system';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -42,7 +43,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const madeFolders: string[] = [];
 afterAll(async () => {
-  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function newFolder(): Promise<string> {
@@ -95,7 +96,7 @@ await server.connect(new StdioServerTransport());
 
 async function stubServer(): Promise<string> {
   const folder = await newFolder();
-  const sdk = resolve('node_modules/@modelcontextprotocol/sdk/dist/esm');
+  const sdk = importable(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'));
   const file = join(folder, 'server.mjs');
   await writeFile(file, STUB_SERVER(sdk), 'utf8');
   return file;
@@ -281,7 +282,7 @@ describe('connecting a tool from the panel', () => {
 describe('checking a server', () => {
   it('says what it offers when it starts', async () => {
     const folder = await newFolder();
-    const sdk = await realpath(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'));
+    const sdk = importable(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'));
     const server = join(folder, 'server.mjs');
     await writeFile(server, STUB_SERVER(sdk), 'utf8');
 
@@ -460,7 +461,7 @@ await server.connect(new StdioServerTransport());
 describe('a tool starts in the project it belongs to', () => {
   it('starts a server in the project folder, not wherever the app was launched from', async () => {
     const folder = await newFolder();
-    const sdk = resolve('node_modules/@modelcontextprotocol/sdk/dist/esm');
+    const sdk = importable(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'));
     const file = join(folder, 'where.mjs');
     await writeFile(file, WHERE_SERVER(sdk), 'utf8');
 

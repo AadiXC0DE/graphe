@@ -41,8 +41,12 @@ const SHELL_EXPANSION = /[$`]/;
 /** The Windows form of the same idea: %USERPROFILE%, %APPDATA%, %TEMP%. */
 const WINDOWS_EXPANSION = /%[A-Za-z_][A-Za-z0-9_]*%/;
 
-/** Windows drive letters. `C:\Users\...` is never inside a project on any OS we ship to. */
+/** A drive letter, with or without the separator that makes it absolute. */
 const DRIVE_LETTER = /^[A-Za-z]:/;
+/** `C:/...`. `C:thing` is relative to wherever that drive was last left. */
+const DRIVE_ROOT = /^[A-Za-z]:\//;
+/** `//server/share` and `//wsl.localhost/Ubuntu`. */
+const NETWORK_ROOT = /^\/\/[^/]/;
 
 /** Files that hold keys, passwords and sign-in details. We never read these,
  *  even when they sit inside the project. Secrets go through the named form. */
@@ -110,11 +114,13 @@ export function isAbsolutePath(input: string): boolean {
   return input.startsWith('/') || DRIVE_LETTER.test(input);
 }
 
-/** Resolve `.` and `..` without asking the disk anything. */
+/** Resolve `.` and `..` without asking the disk anything. The drive or the
+ *  network share stays on the front, and nothing climbs above it. */
 export function normalizePosixPath(input: string): string {
-  const absolute = input.startsWith('/');
+  const drive = DRIVE_ROOT.test(input) ? `${input.slice(0, 2).toUpperCase()}/` : '';
+  const front = drive !== '' ? drive : NETWORK_ROOT.test(input) ? '//' : input.startsWith('/') ? '/' : '';
   const out: string[] = [];
-  for (const segment of input.split('/')) {
+  for (const segment of input.slice(drive.length).split('/')) {
     if (segment === '' || segment === '.') continue;
     if (segment === '..') {
       out.pop();
@@ -122,15 +128,53 @@ export function normalizePosixPath(input: string): string {
     }
     out.push(segment);
   }
-  if (absolute) return `/${out.join('/')}`;
+  if (front !== '') return `${front}${out.join('/')}`;
   return out.length === 0 ? '.' : out.join('/');
+}
+
+/** Whether a folder is one Windows would hand us. The guard is told the root
+ *  and nothing about the machine, and the root says it. */
+function onWindows(root: string): boolean {
+  return DRIVE_ROOT.test(root) || NETWORK_ROOT.test(root);
+}
+
+/** Git's own bash spells `C:/work` as `/c/work`. Any other path from the top
+ *  of the disk is somewhere this project is not. */
+function fromBash(clean: string): string {
+  const drive = /^\/([A-Za-z])(?=\/|$)/.exec(clean);
+  return drive === null ? clean : `${(drive[1] ?? '').toUpperCase()}:/${clean.slice(3)}`;
 }
 
 /** Where a location would land if the project folder were the starting point. */
 export function resolveAgainst(projectRoot: string, candidate: string): string {
-  const clean = toPosix(candidate);
-  const joined = isAbsolutePath(clean) ? clean : `${toPosix(projectRoot)}/${clean}`;
+  const root = toPosix(projectRoot);
+  const clean = onWindows(root) ? fromBash(toPosix(candidate)) : toPosix(candidate).replace(/^\/+/, '/');
+  const joined = isAbsolutePath(clean) ? clean : `${root.replace(/\/$/, '')}/${clean}`;
   return normalizePosixPath(joined);
+}
+
+/**
+ * Whether Windows would open something other than the name as written.
+ *
+ * It drops trailing dots and spaces, reads `name:stream` as a second file
+ * behind the first, answers to `ENV~1` for `.env`, and gives a handful of
+ * names to devices. Each is a way to say one path and reach another.
+ */
+function namesSomethingElse(inside: string): boolean {
+  return inside
+    .split('/')
+    .some(
+      (segment) =>
+        /[. ]$/.test(segment) ||
+        segment.includes(':') ||
+        /~\d/.test(segment) ||
+        /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(segment),
+    );
+}
+
+/** The name a file is really kept under, whatever was written after it. */
+function plainName(segment: string): string {
+  return segment.replace(/(.):.*$/, '$1').replace(/(.)[. ]+$/, '$1');
 }
 
 function hasControlCharacters(input: string): boolean {
@@ -168,8 +212,10 @@ function fullyDecode(input: string): string | null {
 }
 
 function within(root: string, target: string): boolean {
-  if (root === '/') return target.startsWith('/');
-  return target === root || target.startsWith(`${root}/`);
+  if (root.endsWith('/')) return target.toLowerCase().startsWith(root.toLowerCase());
+  // The Windows disk does not tell `Src` from `src`, so neither can we.
+  const [from, to] = onWindows(root) ? [root.toLowerCase(), target.toLowerCase()] : [root, target];
+  return to === from || to.startsWith(`${from}/`);
 }
 
 /**
@@ -184,7 +230,7 @@ export function containsPath(projectRoot: string, candidate: string): PathCheck 
     return { inside: false, resolved: null, reason: NO_ROOT };
   }
   const root = normalizePosixPath(toPosix(rootText));
-  if (!root.startsWith('/')) {
+  if (!root.startsWith('/') && !DRIVE_ROOT.test(root)) {
     return { inside: false, resolved: null, reason: NO_ROOT };
   }
 
@@ -209,6 +255,17 @@ export function containsPath(projectRoot: string, candidate: string): PathCheck 
     if (!within(root, candidateResolved)) {
       return { inside: false, resolved: candidateResolved, reason: OUTSIDE_PROJECT };
     }
+    if (onWindows(root)) {
+      // The text as well as where it lands: resolving can drop the segment
+      // that was the trick.
+      const written = toPosix(form).replace(DRIVE_ROOT, '').split('/');
+      const kept = written.filter((one) => one !== '.' && one !== '..').join('/');
+      const beyond = candidateResolved.slice(root.length);
+      const absolute = isAbsolutePath(toPosix(form));
+      if (namesSomethingElse(beyond) || (!absolute && namesSomethingElse(kept))) {
+        return { inside: false, resolved: candidateResolved, reason: UNRESOLVABLE };
+      }
+    }
     resolved = candidateResolved;
   }
   return { inside: true, resolved };
@@ -222,7 +279,8 @@ export function isInsideProject(projectRoot: string, candidate: string): boolean
 export function isProjectRoot(projectRoot: string, candidate: string): boolean {
   const check = containsPath(projectRoot, candidate);
   if (!check.inside || check.resolved === null) return false;
-  return check.resolved === normalizePosixPath(toPosix(projectRoot.trim()));
+  const root = normalizePosixPath(toPosix(projectRoot.trim()));
+  return within(root, check.resolved) && within(check.resolved, root);
 }
 
 /** Does this file hold keys, passwords or sign-in details? */
@@ -238,13 +296,13 @@ export function isProjectRoot(projectRoot: string, candidate: string): boolean {
  */
 export function isEnvFile(candidate: string): boolean {
   const path = toPosix(candidate).toLowerCase();
-  const basename = path.split('/').filter((segment) => segment !== '').pop() ?? '';
+  const basename = plainName(path.split('/').filter((segment) => segment !== '').pop() ?? '');
   return basename === '.env' || basename.startsWith('.env.');
 }
 
 export function isCredentialPath(candidate: string): boolean {
   const path = toPosix(candidate).toLowerCase();
-  const segments = path.split('/').filter((segment) => segment !== '');
+  const segments = path.split('/').filter((segment) => segment !== '').map(plainName);
   const basename = segments[segments.length - 1] ?? '';
 
   if (CREDENTIAL_BASENAMES.has(basename)) return true;
@@ -275,12 +333,12 @@ export function isCredentialPath(candidate: string): boolean {
  *  nothing here grants a write. */
 export function isAgentFolder(candidate: string, agentFolder?: string): boolean {
   const path = normalizePosixPath(toPosix(candidate));
-  if (!path.startsWith('/')) return false;
+  if (!isAbsolutePath(path)) return false;
 
   const given = (agentFolder ?? '').trim();
   if (given !== '') {
     const root = normalizePosixPath(toPosix(given));
-    if (root.startsWith('/') && root !== '/' && within(root, path)) return true;
+    if (isAbsolutePath(root) && !root.endsWith('/') && within(root, path)) return true;
   }
 
   const segments = path.split('/');
@@ -291,7 +349,7 @@ export function isAgentFolder(candidate: string, agentFolder?: string): boolean 
  *  sign-ins are kept. */
 export function isSignInStore(candidate: string): boolean {
   const segments = toPosix(candidate).toLowerCase().split('/');
-  return (segments[segments.length - 1] ?? '') === 'auth.json';
+  return plainName(segments[segments.length - 1] ?? '') === 'auth.json';
 }
 
 /** The private record a project's history is kept in.
@@ -303,7 +361,7 @@ export function isSignInStore(candidate: string): boolean {
  *  match — only the folder itself, or the pointer standing in for it. */
 export function isHistoryStore(candidate: string): boolean {
   const path = toPosix(candidate).toLowerCase();
-  return path.split('/').some((segment) => segment === '.git');
+  return path.split('/').some((segment) => plainName(segment) === '.git' || /^git~\d/.test(segment));
 }
 
 /** Files that end up in the browser, where anyone visiting the site can read them.

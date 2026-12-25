@@ -27,6 +27,7 @@ import type {
   ConnectionState,
   FoundAccount,
   ProviderMethod,
+  Where,
 } from '../lib/ipc';
 
 export type Connect = {
@@ -45,6 +46,8 @@ export type Connect = {
   /** The current `open`, reachable from the callbacks declared above it. */
   opens: MutableRefObject<((path: string) => Promise<void>) | null>;
   setState: Dispatch<SetStateAction<ConnectionState | null>>;
+  /** Which conversation is being asked about: each answers with its own model. */
+  about(where: Where): void;
   refresh(fresh?: boolean): Promise<void>;
   show(): void;
   close(): void;
@@ -85,11 +88,25 @@ export function useConnect(): Connect {
   /** Ask the shell for the whole state of "who can think for me". Rebuilt
    *  after every connect, disconnect and model choice — the shell owns the
    *  truth, and the window's job is to draw it, not to remember it. */
+  const where = useRef<Where>({});
   const refresh = useCallback((fresh = false) => {
-    return bridge.connection(fresh).then((answer) => {
-      if (answer.ok) setState(answer.value);
+    const asked = where.current;
+    return bridge.connection(fresh, asked).then((answer) => {
+      // Somebody moved to another conversation while this one was answering.
+      if (answer.ok && where.current === asked) setState(answer.value);
     });
   }, []);
+
+  const about = useCallback(
+    (next: Where) => {
+      where.current = next;
+      void refresh();
+    },
+    [refresh],
+  );
+
+  // An agent has said which models it has, or an account changed.
+  useEffect(() => bridge.onConnectionChanged(() => void refresh()), [refresh]);
 
   useEffect(() => {
     void refresh();
@@ -248,6 +265,7 @@ export function useConnect(): Connect {
     importing,
     opens,
     setState,
+    about,
     refresh,
     show,
     close,
@@ -261,7 +279,7 @@ export function useConnect(): Connect {
     arrived,
     resume,
   }), [
-    open, state, step, busy, failure, discovered, importing, refresh, show, close,
+    open, state, step, busy, failure, discovered, importing, about, refresh, show, close,
     start, answer, cancel, bringOver, forget, troubled, waitFor, arrived, resume,
   ]);
 }

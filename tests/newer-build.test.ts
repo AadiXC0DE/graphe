@@ -13,8 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { CHANNEL } from '../src/lib/ipc';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const preload = readFileSync(
   fileURLToPath(new URL('../electron/preload.ts', import.meta.url)),
   'utf8',
@@ -52,7 +53,7 @@ describe('a newer build', () => {
   });
 
   it('names the upgrade in one place, so the row and the notice cannot drift', () => {
-    expect(main).toContain("const UPGRADE = 'brew upgrade --cask graphe';");
-    expect(main).toContain('because: `Upgrade with ${UPGRADE}.`');
+    expect(main).toContain("const UPGRADE = process.platform === 'darwin' ? 'brew upgrade --cask graphe' : null;");
+    expect(main).toContain('`Upgrade with ${UPGRADE}.`');
   });
 });

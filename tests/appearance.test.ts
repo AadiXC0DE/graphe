@@ -44,7 +44,6 @@ describe('AP-01 every value written is a value something reads', () => {
       defaultAppearance,
       like({ density: 'compact', radius: 'sharp', motion: 'off' }),
       like({ density: 'spacious', radius: 'round', contrast: 'high' }),
-      like({ finish: 'glass' }),
     ]) {
       for (const name of Object.keys(tokensFor(one))) {
         expect(declared.has(name), `${name} is written but nothing declares it`).toBe(true);
@@ -255,12 +254,6 @@ describe('AP-08 five presets, five windows', () => {
     const graphe = madeFor({ ...defaultAppearance, ...PRESETS[0]?.is });
     for (const preset of PRESETS.slice(1)) {
       const made = madeFor({ ...defaultAppearance, ...preset.is });
-      if (preset.id === 'glass') {
-        // Glass is Graphe seen through the desktop, so its ground is thinned
-        // rather than moved.
-        expect(tokensFor({ ...defaultAppearance, ...preset.is })['--bg']).toContain('color-mix');
-        continue;
-      }
       expect(made.bg, `${preset.id} against graphe`).not.toBe(graphe.bg);
     }
   });

@@ -70,8 +70,6 @@
   text-align: left;
   font-size: var(--text-2xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 
@@ -92,8 +90,6 @@
   border-bottom: 1px solid var(--border);
   font-size: var(--text-2xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 

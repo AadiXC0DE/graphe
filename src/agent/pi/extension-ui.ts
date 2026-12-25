@@ -21,6 +21,7 @@
  */
 
 import type { ExtensionAnswer, ExtensionAsk } from '../../lib/extension-ask';
+import { toPosix } from '../guard/paths';
 
 export type { ExtensionAnswer, ExtensionAsk };
 
@@ -208,7 +209,7 @@ export function whoCalled(
 ): string | null {
   if (stack === undefined || known.length === 0) return null;
   for (const line of stack.split('\n')) {
-    const found = /\(?(?:file:\/\/)?([^)\s]+?\.(?:mjs|cjs|js|ts))(?::\d+){0,2}\)?$/.exec(line.trim());
+    const found = /\(?(?:file:\/\/(?:\/(?=[A-Za-z]:))?)?([^)\s]+?\.(?:mjs|cjs|js|ts))(?::\d+){0,2}\)?$/.exec(line.trim());
     if (found === null) continue;
     let where = found[1] ?? '';
     try {
@@ -219,15 +220,18 @@ export function whoCalled(
     // The entry file, or any module in the same folder: an add-on's own files
     // still are the add-on. The separator matters — a folder called `notice` is
     // not the add-on called `notices`.
+    where = toPosix(where);
     const inside = known.filter((one) => {
-      const folder = one.where.slice(0, one.where.lastIndexOf('/') + 1);
+      const entry = toPosix(one.where);
+      const folder = entry.slice(0, entry.lastIndexOf('/') + 1);
       return folder !== '' && where.startsWith(folder);
     });
     /* Two answers is no answer. A folder holding a second add-on's folder puts
        both of their names on the same frame, and picking either — by order, by
        the longer path — is naming somebody who may not have called. */
-    if (inside.length > 1) return null;
-    if (inside.length === 1) return inside[0]!.name;
+    const names = new Set(inside.map((one) => one.name));
+    if (names.size > 1) return null;
+    for (const only of names) return only;
   }
   return null;
 }

@@ -1,0 +1,9 @@
+# One line ending everywhere. Tests read source as text, and the shell scripts
+# in a bundle have to run on the system they were not built on.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.icns binary
+*.ico binary
+*.woff2 binary
+*.mp4 binary

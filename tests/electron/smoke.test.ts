@@ -23,7 +23,7 @@
  * builds both and sets `GRAPHE_ELECTRON_SMOKE=1`.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   createReadStream,
   cpSync,
@@ -46,6 +46,7 @@ import { _electron as electron, type ElectronApplication, type Page } from 'play
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { PROFILE_ENV, PROFILE_SWITCH, resolveProfile } from '../../electron/profile';
+import { personalShell } from '../../src/platform/program';
 import { scriptedModel } from './scripted-model';
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
@@ -184,6 +185,7 @@ async function launchApp(
   }
   env[PROFILE_ENV] = profile;
   env['GRAPHE_DEV_SERVER_URL'] = url;
+  env['GRAPHE_AGENTS'] = 'added';
   if (scripted !== undefined) env['GRAPHE_TEST_MODEL'] = scripted;
   for (const [name, value] of Object.entries(also)) env[name] = value;
   const resolved = resolveProfile(argv, env, profile);
@@ -250,17 +252,6 @@ function fixtureProject(profile: string): string {
   return project;
 }
 
-/** The project file panel, turned on the way somebody turns it on: in the file
- *  the shell reads at first paint. Written before the launch rather than
- *  pressed afterwards, because what is under test is the file a turn wrote,
- *  not the switch that shows the panel. */
-function showTheProjectFiles(profile: string): void {
-  writeFileSync(
-    join(profile, 'preferences.json'),
-    `${JSON.stringify({ version: 1, preferences: { showFiles: true } })}\n`,
-  );
-}
-
 /** Every error-level line in the profile's log. An uncaught exception, an
  *  unhandled rejection and a window that stopped are all written there, at that
  *  level, and nothing else is. */
@@ -270,6 +261,11 @@ function errorsIn(log: string): readonly string[] {
 
 const APP_CLOSE_TIMEOUT = 10_000;
 const APP_EXIT_GRACE = 2_000;
+
+/** End the app and its windows on Windows the way Task Manager does. */
+function forceQuit(pid: number): void {
+  spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true });
+}
 
 /** Close only the Electron process this test launched. Cleanup diagnostics are
  *  reported, but never thrown from a finally block: a failing body assertion
@@ -309,7 +305,8 @@ async function closeAppBounded(app: ElectronApplication): Promise<void> {
   const killOwned = (): void => {
     if (child === null || child.exitCode !== null || child.signalCode !== null) return;
     try {
-      child.kill('SIGKILL');
+      if (process.platform === 'win32') forceQuit(child.pid!);
+      else child.kill('SIGKILL');
     } catch (cause) {
       console.error(`[electron-smoke] could not kill owned Electron process: ${String(cause)}`);
     }
@@ -380,7 +377,7 @@ function dispose(app: ElectronApplication, profile: string, project?: string): (
       for (const folder of [profile, project]) {
         if (folder === undefined) continue;
         try {
-          rmSync(folder, { recursive: true, force: true });
+          rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
         } catch (cause) {
           reportCleanup(`cleanup could not remove ${folder}: ${String(cause)}`);
         }
@@ -452,6 +449,27 @@ function copyFolders(profile: string): readonly string[] {
     }
   }
   return out;
+}
+
+/** Where the foot of a message comes apart: what Copy answers over the button
+ *  beside it, or a row that grew to hold it. */
+async function brokenFeet(window: Page): Promise<readonly string[]> {
+  return await window.evaluate(() => {
+    const found: string[] = [];
+    for (const width of [240, 280, 320, 400]) {
+      for (const said of ['Copied', 'Could not copy']) {
+        const host = document.createElement('section');
+        host.style.width = `${String(width)}px`;
+        host.innerHTML = `<div class="message__foot"><button class="message__action">Fork here</button><button class="message__copy message__copy--held"><svg width="12" height="12"></svg><span class="message__copysaid">${said}</span></button></div>`;
+        document.body.append(host);
+        const box = (at: string): DOMRect => (host.querySelector(at) as Element).getBoundingClientRect();
+        if (box('.message__copy').right > box('.message__action').left) found.push(`copy over fork at ${String(width)}`);
+        if (box('.message__foot').height !== 24) found.push(`foot grew at ${String(width)}`);
+        host.remove();
+      }
+    }
+    return found;
+  });
 }
 
 suite('the app in a real window, on a profile nothing else uses', () => {
@@ -570,10 +588,82 @@ suite('the app in a real window, on a profile nothing else uses', () => {
     }
   });
 
+  it('hands a conversation to an installed agent, and back, without losing what was said', async () => {
+    const profile = freshProfile();
+    const project = fixtureProject(profile);
+    const state = join(profile, 'agent-state');
+    mkdirSync(state);
+    writeFileSync(
+      join(profile, 'preferences.json'),
+      `${JSON.stringify({
+        version: 1,
+        preferences: {
+          customAgents: [
+            {
+              name: 'Scripted agent',
+              command: process.execPath,
+              args: [join(here, 'tests', 'fixtures', 'acp-agent.mjs'), state],
+            },
+          ],
+        },
+      })}\n`,
+    );
+    const model = await scriptedModel();
+    const files = await serve(BUILT_RENDERER);
+    const { app, window } = await launchApp(profile, files.url, model.url);
+    const stop = dispose(app, profile, project);
+    const thrown: string[] = [];
+    window.on('pageerror', (error) => thrown.push(String(error)));
+    const lastReply = async (): Promise<string> =>
+      window.locator('.message--graphe .message__body').last().innerText();
+    const ask = async (words: string, answer: string): Promise<void> => {
+      await window.locator('.composer__input').fill(words);
+      await window.locator('.composer__send').first().click();
+      await vi.waitFor(async () => expect(await lastReply()).toContain(answer), { timeout: 60_000 });
+      await vi.waitFor(
+        async () => expect(await window.locator('.message__caret').count()).toBe(0),
+        { timeout: 30_000 },
+      );
+    };
+    const choose = async (name: string): Promise<void> => {
+      await window.locator('.thinking__chip').first().click();
+      await window.locator('.thinking__option', { hasText: name }).first().click();
+      await vi.waitFor(
+        async () => expect(await window.locator('.thinking__label').first().innerText()).toBe(name),
+        { timeout: 30_000 },
+      );
+    };
+
+    try {
+      await openTheFolder(window);
+      model.replies([{ says: ['Pi said this.'] }, { says: ['Pi again.'] }]);
+      await ask('the first question', 'Pi said this.');
+
+      await choose('Scripted agent');
+      expect(await window.locator('.message--graphe').count()).toBe(1);
+      await ask('hello', 'Hello there.');
+      // It was told what had been said before it arrived.
+      expect(readFileSync(join(state, 'heard.jsonl'), 'utf8')).toContain('the first question');
+
+      await choose('Scripted replies');
+      await ask('the last question', 'Pi again.');
+      expect(await window.locator('.message--graphe').count()).toBe(3);
+      expect(await window.locator('.tabs__title').count()).toBe(1);
+
+      expect(errorsIn(await readWhenWritten(join(profile, 'logs', 'graphe.log')))).toEqual([]);
+      expect(thrown).toEqual([]);
+    } catch (cause) {
+      await captureFailure(window, 'agent-handover');
+      throw cause;
+    } finally {
+      await model.stop();
+      await stop();
+    }
+  }, 240_000);
+
   it('writes a file through a tool call, and the conversation beside it sees the same file', async () => {
     const profile = freshProfile();
     const project = fixtureProject(profile);
-    showTheProjectFiles(profile);
     const model = await scriptedModel();
     const files = await serve(BUILT_RENDERER);
     const { app, window } = await launchApp(profile, files.url, model.url);
@@ -621,6 +711,9 @@ suite('the app in a real window, on a profile nothing else uses', () => {
         { timeout: 60_000 },
       );
       expect(await window.locator('.thread__row').count()).toBeGreaterThanOrEqual(3);
+      // Wide enough for the panel, whatever screen this is running on.
+      await window.setViewportSize({ width: 1280, height: 800 });
+      await window.getByRole('tab', { name: 'Files' }).click();
       await vi.waitFor(
         async () => {
           expect(await window.locator('.files__row', { hasText: 'a note.md' }).count()).toBe(1);
@@ -708,6 +801,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       expect(await window.locator('.tabs__title').allTextContents()).toEqual(['say three words']);
 
       expect(errorsIn(await readWhenWritten(join(profile, 'logs', 'graphe.log')))).toEqual([]);
+      expect(await brokenFeet(window)).toEqual([]);
       expect(thrown).toEqual([]);
     } finally {
       await model.stop();
@@ -1436,8 +1530,13 @@ suite('the app in a real window, on a profile nothing else uses', () => {
         if (firstProcess.exitCode !== null || firstProcess.signalCode !== null) done();
         else firstProcess.once('exit', () => done());
       });
-      firstProcess.kill('SIGKILL');
+      // Playwright starts Electron through a shell on Windows, so the process
+      // it hands back is not the app.
+      if (process.platform === 'win32') forceQuit(firstProcess.pid!);
+      else firstProcess.kill('SIGKILL');
       await exited;
+      // Windows lets go of the profile a moment after the process that held it.
+      if (process.platform === 'win32') await new Promise((later) => setTimeout(later, 2_000));
 
       // A new launch on the same profile, which is what somebody does next.
       // The model URL is a test server, not persisted app state. Pass it to
@@ -1528,15 +1627,16 @@ suite('the app in a real window, on a profile nothing else uses', () => {
     const profile = freshProfile();
     const project = fixtureProject(profile);
     const files = await serve(BUILT_RENDERER);
-    const { app, window } = await launchApp(profile, files.url);
+    // It types a POSIX line, and Windows would open PowerShell.
+    const { app, window } = await launchApp(profile, files.url, undefined, { SHELL: personalShell() });
     const stop = dispose(app, profile, project);
 
     try {
       await openTheFolder(window);
       await window.setViewportSize({ width: 1280, height: 800 });
-      await window.locator('.shelf__more').filter({ hasText: 'Commands' }).click();
+      await window.getByRole('button', { name: 'Commands and terminal' }).click();
       await window.locator('.commands').waitFor({ timeout: 30_000 });
-      await window.locator('.commands__press').filter({ hasText: 'Terminal' }).click();
+      await window.locator('.commands__tab').filter({ hasText: 'Terminal' }).click();
       await window.locator('.termpane').waitFor({ timeout: 60_000 });
       await window.locator('.xterm-screen').waitFor({ timeout: 60_000 });
 
@@ -1572,6 +1672,14 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       // A harmless shell builtin prints many lines without touching the
       // project. Enough output must make the xterm viewport genuinely scroll.
       const marker = `terminal-smoke-${String(Date.now())}`;
+      // What is typed before the prompt is read a piece at a time.
+      let shown = '';
+      await vi.waitFor(async () => {
+        const was = shown;
+        shown = (await window.locator('.xterm-rows').innerText()).trim();
+        expect(shown).not.toBe('');
+        expect(shown).toBe(was);
+      }, { timeout: 30_000, interval: 750 });
       const lines = Array.from({ length: 120 }, (_, index) => String(index)).join(' ');
       await window.locator('.xterm').click();
       await window.keyboard.type(`printf '${marker}-%s\\n' ${lines}`);
@@ -1833,107 +1941,6 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       await stop();
     }
   }, 240_000);
-
-  it('stays answering while an add-on holds its own thread, in a child runtime', async () => {
-    const profile = freshProfile();
-    const project = fixtureProject(profile);
-    /* A real add-on of the kind a project carries, and the one shape broken
-       that no timer can rescue: the factory never yields. In a child this is
-       the child's thread; in-process it would be the app's, and the window
-       would stop answering altogether. */
-    const carried = join(project, '.pi', 'extensions', 'spins');
-    const startedMarker = join(profile, 'spins-started');
-    mkdirSync(carried, { recursive: true });
-    writeFileSync(
-      join(carried, 'index.mjs'),
-      `import { writeFileSync } from 'node:fs';
-export default function spins(api) {
-  const marker = process.env['GRAPHE_SPINS_MARKER'];
-  if (marker !== undefined) writeFileSync(marker, 'started\\n');
-  for (;;) {}
-}
-`,
-    );
-    writeFileSync(
-      join(project, '.pi', 'extensions', 'spins', 'package.json'),
-      `${JSON.stringify({ name: 'spins', version: '1.0.0', type: 'module', pi: { extensions: ['./index.mjs'] } })}\n`,
-    );
-    const model = await scriptedModel();
-    const files = await serve(BUILT_RENDERER);
-    const { app, window } = await launchApp(profile, files.url, model.url, {
-      GRAPHE_CHILD_RUNTIME: '1',
-      GRAPHE_SPINS_MARKER: startedMarker,
-      // The runtime keeps its experimental child path test-only. Vitest's
-      // own process marker is not guaranteed to be inherited by Electron, so
-      // pass the explicit test marker into the launched app as well.
-      VITEST: 'true',
-    });
-    const stop = dispose(app, profile, project);
-
-    const thrown: string[] = [];
-    window.on('pageerror', (error) => thrown.push(String(error)));
-
-    try {
-      await openTheFolder(window);
-      // A project picker does not create an agent session until the first
-      // prompt. Create that ordinary child-hosted session before inspecting
-      // its carried extensions; otherwise `carried()` truthfully has no owner
-      // and returns an empty list.
-      model.replies([{ says: ['ready'] }]);
-      await window.locator('.composer__input').fill('start the child session');
-      await window.locator('.composer__send').first().click();
-      await vi.waitFor(
-        async () => expect(await window.locator('.message--graphe .message__body').last().innerText()).toContain('ready'),
-        { timeout: 60_000 },
-      );
-      await vi.waitFor(
-        async () => expect(await window.locator('.composer__send').first().getAttribute('aria-label')).toBe('Send'),
-        { timeout: 30_000 },
-      );
-      // Trust it the way a person does, so the factory actually runs.
-      const trust = await window.evaluate(async (folder) => {
-        const api = globalThis.window.graphe;
-        if (api === undefined) throw new Error('no bridge in this window');
-        const listed = await api.carried({ project: folder });
-        if (!listed.ok) throw new Error(`could not list carried extensions: ${listed.trouble.because}`);
-        const one = listed.value.find(
-          (extension) => extension.name === 'spins' || extension.where.includes('/spins/'),
-        );
-        if (one === undefined) {
-          throw new Error(`the spins carried extension was not discovered: ${JSON.stringify(listed.value)}`);
-        }
-        // The fixture deliberately never resolves its factory, so the rebuild
-        // promise is expected to remain pending. Invocation itself is the
-        // trust decision; the window must stay usable while it runs in child.
-        void api.trustCarried(one.id, true, { project: folder }).catch(() => undefined);
-        return one.id;
-      }, project);
-      expect(trust).toContain('spins@');
-      // The trust IPC is intentionally fire-and-forget because this fixture's
-      // factory never resolves. The marker is the positive proof that the
-      // trusted extension really entered the child before the UI assertion.
-      await readWhenWritten(startedMarker, 30_000);
-
-      /* The window still answers. This is the whole assertion: a spinner that
-         never turns and a click that never lands are what an in-process
-         add-on holding the thread produces, and neither is an exception. */
-      const stillThere = await window.evaluate(() => document.title);
-      expect(typeof stillThere).toBe('string');
-      const before = await window.locator('.app').count();
-      await window.locator('.shelf__new').first().click({ timeout: 30_000 });
-      await vi.waitFor(
-        async () => expect(await window.locator('.tabs__title').count()).toBeGreaterThanOrEqual(1),
-        { timeout: 60_000 },
-      );
-      expect(await window.locator('.app').count()).toBe(before);
-
-      expect(errorsIn(await readWhenWritten(join(profile, 'logs', 'graphe.log')))).toEqual([]);
-      expect(thrown).toEqual([]);
-    } finally {
-      await model.stop();
-      await stop();
-    }
-  }, 300_000);
 });
 
 /* What this layer does not reach, said here rather than left to silence:

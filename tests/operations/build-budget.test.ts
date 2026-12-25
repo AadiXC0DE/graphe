@@ -1,31 +1,8 @@
-/** What a fresh build costs before anything is on screen.
+/** The launch budget's own measurement, on builds made up for it.
  *
- * 9.1 says to measure before changing performance code, into a disposable
- * output directory, and to hold the published budget rather than assume it. The
- * first half of this file does that: it reads the real numbers out of
- * `scripts/perf-report.mjs`, which is the same measurement CI takes after the
- * production renderer build and keeps as the `launch-budget` artifact. The
- * second half proves the measurement itself answers correctly, on synthetic
- * builds, so the gate can be trusted where it is wired in.
- *
- * The measurement builds the renderer into a disposable folder rather than
- * reading whatever `dist` happens to hold: a number about an earlier tree is not
- * a number about this one. Read on this tree:
- *
- *   main 639.0 KB raw / 203.9 KB gzip, launch 828.3 KB across 2 chunks,
- *   on demand 5122.2 KB across 98 chunks
- *
- * Eager in that table is the page's own scripts and preloads plus every chunk
- * those reach through a static import. Following the imports is what catches a
- * chunk nothing names — and what keeps the entry's own copy of every lazy chunk
- * name, which the build writes into it as text, out of the launch set.
- *
- * The budget is met: the main chunk is 446.3 KB against the 450 KB the app
- * promises. Finding P01 was 646.4 KB when it was measured; phase 8's retirements
- * took much of it and splitting the press-reached views out of the shell took
- * the rest, so this is a plain assertion rather than the `it.fails` it was while
- * the number was over. If it fails, the fix is to put a view behind a dynamic
- * import, not to raise the limit.
+ * CI holds the real build to the budget with `npm run test:perf`. This proves
+ * the script it uses answers correctly: a chunk is counted when the page reaches
+ * it through its own tags or a static import, and not when it is only named.
  */
 
 import { execFile } from 'node:child_process';
@@ -36,12 +13,12 @@ import { promisify } from 'node:util';
 
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 const spawn = promisify(execFile);
@@ -110,54 +87,6 @@ function whenFor(said: string, name: string): string | null {
 }
 
 /* ========================================================================== */
-
-/* One build, shared: it is the most expensive thing in this suite and both
- * assertions below read the same output. */
-let fresh: string | null = null;
-
-beforeAll(async () => {
-  const out = await scratch('graphe-ops-build-');
-  await spawn('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir'], {
-    cwd: process.cwd(),
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, NODE_ENV: 'production' },
-  });
-  fresh = out;
-});
-
-describe('what a fresh build costs', () => {
-  it('records the launch budget for this source tree', async () => {
-    const { said } = await report(fresh as string);
-    const sizes = sizesIn(said);
-
-    // The measurement itself is sound: a main chunk with a real size, a launch
-    // set, and everything else fetched on demand.
-    expect(sizes.main, said).toBeGreaterThan(0);
-    expect(sizes.launch, said).toBeGreaterThanOrEqual(sizes.main);
-    expect(sizes.onDemand, said).toBeGreaterThan(sizes.launch);
-    // The libraries that are meant to be fetched when something asks for them
-    // must not be in the launch set. This is the half of the gate that a
-    // performance change could break without touching the main chunk's size.
-    for (const line of said.split('\n')) {
-      for (const library of ['mermaid', 'cytoscape', 'katex', 'shiki', 'typescript']) {
-        if (line.endsWith(' launch') || line.endsWith(' main')) {
-          expect(line, `${library} is read at launch`).not.toContain(library);
-        }
-      }
-    }
-    console.log(
-      `fresh build: main ${sizes.main} KB raw, launch ${sizes.launch} KB, on demand ${sizes.onDemand} KB`,
-    );
-  });
-
-  /* P01. A fresh build's main chunk is inside the 450 KB the app promises. The
-     script's own gate is the assertion: it exits non-zero when the number is
-     over, and the fix is a dynamic import rather than a raised limit. */
-  it('holds the 450 KB main chunk budget', async () => {
-    const { said, code } = await report(fresh as string);
-    expect(code, said).toBe(0);
-  });
-});
 
 describe('the measurement itself', () => {
   it('passes a build that keeps the heavy libraries out of the launch', async () => {

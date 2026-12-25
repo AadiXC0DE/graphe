@@ -45,7 +45,7 @@ function scratch(): string {
 }
 
 afterAll(() => {
-  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  for (const dir of made) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 const NOW = 1_700_000_000_000;
@@ -254,8 +254,8 @@ describe('a profile that was holding work', () => {
     const manifest = discover({ projects: [w.project], exists: present });
     expect(manifest.records.map((one) => one.verdict)).toEqual(['verified', 'verified']);
     // Between discovery and the run: one folder went, one stopped being a repo.
-    rmSync(w.paths.one, { recursive: true, force: true });
-    rmSync(join(w.paths.two, '.git'), { recursive: true, force: true });
+    rmSync(w.paths.one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+    rmSync(join(w.paths.two, '.git'), { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 
     const result = await commit(manifest, { index: emptyIndex(), probe: w.probe, now: NOW });
     const gone = recordFor(result.index, 'chat-one');

@@ -29,6 +29,7 @@ import {
   type Built,
   type ScriptedModel,
 } from './helpers/fixtures';
+import { linksFiles, windows } from './helpers/system';
 
 const kept: Built[] = [];
 
@@ -108,11 +109,11 @@ describe('a repository with everything the register asks for', () => {
 
   it('commits an executable script that is executable on disk', async () => {
     const repo = held(await gitRepo({ dirty: false }));
-    expect(statSync(repo.at(repo.paths.script)).mode & 0o777).toBe(0o755);
-    expect((await repo.git('ls-files', '-s', repo.paths.script)).out.startsWith('100755')).toBe(true);
+    if (!windows) expect(statSync(repo.at(repo.paths.script)).mode & 0o777).toBe(0o755);
+    if (!windows) expect((await repo.git('ls-files', '-s', repo.paths.script)).out.startsWith('100755')).toBe(true);
   });
 
-  it('commits a symlink that really resolves', async () => {
+  it.runIf(linksFiles)('commits a symlink that really resolves', async () => {
     const repo = held(await gitRepo({ dirty: false }));
     const link = repo.at(repo.paths.link);
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
@@ -184,7 +185,7 @@ describe('the shapes around a repository', () => {
   it('missingWorktree names a checkout git still lists and the disk does not', async () => {
     const gone = held(await missingWorktree());
     expect(existsSync(gone.recorded)).toBe(false);
-    expect((await gitIn(gone.repo, 'worktree', 'list', '--porcelain')).out).toContain(gone.recorded);
+    expect((await gitIn(gone.repo, 'worktree', 'list', '--porcelain')).out).toContain(gone.recorded.replaceAll('\\', '/'));
     expect((await gitIn(gone.repo, 'rev-parse', '--verify', gone.branch)).code).toBe(0);
   });
 

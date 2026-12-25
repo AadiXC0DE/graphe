@@ -8,11 +8,11 @@
  *  Source text, not behaviour: where the shell filters the line on its way to the window and drops a message that has started; no behavioural test can reach it — the harness replays that loop itself and never calls `enrichForTheWindow`.
  */
 
-import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 import { drainStarted, withoutOurs } from '../src/lib/queue';
+import { shellSource } from './helpers/shell-source';
 
 describe('OL-01 ours come out of the line', () => {
   it('leaves what the person typed', () => {
@@ -61,7 +61,7 @@ describe('OL-02 and stop being ours once they have run', () => {
    the line as though somebody had typed it. The shell is what queued them, so
    the shell is what takes them out. */
 describe('OL-03 the shell takes them out on the way to the window', () => {
-  const shell = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const shell = shellSource();
 
   it('filters the line where the events are forwarded', () => {
     expect(shell).toContain('function enrichForTheWindow');

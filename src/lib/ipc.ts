@@ -708,6 +708,8 @@ export type Preferences = {
    *  "report"; asking it every time a command repeats fires on running the
    *  tests three times. */
   advisorGates: { completionGate: boolean; loopGate: boolean };
+  /** Agents added by hand: any program that speaks the Agent Client Protocol. */
+  customAgents: readonly { name: string; command: string; args: readonly string[] }[];
   /** How much of an add-on that starts turns of its own runs. `tools-only`
    *  keeps its tools and drops the hooks — Graphe is already deciding when a
    *  turn begins, and two of those is the bug; `off` leaves it out entirely. */
@@ -727,14 +729,13 @@ export type Preferences = {
    *  Keyed by folder because keeping is about one project — two folders sharing
    *  a shelf would put somebody else's afternoon at the top of yours. */
   kept: Readonly<Record<string, readonly string[]>>;
-  /** Show everything the project holds, alongside the conversation. Off by
-   *  default and sticky once asked for, like `showMe`: opening a file tree on
-   *  somebody who did not ask for one is the thing this product exists not to
-   *  do. */
-  showFiles: boolean;
   /** Whether each project's browser keeps its logins between sittings, keyed by
    *  its path. Absent is off — read it through `keepsLogins`. */
   keptLogins: Readonly<Record<string, boolean>>;
+  /** Conversations held at the top of the list, by transcript. */
+  pinnedChats: readonly string[];
+  /** Whether each project's agent works in the person's own Chrome. */
+  myChrome: Readonly<Record<string, boolean>>;
   /** The ceiling somebody set on spending, or null when they have not set one.
    *  Remembered across launches: a ceiling that forgets itself is not one. */
   ceiling: Money | null;
@@ -766,8 +767,10 @@ export type ComputerStatus = {
   excelInstalled: boolean;
 };
 
-/** The preferences a row on Behaviour or Notifications writes by name. The
- *  rows differ only in which one they hold, so they share one road. */
+/** What one of them can hold. */
+export type PreferenceValue = string | boolean | readonly string[] | Preferences['customAgents'] | Preferences['myChrome'];
+
+/** The preferences a settings row writes by name. */
 export type PlainPreference =
   | 'nameConversations'
   | 'snapBeforeApply'
@@ -775,7 +778,10 @@ export type PlainPreference =
   | 'whenRunFinishes'
   | 'whenSomethingNeedsYou'
   | 'notifySound'
-  | 'badgeDock';
+  | 'badgeDock'
+  | 'customAgents'
+  | 'pinnedChats'
+  | 'myChrome';
 
 /* -------------------------------------------------------------------------- */
 /* Work that carries on without you                                            */
@@ -972,7 +978,21 @@ export type ProviderAuth = {
    *  no per-use figure about it can be honest. */
   subscription: boolean;
   models: readonly ModelOption[];
+  /** Set when this is an agent installed on this computer rather than an
+   *  account. It brings its own sign-in, tools and models. */
+  agent?: {
+    /** Whether it can be told to ask before it acts. Without that, one restore
+     *  point is taken before each turn and its steps are its own. */
+    asksFirst: boolean;
+    /** The command that signs in to it, or null where there is none. */
+    signIn: string | null;
+    /** Where to get it. */
+    page: string | null;
+  };
 };
+
+/** The model an agent picks for itself, before it has said which it has. */
+export const AGENT_DEFAULT = 'default';
 
 /** The whole state of "who can think for me", asked for by the window and
  *  rebuilt by the shell each time — credentials change on another machine's
@@ -1181,7 +1201,9 @@ export type Workflow = {
  *  has come to rest. */
 /** A build newer than this one, and how to get it. Said once a day at most,
  *  and never as trouble: being on last week's build is not an error. */
-export type NewerVersion = { version: string; upgrade: string };
+/** `upgrade` is the command that installs it, or null where the way to get it
+ *  is to download it. */
+export type NewerVersion = { version: string; upgrade: string | null };
 
 export type ContinuationNotice = {
   project: string;
@@ -1594,7 +1616,6 @@ export const CHANNEL = {
   pages: 'graphe:pages',
   preferences: 'graphe:preferences',
   setShowMe: 'graphe:set-show-me',
-  setShowFiles: 'graphe:set-show-files',
   projectFiles: 'graphe:project-files',
   fileText: 'graphe:file-text',
   keepVersion: 'graphe:keep-version',
@@ -1726,6 +1747,7 @@ export const CHANNEL = {
   spendLimit: 'graphe:spend-limit',
   setSpendLimit: 'graphe:set-spend-limit',
   connectStep: 'graphe:connect-step',
+  connectionChanged: 'graphe:connection-changed',
   discoveredAccounts: 'graphe:discovered-accounts',
   importAccount: 'graphe:import-account',
   openLink: 'graphe:open-link',
@@ -1928,7 +1950,6 @@ export type GrapheApi = {
   keepVersion(versionId: string, keep: boolean, where?: Where): Promise<Result<Preferences>>;
   /** Show everything the project holds, or stop showing it. Sticky, like
    *  "Show me". */
-  setShowFiles(on: boolean): Promise<Result<Preferences>>;
 
   /** Everything the open project holds, with each file's size and whether this
    *  version touched it. Empty — never a failure — when nothing is open. The
@@ -1996,7 +2017,7 @@ export type GrapheApi = {
   setOpensIn(which: 'editor' | 'terminal', name: string | null): Promise<Result<Preferences>>;
   /** One preference on Behaviour or Notifications. Whatever is handed back is
    *  what was actually kept, so a refused write shows as the old answer. */
-  setPreference(which: PlainPreference, value: string | boolean): Promise<Result<Preferences>>;
+  setPreference(which: PlainPreference, value: PreferenceValue): Promise<Result<Preferences>>;
   /** A goal per project, kept on disk. Null when none. */
   goalLoad(where?: Where): Promise<Result<Goal | null>>;
   goalSave(goal: Goal, where?: Where): Promise<Result<null>>;
@@ -2263,7 +2284,9 @@ export type GrapheApi = {
   /** Everything the window knows about who can think for it. */
   /** Who can think for this computer. `fresh` re-reads the model catalogue off
    *  disk, for the moment somebody has just added one somewhere else. */
-  connection(fresh?: boolean): Promise<Result<ConnectionState>>;
+  connection(fresh?: boolean, where?: Where): Promise<Result<ConnectionState>>;
+  /** The list of who can answer changed underneath: ask for it again. */
+  onConnectionChanged(listener: () => void): () => void;
   /** Sign in to a provider, or paste its API key. Follows along while it
    *  happens via `onConnectStep`; ask for `connectAnswer` when a step asks a
    *  question. Resolves when the whole attempt is over. */

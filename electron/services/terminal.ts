@@ -15,6 +15,10 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
 
+import { endTreeNow } from '../../src/platform/processes';
+import { terminalShell } from '../../src/platform/program';
+
+import { endWithItsShell, stopReading } from './pty-windows';
 import type {
   TerminalChunk,
   TerminalExit,
@@ -43,16 +47,10 @@ type PtyModule = {
       rows: number;
       cwd: string;
       env: Record<string, string>;
-      useConpty?: boolean;
+      useConptyDll?: boolean;
     },
   ): PtyProcess;
 };
-
-/** Where a shell comes from when nothing says otherwise. */
-function loginShell(env: NodeJS.ProcessEnv): string {
-  const chosen = env['SHELL'];
-  return chosen === undefined || chosen.trim() === '' ? '/bin/sh' : chosen;
-}
 
 /**
  * The environment a terminal starts with.
@@ -78,6 +76,16 @@ function shellEnv(env: NodeJS.ProcessEnv): Record<string, string> {
  *  terminal that prints forever must not be a memory leak with a prompt. */
 const MOST_HELD = 512 * 1024;
 
+type Held = {
+  session: TerminalSession;
+  pty: PtyProcess;
+  held: string[];
+  heldBytes: number;
+  sequence: number;
+  /** A size asked for before the shell printed anything. */
+  size: { columns: number; lines: number } | null;
+};
+
 /**
  * Every terminal this app has open.
  *
@@ -85,10 +93,7 @@ const MOST_HELD = 512 * 1024;
  * never resized or written by anything but the terminal controller.
  */
 export class Terminals {
-  private readonly live = new Map<
-    string,
-    { session: TerminalSession; pty: PtyProcess; held: string[]; heldBytes: number; sequence: number }
-  >();
+  private readonly live = new Map<string, Held>();
 
   private made = 0;
 
@@ -148,7 +153,7 @@ export class Terminals {
 
     this.made += 1;
     const id = `term-${String(this.made)}`;
-    const shell = loginShell(options.env ?? process.env);
+    const shell = terminalShell(options.env ?? process.env);
     const session: TerminalSession = {
       id,
       kind: options.kind,
@@ -164,9 +169,12 @@ export class Terminals {
         rows: options.rows ?? 24,
         cwd: options.workspace,
         env: shellEnv(options.env ?? process.env),
+        // Closed by its handle. The other way kills by an id that may have moved on.
+        useConptyDll: true,
       });
+      endWithItsShell(pty);
       const held: string[] = [];
-      const record = { session, pty, held, heldBytes: 0, sequence: 0 };
+      const record: Held = { session, pty, held, heldBytes: 0, sequence: 0, size: null };
       pty.onData((data: string) => {
         record.held.push(data);
         record.heldBytes += data.length;
@@ -175,6 +183,11 @@ export class Terminals {
         }
         record.sequence += 1;
         this.tell({ id, data, sequence: record.sequence });
+        if (record.size !== null) {
+          const { columns, lines } = record.size;
+          record.size = null;
+          this.resize(id, columns, lines);
+        }
       });
       pty.onExit((event) => {
         const exit = { code: event.exitCode, signal: event.signal ?? null };
@@ -220,9 +233,15 @@ export class Terminals {
 
   resize(id: string, cols: number, rows: number): boolean {
     const one = this.live.get(id);
-    if (one === undefined) return false;
+    if (one === undefined || one.session.exit !== null) return false;
     const columns = Math.max(2, Math.min(500, Math.floor(cols)));
     const lines = Math.max(2, Math.min(300, Math.floor(rows)));
+    // Windows puts a resize off until the shell first prints, and throws where
+    // nobody can catch it when the shell has ended by then.
+    if (one.sequence === 0) {
+      one.size = { columns, lines };
+      return true;
+    }
     try {
       one.pty.resize(columns, lines);
       return true;
@@ -237,18 +256,35 @@ export class Terminals {
   close(id: string): boolean {
     const one = this.live.get(id);
     if (one === undefined) return false;
+    this.endWhatRuns([one]);
+    return this.letGo(id, one);
+  }
+
+  /** Windows closes the console and leaves what it was running. */
+  private endWhatRuns(these: readonly Held[]): void {
+    if (process.platform !== 'win32') return;
+    endTreeNow(
+      ...these
+        .filter((one) => one.session.exit === null)
+        .map((one) => ({ pid: one.pty.pid, since: one.session.startedAt })),
+    );
+  }
+
+  private letGo(id: string, one: Held): boolean {
     try {
       one.pty.kill();
     } catch {
       // Already gone.
     }
+    stopReading(one.pty);
     this.live.delete(id);
     return true;
   }
 
   /** Everything this app started, ended. Called on the way out. */
   closeAll(): void {
-    for (const id of [...this.live.keys()]) this.close(id);
+    this.endWhatRuns([...this.live.values()]);
+    for (const [id, one] of [...this.live]) this.letGo(id, one);
   }
 }
 

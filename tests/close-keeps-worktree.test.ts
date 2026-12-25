@@ -6,7 +6,7 @@
  * deleting a chat retains the workspace — the transcript goes to the trash, the
  * worktree, its branch and anything uncommitted in it do not.
  *
- * The handlers are closures inside `register()` in `electron/main.ts`, so they
+ * The handlers are closures inside the register functions in `electron/ipc/`, so they
  * cannot be called from here; that they are wired the other way is read off that
  * source, the way `tests/board-landed.test.ts` reads the same file. What the two
  *  operations actually do to a repository is proved below with real git.
@@ -23,8 +23,6 @@ import { promisify } from 'node:util';
 
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import {
   createWorktree,
@@ -32,18 +30,19 @@ import {
   putAwayWorktree,
   type RunGit,
 } from '../src/history/worktree';
+import { shellSource } from './helpers/shell-source';
 
 /* Real git in real temporary folders, which is a fraction of a second idle and
    several times that under a full parallel run. */
 vi.setConfig({ testTimeout: 30_000 });
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 
 const spawn = promisify(execFile);
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 function git(): RunGit {

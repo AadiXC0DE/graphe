@@ -38,6 +38,11 @@ export type AwayProps = {
   onSay?: (id: string, text: string, where?: string) => Promise<boolean>;
 };
 
+/** Whether there is anything to say. An empty band teaches people to skip it. */
+export function hasAway(away: AwayState | null): boolean {
+  return away !== null && (away.pieces.length > 0 || away.sinceYouWere !== null);
+}
+
 /**
  * What happened while nobody was looking, drawn from the shell's own account of
  * it. Presentational: everything arrives as props, `now` included.
@@ -103,11 +108,7 @@ export default function Away({ away, now, busy, onKeep, onDrop, onAnswer, onSay 
         ),
       )}
 
-      {pieces.length === 0 ? (
-        <p className="away__quiet">
-          {awayWords.nothing} {awayWords.what}
-        </p>
-      ) : (
+      {pieces.length === 0 ? null : (
         <Board
           pieces={pieces}
           now={now}

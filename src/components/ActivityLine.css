@@ -209,6 +209,24 @@
   border-left: 1px solid var(--border);
 }
 
+/* A verdict that asks for something wears the colour the app asks with. */
+.activity__verdict {
+  align-self: flex-start;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+}
+
+.activity__verdict--revise,
+.activity__verdict--blocked {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
 .activity__advisor {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);

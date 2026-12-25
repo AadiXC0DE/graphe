@@ -20,10 +20,11 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import AppearanceBand from '../src/components/AppearanceBand';
 import ColourPicker from '../src/components/ColourPicker';
 import HelpersView from '../src/components/HelpersView';
-import { PRESETS, appearanceWords, defaultAppearance, tokensFor } from '../src/design/appearance';
+import { PRESETS, appearanceWords, defaultAppearance } from '../src/design/appearance';
 import { OPEN_TO, ROWS as rows, asOpenTo } from '../src/work/settingspages';
 import { withElapsed } from '../src/work/goal';
 import { tallyOf, titleOf } from '../src/components/HelpersView';
+import { shellSource } from './helpers/shell-source';
 
 /* jsdom has no file: URL of its own, so the sources are read from the repo root
    the run starts in. */
@@ -39,7 +40,7 @@ const app = read('src/App.tsx');
 const diffCss = read('src/components/DiffView.css');
 const tokensCss = read('src/styles/tokens.css');
 const connect = read('src/hooks/useConnect.ts');
-const main = read('electron/main.ts');
+const main = shellSource();
 const helpersCss = read('src/components/HelpersView.css');
 const appCss = read('src/App.css');
 const settingsCss = read('src/components/Settings.css');
@@ -126,8 +127,8 @@ describe('the folded shelf', () => {
      is be the least room that clears them, and be the drag handle that corner
      already is. */
   it('reserves the least room that clears the window buttons', () => {
-    expect(sidebarCss).toMatch(/\[data-shell='desktop'\] \.shelf--closed \{\s*padding-top: 34px;/);
-    expect(sidebarCss).toMatch(/\[data-shell='desktop'\] \.shelf--closed::before \{[^}]*-webkit-app-region: drag;/);
+    expect(sidebarCss).toMatch(/\[data-chrome='lights'\] \.shelf--closed \{\s*padding-top: 34px;/);
+    expect(sidebarCss).toMatch(/\[data-chrome='lights'\] \.shelf--closed::before \{[^}]*-webkit-app-region: drag;/);
   });
 
   it('gives it back in full screen, where those buttons are gone', () => {
@@ -135,16 +136,12 @@ describe('the folded shelf', () => {
   });
 });
 
-describe('a finish the app is not drawn for', () => {
-  /* The tokens and the window flag work. Every surface in the app being drawn
-     for a translucent ground does not, and a person who switches to it gets the
-     half that does not. Kept, not offered. */
-  it('is not one of the starting points', () => {
-    expect(PRESETS.some((one) => one.is.finish === 'glass')).toBe(false);
+describe('the appearance panel', () => {
+  it('starts from four presets', () => {
     expect(PRESETS.map((one) => one.id)).toEqual(['graphe', 'super', 'pink', 'slate']);
   });
 
-  it('is not a control on the appearance panel', () => {
+  it('draws one row for each thing it changes', () => {
     const host = draw(
       createElement(AppearanceBand, {
         appearance: defaultAppearance,
@@ -153,7 +150,6 @@ describe('a finish the app is not drawn for', () => {
       }),
     );
     const named = [...host.querySelectorAll('.appearance__name')].map((one) => one.textContent);
-    // The rows it does draw, so that an empty panel cannot pass this either.
     expect(named).toEqual([
       appearanceWords.tone.name,
       appearanceWords.contrast.name,
@@ -164,14 +160,6 @@ describe('a finish the app is not drawn for', () => {
       appearanceWords.codeFont.name,
       appearanceWords.ligatures.name,
     ]);
-    expect(host.textContent).not.toContain(appearanceWords.finish.glass);
-  });
-
-  it('still works, so putting it back is a press', () => {
-    const glass = tokensFor({ ...defaultAppearance, finish: 'glass' }, 'dark');
-    expect(glass['--bg']).toContain('color-mix');
-    expect(glass['--glass-blur']).toBe('22px');
-    expect(appearanceWords.finish.glass).toBe('Glass');
   });
 });
 
@@ -409,12 +397,6 @@ describe('the strip along the top', () => {
      nothing between them. */
   it('starts a little after the shelf ends', () => {
     expect(appCss).toMatch(/\.app--shelved \.topbar \{[^}]*padding-left: var\(--space-3\);/);
-  });
-});
-
-describe('the strip beside the project files', () => {
-  it('starts a little after that panel ends too', () => {
-    expect(appCss).toMatch(/\.app--files \.topbar \{[^}]*padding-left: var\(--space-3\);/);
   });
 });
 

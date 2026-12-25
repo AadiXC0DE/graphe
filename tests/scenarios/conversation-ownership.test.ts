@@ -53,6 +53,7 @@ import { NOTHING_SAID } from '../../src/state/conversations';
 import type { Attachment } from '../../src/components/Attachments';
 import type { TaskObservation } from '../../src/cost/estimate';
 import { gitIn, gitRepo, type Built } from '../helpers/fixtures';
+import { shellSource } from '../helpers/shell-source';
 
 const NOW = 1_700_000_000_000;
 const PROJECT = '/work/atlas';
@@ -445,7 +446,7 @@ describe('the window answers to it', () => {
     new URL('../../src/hooks/useConversationActions.ts', import.meta.url),
     'utf8',
   );
-  const main = readFileSync(new URL('../../electron/main.ts', import.meta.url), 'utf8');
+  const main = shellSource();
 
   /* Fork here presses one message rather than the conversation, so the place
      it stands travels with the press. Counted, because that is the one

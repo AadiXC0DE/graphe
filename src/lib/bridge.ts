@@ -39,11 +39,15 @@ import {
   type BlockRun,
 } from '../work/canvas';
 import { newRunId } from '../domain/identity';
+import { ON_MAC } from './here';
+import { PREVIEW_HISTORY, PREVIEW_STEPS } from './preview-chat';
 import { Ledger } from '../cost/ledger';
 import { createLimit } from '../cost/limits';
 import { daysFromUsage, type TokenUsageView } from '../lib/token-days';
 import { money } from '../cost/money';
 import {
+  AGENT_DEFAULT,
+  type ProviderAuth,
   showWords,
   modelKey,
   type AgentNotice,
@@ -77,6 +81,7 @@ import {
   type Overview,
   type Pack,
   type PlainPreference,
+  type PreferenceValue,
   type Preferences,
   type PromptAttachment,
   type ProviderMethod,
@@ -259,15 +264,15 @@ const PREVIEW_REVIEW: readonly ReviewEntry[] = [
   {
     id: 'r1',
     from: 'conversation',
-    title: '/Users/you/Library/Application Support/graphe/sessions/2026-09-04T08-19-16-936Z.jsonl',
+    title: 'Rebuild the hero from the Figma frame',
     address: 'conversation-71',
-    branch: 'feat/computer-use-settings',
+    branch: 'feat/hero',
     at: Date.now() - 7 * MINUTE,
     read: false,
     files: [
-      { path: 'src/agent/guard/policy.ts', added: 130, removed: 11 },
-      { path: 'src/work/computeruse.ts', added: 246, removed: 0 },
-      { path: 'src/components/ComputerUse.tsx', added: 306, removed: 0 },
+      { path: 'src/components/Hero.tsx', added: 10, removed: 5 },
+      { path: 'src/styles/tokens.css', added: 2, removed: 1 },
+      { path: 'src/components/Hero.test.tsx', added: 9, removed: 0 },
     ],
   },
 ] as unknown as readonly ReviewEntry[];
@@ -286,51 +291,56 @@ const PREVIEW_SETUP: SetupHere = {
  *  write a view record into, and this is what the split press reads. */
 const previewViews: ViewShown[] = [];
 
-const PREVIEW_DIFF = [
-  'diff --git a/src/agent/guard/policy.ts b/src/agent/guard/policy.ts',
-  '--- a/src/agent/guard/policy.ts',
-  '+++ b/src/agent/guard/policy.ts',
-  '@@ -140,7 +140,18 @@ export type GuardFacts = GuardContext & {',
-  '   rowCounts?: Readonly<Record<string, number>>;',
-  '   knownSecretValues?: readonly string[];',
-  '+  /** Computer-use enrolment, from Settings > Computer use. */',
-  '+  computerUse?: {',
-  '+    anyApp: boolean;',
-  '+    browser: boolean;',
-  '+    excel: boolean;',
-  '+    lockedUse: boolean;',
-  '+    allowedApps: readonly string[];',
-  '+    browserSites: readonly string[];',
-  '+  };',
-  '+  /** Nobody is sitting in front of this one: a board piece, a helper. */',
-  '+  unattended?: boolean;',
-  ' };',
-  ' ',
-  ' /** Five files changed at once stops being an edit and starts being a sweep. */',
-  ' const A_SWEEP = 5;',
-  '@@ -280,6 +291,9 @@ const SAY = {',
-  '   computerSites:',
-  "     'This browser is held to a few named sites, and that address is not one of them.',",
-  '+  lockedOff:',
-  "+    'This is running in the background with nobody in front of it, and working the computer unattended is switched off.',",
-  ' } as const;',
-  ' ',
-  ' function computerOff(ctx: GuardFacts): string | null {',
-  'diff --git a/src/work/computeruse.ts b/src/work/computeruse.ts',
-  'new file mode 100644',
-  '--- /dev/null',
-  '+++ b/src/work/computeruse.ts',
-  '@@ -0,0 +1,9 @@',
-  '+/** Whether a site is reachable under the held list. Empty is the open web. */',
-  '+export function siteReachable(host: string, use: Pick<ComputerUse, sites>): boolean {',
-  '+  if (use.browserSites.length === 0) return true;',
-  '+  const cleaned = cleanSite(host);',
-  '+  if (cleaned === null) return false;',
-  '+  return use.browserSites.some(',
-  '+    (held) => cleaned === held || cleaned.endsWith(dotted(held)),',
-  '+  );',
-  '+}',
-].join('\n');
+const PREVIEW_DIFF = `diff --git a/src/components/Hero.tsx b/src/components/Hero.tsx
+--- a/src/components/Hero.tsx
++++ b/src/components/Hero.tsx
+@@ -4,20 +4,24 @@ import { Button } from './Button';
+
+ export function Hero({ title, lead, href }: HeroProps) {
+   return (
+-    <section className="hero hero--centred">
+-      <h1 style={{ fontSize: 48 }}>{title}</h1>
+-      <p className="hero__lead">{lead}</p>
+-      <Button href={href}>Read the first issue</Button>
+-      <img src="/hero.png" alt="" />
++    <section className="hero" aria-labelledby="hero-title">
++      <div className="hero__words">
++        <h1 id="hero-title" className="hero__title">{title}</h1>
++        <p className="hero__lead">{lead}</p>
++        <Button href={href} size="large">Read the first issue</Button>
++      </div>
++      <picture className="hero__plate">
++        <source srcSet="/hero.avif" type="image/avif" />
++        <img src="/hero.jpg" alt="The first issue, open on a table" width={1280} height={960} />
++      </picture>
+     </section>
+   );
+ }
+diff --git a/src/styles/tokens.css b/src/styles/tokens.css
+--- a/src/styles/tokens.css
++++ b/src/styles/tokens.css
+@@ -12,6 +12,7 @@
+   --space-5: 24px;
+   --space-6: 40px;
+
+-  --hero-title: 48px;
++  --hero-title: clamp(2.25rem, 6vw, 4rem);
++  --hero-gap: var(--space-6);
+ }
+diff --git a/src/components/Hero.test.tsx b/src/components/Hero.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/components/Hero.test.tsx
+@@ -0,0 +1,9 @@
++import { render, screen } from '@testing-library/react';
++import { Hero } from './Hero';
++
++describe('Hero', () => {
++  it('names its section after the title', () => {
++    render(<Hero title="Paper Street" lead="A quarterly." href="/1" />);
++    expect(screen.getByRole('region', { name: 'Paper Street' })).toBeVisible();
++  });
++});`;
 
 
 const PREVIEW_SKILLS: readonly Skill[] = [
@@ -815,15 +825,13 @@ let previewPlanMode = false;
 
   /** The preview's own copy of what a person has chosen. Real state, so the
    *  switch in the project menu can be turned on and its effect looked at. */
-  /** `showFiles` starts on here and nowhere else, for the same reason the
-   *  version rail has versions: a region that has to be asked for is a region
-   *  a browser tab would never draw, and one nobody could look at. */
   let preferred: Preferences = {
     showMe: false,
     model: null,
     advisor: null,
     advisorThinking: null,
     advisorGates: { completionGate: false, loopGate: false },
+    customAgents: [],
     addons: 'on',
     editor: null,
     terminal: null,
@@ -833,8 +841,9 @@ let previewPlanMode = false;
     ),
     thinking: {},
     kept: {},
-    showFiles: true,
     keptLogins: {},
+    myChrome: {},
+    pinnedChats: [],
     ceiling: null,
     // There is no preferences file in a browser tab, so the choice lives where
     // it always did — local storage. Seeding from it here means the first
@@ -851,8 +860,12 @@ let previewPlanMode = false;
     computerUse: { ...defaultComputerUse },
   };
 
-  const send = (event: AgentEvent): void => {
-    for (const listener of listeners) listener({ project: openPath, event });
+  /** The conversation in front, by its address: what is said belongs to it. */
+  let front: string | null = null;
+  const send = (event: AgentEvent, conversation = front): void => {
+    for (const listener of listeners) {
+      listener({ project: openPath, ...(conversation === null ? {} : { conversation }), event });
+    }
   };
 
   const versions = new Map<string, SavedVersion[]>();
@@ -1016,27 +1029,34 @@ let previewPlanMode = false;
       const known = PREVIEW_PROJECTS.find((one) => one.path === path);
       const name = known?.name ?? path.split('/').filter(Boolean).pop() ?? path;
       openPath = path;
-      // No saved conversation in a browser tab — there is no disk. The window
-      // therefore greets the folder the way it greets a new one (B1.1).
-      return Promise.resolve(
-        done({ path, name, history: [], conversation: null, address: `first-${name}` }),
-      );
+      front = `first-${name}`;
+      // There is no disk in a browser tab, so a folder is greeted as a new one.
+      return Promise.resolve(done({ path, name, history: [], conversation: null, address: front }));
     },
 
     async prompt(
       _text: string,
       _attachments?: readonly PromptAttachment[],
     ): Promise<Result<null>> {
+      const to = front;
+      send({ type: 'busy', on: true }, to);
+      for (const step of PREVIEW_STEPS) {
+        for (const event of step) {
+          send(event, to);
+          await new Promise((wake) => setTimeout(wake, 260));
+        }
+      }
       for (const piece of inPieces(PREVIEW_REPLY)) {
         await new Promise((wake) => setTimeout(wake, 40));
-        send({ type: 'message-delta', text: piece });
+        send({ type: 'message-delta', text: piece }, to);
       }
-      send({ type: 'message-end' });
+      send({ type: 'message-end' }, to);
+      send({ type: 'busy', on: false }, to);
       // A conversation fills up as it goes, so the ring beside the box moves
       // the way it would in the app rather than sitting at one figure.
       const used = Math.min(previewRoom.total, (previewRoom.used ?? 0) + 21_000);
       previewRoom = { used, total: previewRoom.total, part: used / previewRoom.total };
-      send({ type: 'settled' });
+      send({ type: 'settled' }, to);
       return done(null);
     },
 
@@ -1229,11 +1249,6 @@ let previewPlanMode = false;
 
     setShowMe(on: boolean): Promise<Result<Preferences>> {
       preferred = { ...preferred, showMe: on };
-      return Promise.resolve(done({ ...preferred }));
-    },
-
-    setShowFiles(on: boolean): Promise<Result<Preferences>> {
-      preferred = { ...preferred, showFiles: on };
       return Promise.resolve(done({ ...preferred }));
     },
 
@@ -1630,7 +1645,7 @@ let previewPlanMode = false;
       return Promise.resolve(done({ ...preferred }));
     },
 
-    setPreference(which: PlainPreference, value: string | boolean): Promise<Result<Preferences>> {
+    setPreference(which: PlainPreference, value: PreferenceValue): Promise<Result<Preferences>> {
       preferred = { ...preferred, [which]: value };
       return Promise.resolve(done({ ...preferred }));
     },
@@ -1790,8 +1805,10 @@ let previewPlanMode = false;
       return Promise.resolve(
         done([
           { id: 'c1', path: 'a', title: 'Make the pricing page work on a phone', at: started - 4 * MINUTE, messages: 12 },
-          { id: 'c2', path: 'b', title: 'Rebuild the hero from the Figma frame', at: started - 3 * HOUR, messages: 31 },
-          { id: 'c3', path: 'c', title: 'Yesterday afternoon', at: started - 26 * HOUR, messages: 6 },
+          { id: 'c2', path: 'b', title: 'Rebuild the hero from the Figma frame', at: started - 40 * MINUTE, messages: 31, state: 'running' },
+          { id: 'c4', path: 'd', title: 'Try the hero with a photo instead', at: started - 2 * HOUR, messages: 9, lineage: { from: 'c2', kind: 'fork' } },
+          { id: 'c5', path: 'e', title: 'Write tests for the checkout form', at: started - 5 * HOUR, messages: 18 },
+          { id: 'c3', path: 'c', title: 'Why is the build slow?', at: started - 26 * HOUR, messages: 6 },
         ]),
       );
     },
@@ -1814,13 +1831,14 @@ let previewPlanMode = false;
         previewMade += 1;
         if (pressed !== null) previewPresses.set(pressed, path ?? `new-${String(previewMade)}`);
       }
+      front = known ?? path ?? `new-${String(previewMade)}`;
       return Promise.resolve(
         done({
           path: here?.path ?? '',
           name: here?.name ?? '',
-          history: [],
+          history: path === 'a' ? PREVIEW_HISTORY : [],
           conversation: path,
-          address: known ?? path ?? `new-${String(previewMade)}`,
+          address: front,
           // A chat works in the project's own folder unless somebody asked for
           // a copy, which is what the real shell does now.
           ownCopy: typeof workspace === 'string' && workspace !== '',
@@ -2134,7 +2152,7 @@ let previewPlanMode = false;
       const now = Date.now();
       const DAY = 24 * 60 * 60 * 1000;
       const shape = [0, 41_200, 0, 128_900, 64_300, 0, 12_400, 88_100, 0, 0, 152_700, 45_600, 9_800, 0];
-      const models = ['sonnet-4-6', 'gpt-5.6-terra', 'haiku-4-5'];
+      const models = ['claude-sonnet-5-5', 'gpt-5.6-terra', 'claude-haiku-5-5'];
       const talks = [
         { id: 'one', title: 'Tighten the review screen', path: '/preview/one.jsonl' },
         { id: 'two', title: 'Colour and type pass', path: '/preview/two.jsonl' },
@@ -2193,6 +2211,10 @@ let previewPlanMode = false;
     setSpendLimit(ceiling: Money | null): Promise<Result<SpendLimit | null>> {
       previewCeiling = ceiling === null ? null : createLimit(ceiling, 'session');
       return Promise.resolve(done(previewCeiling));
+    },
+
+    onConnectionChanged(): () => void {
+      return () => undefined;
     },
 
     onConnectStep(listener: (step: ConnectStep) => void): () => void {
@@ -2460,6 +2482,24 @@ function emptyPutBack(): PutBack {
 /* An account and some models, for a tab with no shell under it                */
 /* -------------------------------------------------------------------------- */
 
+/** An agent as the shell would offer it. */
+function previewAgent(id: string, name: string, connected: boolean, asksFirst: boolean): ProviderAuth {
+  return {
+    providerId: `acp:${id}`,
+    name,
+    methods: [],
+    oauthLabel: null,
+    apiKeyLabel: null,
+    connected,
+    available: connected,
+    subscription: true,
+    models: [
+      { id: AGENT_DEFAULT, label: name, available: connected, rates: null, contextWindow: null, thinking: ['off'] },
+    ],
+    agent: { asksFirst, signIn: `${id} login`, page: 'https://usegraphe.com' },
+  };
+}
+
 /**
  * Who can think for this tab: the same three providers a real computer offers,
  * in the same shape — Anthropic with an account already there, the other two
@@ -2479,9 +2519,9 @@ const PREVIEW_CONNECTION: ConnectionState = {
       available: true,
       subscription: false,
       models: [
-        { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', available: true, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
-        { id: 'claude-opus-4-5', label: 'Claude Opus 4.5', available: true, rates: { input: 5, output: 25 }, contextWindow: 200000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
-        { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', available: true, rates: { input: 1, output: 5 }, contextWindow: 200000, thinking: ['off'] },
+        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', available: true, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
+        { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', available: true, rates: { input: 5, output: 25 }, contextWindow: 200000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
+        { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', available: true, rates: { input: 1, output: 5 }, contextWindow: 200000, thinking: ['off'] },
       ],
     },
     {
@@ -2508,13 +2548,17 @@ const PREVIEW_CONNECTION: ConnectionState = {
       available: false,
       subscription: false,
       models: [
-        { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', available: false, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
+        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', available: false, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
         { id: 'deepseek-v3.1', label: 'DeepSeek V3.1', available: false, rates: { input: 0.435, output: 0.87 }, contextWindow: 1000000, thinking: ['off'] },
         { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', available: false, rates: { input: 1.25, output: 10 }, contextWindow: 1048576, thinking: ['off', 'low', 'high'] },
       ],
     },
+    previewAgent('claude-code', 'Claude Code', true, true),
+    previewAgent('codex', 'Codex', true, true),
+    previewAgent('opencode', 'OpenCode', true, false),
+    previewAgent('gemini', 'Gemini CLI', false, true),
   ],
-  chosen: { providerId: 'anthropic', modelId: 'claude-sonnet-4-5' },
+  chosen: { providerId: 'anthropic', modelId: 'claude-sonnet-5-5' },
   chosenThinking: 'medium',
 };
 
@@ -2565,7 +2609,6 @@ function connect(): Bridge {
     preferences: () => api.preferences(),
     setShowMe: (on) => api.setShowMe(on),
     keepVersion: (versionId, keep, where) => api.keepVersion(versionId, keep, where),
-    setShowFiles: (on) => api.setShowFiles(on),
     setTheme: (theme) => api.setTheme(theme),
     setAppearance: (appearance) => api.setAppearance(appearance),
     ownStyles: () => api.ownStyles(),
@@ -2697,7 +2740,8 @@ function connect(): Bridge {
     onWindowState: (listener) => api.onWindowState(listener),
     onShowProgress: (listener) => api.onShowProgress(listener),
     onEvent: (listener) => api.onEvent(listener),
-    connection: (fresh) => api.connection(fresh),
+    connection: (fresh, where) => api.connection(fresh, where),
+    onConnectionChanged: (listener) => api.onConnectionChanged(listener),
     connect: (providerId, method) => api.connect(providerId, method),
     connectAnswer: (promptId, value) => api.connectAnswer(promptId, value),
     cancelConnect: () => api.cancelConnect(),
@@ -2763,9 +2807,8 @@ function connect(): Bridge {
  *  behave differently at two moments for no reason. */
 export const bridge: Bridge = connect();
 
-// The desktop window hides its title bar, so the layout needs to know to leave
-// room for the traffic lights. A stylesheet is the right place for that, and an
-// attribute is how a stylesheet finds out.
+// The desktop window has no title bar of its own. A Mac puts its buttons over
+// the top left of the page, Windows and Linux over the top right.
 if (typeof document !== 'undefined' && bridge.desktop) {
-  document.documentElement.dataset['shell'] = 'desktop';
+  document.documentElement.dataset['chrome'] = ON_MAC ? 'lights' : 'overlay';
 }

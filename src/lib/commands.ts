@@ -25,8 +25,8 @@ export type Command = {
 
 export const KEY_WORDS = {
   placeholder: 'What do you want to do?',
-  nothing: 'Nothing here goes by that name.',
-  empty: 'There is nothing to do here yet.',
+  nothing: 'No command matches that.',
+  empty: 'No commands here.',
   ungrouped: 'Everything else',
   notReady: 'Not right now.',
 } as const;
@@ -42,8 +42,18 @@ const STARTS_A_WORD = 2;
 const HOLDS_IN_ORDER = 1;
 
 /** The name decides; the group only breaks ties and rescues a command whose
- *  band was typed instead of its name. */
+ *  band was typed instead of its name. Letters scattered through a name are
+ *  not an answer worth more than a real word in the group: "cost" is in
+ *  "Microsoft" if you squint. */
 const NAME_OVER_GROUP = 10;
+
+function rankOf(command: Command, query: string): number {
+  const name = scoreOf(command.name, query);
+  const where = scoreOf(command.where ?? '', query);
+  return (
+    (name === HOLDS_IN_ORDER ? 1.5 : name * NAME_OVER_GROUP) + (where === HOLDS_IN_ORDER ? 0.25 : where)
+  );
+}
 
 function words(text: string): readonly string[] {
   return text.split(/[^a-z0-9]+/).filter((word) => word !== '');
@@ -88,7 +98,7 @@ export function matches(commands: readonly Command[], query: string): readonly C
     .map((command, at) => ({
       command,
       at,
-      score: scoreOf(command.name, wanted) * NAME_OVER_GROUP + scoreOf(command.where ?? '', wanted),
+      score: rankOf(command, wanted),
     }))
     .filter((one) => one.score > 0)
     // Registration order settles equal scores, so the same typing gives the

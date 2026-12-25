@@ -67,7 +67,7 @@ describe('which folder the app uses', () => {
       expect(isDisposableProfile(profile)).toBe(true);
       expect(profileRoot([], { [PROFILE_ENV]: root }, A_PLACE)).toBe(root);
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -81,7 +81,7 @@ describe('which folder the app uses', () => {
         expect(isDisposableProfile(profile)).toBe(true);
       }
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -97,8 +97,8 @@ describe('which folder the app uses', () => {
       expect(profile.root).toBe(environmental);
       expect(profile.source).toBe('env');
     } finally {
-      rmSync(environmental, { recursive: true, force: true });
-      rmSync(switched, { recursive: true, force: true });
+      rmSync(environmental, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(switched, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -130,7 +130,7 @@ describe('which folder the app uses', () => {
       expect(resolveProfile(argvOf(PROFILE_SWITCH), {}, A_PLACE).root).toBe(A_PLACE);
       expect(resolveProfile(argvOf(`${PROFILE_SWITCH}=`), {}, A_PLACE).root).toBe(A_PLACE);
     } finally {
-      rmSync(switched, { recursive: true, force: true });
+      rmSync(switched, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -149,7 +149,7 @@ describe('which folder the app uses', () => {
         resolveProfile(argvOf(`${PROFILE_SWITCH}=${switched}`), { [PROFILE_ENV]: 'tmp/x' }, A_PLACE),
       ).toThrow(new RegExp(PROFILE_ENV));
     } finally {
-      rmSync(switched, { recursive: true, force: true });
+      rmSync(switched, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -157,7 +157,7 @@ describe('which folder the app uses', () => {
 describe('pointing the app at a profile', () => {
   it('moves the app, Pi credentials included, when one was named', () => {
     const root = mkdtempSync(join(tmpdir(), 'graphe-profile-apply-'));
-    rmSync(root, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     try {
       const app = host(A_PLACE);
       const env: Record<string, string | undefined> = { [PROFILE_ENV]: root };
@@ -171,7 +171,7 @@ describe('pointing the app at a profile', () => {
       expect(describeProfile(profile)).toContain(root);
       expect(describeProfile(profile)).toContain(PROFILE_ENV);
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -185,7 +185,7 @@ describe('pointing the app at a profile', () => {
       applyProfile(host(A_PLACE), argvOf(), env);
       expect(env[AGENT_DIR_ENV]).toBe('/somewhere/else');
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -199,7 +199,7 @@ describe('pointing the app at a profile', () => {
         `profile ${A_PLACE} (the app's own folder)`,
       );
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

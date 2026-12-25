@@ -98,26 +98,6 @@ export const boardWords = {
 } as const;
 
 /**
- * Which cards carry the one press that compares a group of goes.
- *
- * One per group, not one per card: the comparison is about the several goes
- * together, and repeating it on each of them crowds the row of decisions
- * underneath into a wrap. The first still on the board carries it, so throwing
- * one away never takes the comparison with it.
- */
-export function speaksForGroup(
-  pieces: readonly { id: string; oneOf?: { named: string } | null }[],
-): ReadonlySet<string> {
-  const first = new Map<string, string>();
-  for (const piece of pieces) {
-    const named = piece.oneOf?.named;
-    if (named === undefined || named === null) continue;
-    if (!first.has(named)) first.set(named, piece.id);
-  }
-  return new Set(first.values());
-}
-
-/**
  * Which go each one is, and out of how many, wherever a go is named.
  *
  * One numbering for the card and the comparison alike: a go that is "Way 2 of

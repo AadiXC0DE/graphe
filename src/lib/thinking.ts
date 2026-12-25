@@ -35,9 +35,3 @@ export const thinkingLevels: Record<
   xhigh: { name: 'xhigh', plain: 'longer still', note: 'Thinks hard on the hard parts' },
   max: { name: 'max', plain: 'longest', note: 'Thinks as long as it needs' },
 };
-
-/** The label on the row: `medium (take more time)`. */
-export function saysLevel(level: ThinkingLevel): string {
-  const said = thinkingLevels[level];
-  return `${said.name} (${said.plain})`;
-}

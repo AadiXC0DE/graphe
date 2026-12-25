@@ -44,25 +44,22 @@ export type ProjectFiles = {
   /** The tree while the work is still going, throttled. */
   refreshSoon(path: string): void;
   readFile(path: string): void;
-  /** Whether the panel is on. Mirrored so the callbacks above are not rebuilt
-   *  every time a preference changes. */
-  wanted(on: boolean): void;
 };
 
 export function useProjectFiles(options: {
   desksNow: { current: Desks };
   /** The folder in front. */
   project: string | null;
-  /** Whether somebody has asked to see the files at all. */
-  showFiles: boolean;
+  /** Whether the tree is on screen. Nothing is walked while it is not. */
+  shown: boolean;
 }): ProjectFiles {
-  const { desksNow, project, showFiles } = options;
+  const { desksNow, project, shown } = options;
 
   const [files, setFiles] = useState<Readonly<Record<string, Listing>>>({});
   const [reading, setReading] = useState<Reading | null>(null);
 
-  const wantsFiles = useRef(showFiles);
-  wantsFiles.current = showFiles;
+  const wantsFiles = useRef(shown);
+  wantsFiles.current = shown;
 
   /* When the tree was last walked, per project. */
   const readAt = useRef<Record<string, number>>({});
@@ -166,10 +163,6 @@ export function useProjectFiles(options: {
   }, [desksNow]);
   readFileNow.current = readFile;
 
-  const wanted = useCallback((on: boolean) => {
-    wantsFiles.current = on;
-  }, []);
-
   /* Nothing is walked while the window is out of sight — during a long run that
      is one write after another — and the tree in front is read again the moment
      somebody can see it. */
@@ -185,15 +178,14 @@ export function useProjectFiles(options: {
     [desksNow, refresh],
   );
 
-  /* Asked for once per project, the first time there is something to draw it
-     in. */
+  /* Read each time the tree comes on screen: the folder may have moved while
+     nobody was looking. */
   useEffect(() => {
-    if (!showFiles || project === null || files[project] !== undefined) return;
-    void refresh(project);
-  }, [showFiles, project, files, refresh]);
+    if (shown && project !== null) void refresh(project);
+  }, [shown, project, refresh]);
 
   return useMemo(
-    () => ({ files, setFiles, reading, setReading, refresh, refreshSoon, readFile, wanted }),
-    [files, reading, refresh, refreshSoon, readFile, wanted],
+    () => ({ files, setFiles, reading, setReading, refresh, refreshSoon, readFile }),
+    [files, reading, refresh, refreshSoon, readFile],
   );
 }

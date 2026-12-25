@@ -4,7 +4,7 @@
  * What the plan asks for is that the two stopped being one action: closing used
  * to settle the sitting up and put the runtime down, so the small x on a tab
  * ended a turn somebody was paying for. The handler is a closure inside
- * `register()` in `electron/main.ts` and cannot be called from here, so what it
+ * the register functions in `electron/ipc/` and cannot be called from here, so what it
  * does is read off that source the way `close-keeps-worktree.test.ts` reads it,
  * and the decision it takes is exercised against the real session states.
  *
@@ -16,22 +16,21 @@
 
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { inFlight, Sessions } from '../src/domain/conversations';
 import { newConversationId } from '../src/domain/identity';
 import Sidebar from '../src/components/Sidebar';
+import { shellSource } from './helpers/shell-source';
 
 // jsdom has no file URL for this file, so the shell's source is read by path.
-const MAIN = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+const MAIN = shellSource();
 
 /** One handler's own body, from the channel it answers to its closing `});`. */
 function handlerFor(channel: string): string {
   const at = MAIN.indexOf(`handle<null>(CHANNEL.${channel},`);
-  expect(at, `${channel} is no longer in electron/main.ts`).toBeGreaterThan(-1);
+  expect(at, `${channel} is no longer in the shell`).toBeGreaterThan(-1);
   const ends = MAIN.indexOf('\n  });', at);
   expect(ends).toBeGreaterThan(at);
   return MAIN.slice(at, ends);
@@ -149,7 +148,12 @@ afterEach(() => {
 
 const AT = 1_700_000_000_000;
 
-function shelf(props: { state?: 'running' | 'idle'; onStop?: (path: string) => void }): HTMLElement {
+function shelf(props: {
+  state?: 'running' | 'idle';
+  onStop?: (path: string) => void;
+  pinned?: readonly string[];
+  onPin?: (path: string, on: boolean) => void;
+}): HTMLElement {
   const host = document.createElement('div');
   document.body.append(host);
   hosts.push(host);
@@ -178,6 +182,8 @@ function shelf(props: { state?: 'running' | 'idle'; onStop?: (path: string) => v
         onForkConversation: () => {},
         onArchiveConversation: () => {},
         ...(props.onStop === undefined ? {} : { onStopConversation: props.onStop }),
+        ...(props.pinned === undefined ? {} : { pinnedChats: props.pinned }),
+        ...(props.onPin === undefined ? {} : { onPinConversation: props.onPin }),
         open: true,
         onToggle: () => {},
         now: AT,
@@ -202,7 +208,7 @@ function textOf(host: HTMLElement, className: string): string {
 describe('a conversation the shell says is still working', () => {
   it('says so on its row even though its tab has gone', () => {
     const host = shelf({ state: 'running' });
-    expect(textOf(host, 'shelf__rowsub')).toBe('Still working');
+    expect(textOf(host, 'shelf__rowsub')).toBe('Working');
   });
 
   it('offers Stop, which ends that conversation and not another', () => {
@@ -216,7 +222,7 @@ describe('a conversation the shell says is still working', () => {
   it('shows when it happened, and no Stop, once nothing is running', () => {
     const stopped = vi.fn();
     const host = shelf({ state: 'idle', onStop: stopped });
-    expect(textOf(host, 'shelf__rowsub')).not.toBe('Still working');
+    expect(textOf(host, 'shelf__rowsub')).not.toBe('Working');
     press(host, 'More for “Make the pricing page work on a phone”');
     expect(
       [...host.querySelectorAll('button')].some((one) =>
@@ -224,5 +230,25 @@ describe('a conversation the shell says is still working', () => {
       ),
     ).toBe(false);
     expect(stopped).not.toHaveBeenCalled();
+  });
+});
+
+describe('a conversation held at the top', () => {
+  it('pins from its own menu, and sits under Pinned rather than under its day', () => {
+    const asked: [string, boolean][] = [];
+    const host = shelf({ onPin: (path, on) => asked.push([path, on]) });
+    expect(textOf(host, 'shelf__daylabel')).toBe('');
+    press(host, 'More for “Make the pricing page work on a phone”');
+    press(host, 'Pin Make the pricing page work on a phone');
+
+    const held = shelf({ pinned: ['/chats/one.jsonl'], onPin: (path, on) => asked.push([path, on]) });
+    expect(textOf(held, 'shelf__daylabel')).toBe('Pinned');
+    expect(held.querySelectorAll('.shelf__convo')).toHaveLength(1);
+    press(held, 'More for “Make the pricing page work on a phone”');
+    press(held, 'Unpin Make the pricing page work on a phone');
+    expect(asked).toEqual([
+      ['/chats/one.jsonl', true],
+      ['/chats/one.jsonl', false],
+    ]);
   });
 });

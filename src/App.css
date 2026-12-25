@@ -36,8 +36,6 @@
   --shelf-take: 0px;
   /* Zero unless somebody has asked to see everything in their project, which is
      what keeps this whole file unchanged for everybody who has not. */
-  --files-take: 0px;
-  --files-width: 264px;
   /* How much of the window the project's own page is holding. Zero unless
      somebody has opened it, which keeps this whole file unchanged for everybody
      who has not. */
@@ -54,7 +52,7 @@
   --pair-gap: clamp(
     0px,
     calc(
-      (100vw - var(--shelf-take) - var(--files-take) - var(--overview-take) - var(--thread-width)) /
+      (100vw - var(--shelf-take) - var(--overview-take) - var(--thread-width)) /
         2
     ),
     var(--pair-gap-max)
@@ -218,6 +216,48 @@
      of the window empty under its own heading, which reads as broken rather
      than as roomy. */
   padding-bottom: var(--space-2);
+  position: relative;
+}
+
+/* The conversation on one line, the way the shelf draws a project: what
+   somebody said is a node, and everything it led to hangs below it until the
+   next. Out in the margin, so the words keep their measure. */
+.thread::before {
+  content: '';
+  position: absolute;
+  /* From the middle of the first node, past the room kept above the rows. */
+  top: 36px;
+  bottom: 0;
+  left: calc(var(--thread-line) * -1);
+  width: 1px;
+  background: var(--border);
+}
+
+.thread .message--you {
+  position: relative;
+}
+
+.thread .message--you::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(var(--thread-line) * -1 - 4px);
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.app {
+  --thread-line: 20px;
+}
+
+@media (max-width: 720px) {
+  .app {
+    --thread-line: 9px;
+  }
 }
 
 /* The quiet measure a long run earns for itself: how long it went for, said
@@ -229,35 +269,11 @@
   color: var(--text-faint);
 }
 
-/* ---------------------------------------------------------------------------
-   The workspace header
-   The project as a page title, on the same band as the panel's first heading.
-   It replaces the greeting that used to be the transcript's first message —
-   a permanent fact about where you are does not belong in a conversation.
-   --------------------------------------------------------------------------- */
-
-.workhead {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border);
-}
-
-.workhead__name {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--text);
-}
-
 /* Generous, uneven whitespace — an exchange begins when you say something, so
    that is where the extra air goes. Inside one exchange the turns stay close
    enough to read as one answer. */
 .thread > * + .message--you {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 /* Consecutive activity lines are one paragraph of doing, not four separate
@@ -292,7 +308,9 @@
   align-items: stretch;
   gap: var(--space-2);
   background: var(--bg);
-  padding-bottom: calc(var(--space-5) + var(--space-3) + var(--commands-take));
+  /* Wide enough to pass in front of the line in the margin as well. */
+  margin-inline: calc(var(--thread-line) * -1 - 6px);
+  padding: 0 calc(var(--thread-line) + 6px) calc(var(--space-5) + var(--space-3) + var(--commands-take));
 }
 
 /* The drawer takes the bottom of the window, so the composer takes its room out
@@ -445,7 +463,7 @@
 /* Room for the traffic lights, which the shell puts at 18px. They are the one
    thing the strip cannot slide under — until full screen, where macOS takes
    them away and the reserved room is just a dent in the layout. */
-[data-shell='desktop'] .app {
+[data-chrome='lights'] .app {
   --lights: 92px;
 }
 
@@ -456,6 +474,33 @@
 /* The overview owns the right-hand edge, so the strip stops where it starts. */
 .app--overviewed .topbar {
   right: var(--overview-take);
+}
+
+/* Windows and Linux put the window's buttons in the top right, so there the
+   strip runs the whole width and everything on that side hangs below it. */
+[data-chrome='overlay'] .topbar.topbar {
+  right: 0;
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+
+[data-chrome='overlay'] :is(.overview, .pane) {
+  top: var(--topbar-height);
+}
+
+[data-chrome='overlay'] .overview__tabs {
+  padding-top: var(--space-1);
+}
+
+[data-chrome='overlay'] .pane__bar {
+  padding-top: var(--space-2);
+}
+
+[data-chrome='overlay'] .sheet__top {
+  padding-top: calc(var(--topbar-height) + var(--space-2));
+}
+
+[data-chrome='overlay'] :is(.settings__top, .usage) {
+  padding-top: calc(var(--topbar-height) + var(--space-3));
 }
 
 .topbar__name,
@@ -477,7 +522,7 @@
   display: flex;
   align-items: center;
   margin-left: auto;
-  margin-right: var(--space-4);
+  margin-right: var(--space-1);
   -webkit-app-region: no-drag;
 }
 
@@ -550,29 +595,50 @@
   color: var(--text-faint);
 }
 
-/* The pill that shows the live preview, on the conversation's own right margin
-   just below the strip. It appears the moment there is an address to go to and
-   stays for the whole evening. */
+/* The presses at the end of the strip: the page, the drawer, the panel. */
+.topbar__tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: var(--space-2);
+  -webkit-app-region: no-drag;
+}
+
+.topbar__tool {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  transition:
+    color var(--dur-micro) var(--ease-hover),
+    background-color var(--dur-micro) var(--ease-hover);
+}
+
+.topbar__tool--on {
+  color: var(--text);
+}
+
+.topbar__tool:focus-visible,
+.previewpill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .previewpill {
-  position: fixed;
-  top: calc(var(--topbar-height) + var(--space-4));
-  /* The column's measured right edge, so the rail can never be painted over. */
-  right: calc(var(--column-right) + var(--column-pad));
-  z-index: 4;
-  min-height: 30px;
+  min-height: 26px;
+  margin-right: var(--space-1);
   padding: 0 var(--space-3);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: var(--bg-raised);
-  color: var(--accent-ink);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: 500;
   white-space: nowrap;
-  box-shadow: var(--shadow-sm);
-  -webkit-app-region: no-drag;
-  transition:
-    background-color var(--dur-micro) var(--ease-hover),
-    transform var(--dur-micro) var(--ease-out-quart);
+  transition: transform var(--dur-micro) var(--ease-out-quart);
 }
 
 .previewpill:active {
@@ -616,16 +682,16 @@
 
 @media (hover: hover) and (pointer: fine) {
   .topbar__name:hover,
-  .previewpill:hover {
+  .topbar__tool:hover {
     color: var(--text);
+  }
+
+  .topbar__tool:hover {
+    background: var(--bg-sunken);
   }
 
   .topbar__name:hover {
     background: var(--bg-sunken);
-  }
-
-  .previewpill:hover {
-    background: var(--accent-soft);
   }
 }
 
@@ -656,7 +722,7 @@
   /* The first to give way — see the shelf's own rule below for the order. */
   --overview-take: min(
     var(--rail-width),
-    max(0px, calc(100vw - var(--shelf-take) - var(--files-take) - var(--chat-floor)))
+    max(0px, calc(100vw - var(--shelf-take) - var(--chat-floor)))
   );
   padding-right: var(--overview-take);
 }
@@ -688,63 +754,6 @@
   padding-left: var(--shelf-take);
 }
 
-/* ---------------------------------------------------------------------------
-   Everything in this project
-   A third panel, between the shelf and the conversation, and the only region
-   in the window that has to be asked for. Every rule below hangs off
-   .app--files, so a window where it was never turned on is byte for byte the
-   window it was before.
-
-   The selector list is written out three deep because the shelf's own
-   padding rules are two classes deep and would otherwise win; the widths
-   themselves come from the same --*-take units everything else here uses.
-   --------------------------------------------------------------------------- */
-
-.app--files,
-.app--shelved.app--files,
-.app--shelved.app--shelfclosed.app--files {
-  padding-left: calc(var(--shelf-take) + var(--files-take));
-}
-
-.app--files {
-  /* Takes its width only while the conversation still has its own: see the
-     shelf's rule above for the order these give way in. */
-  --files-take: min(
-    var(--files-width),
-    max(0px, calc(100vw - var(--shelf-take) - var(--chat-floor)))
-  );
-}
-
-/* A panel is worth a column only once it can hold one. Below the widths where
-   it cannot, the composition gives it nothing (the two --*-take rules above are
-   the same arithmetic) and it is not drawn either: half a column of clipped
-   rows is not a panel, and a window it cannot be seen in is one a keyboard
-   still walks into. The sums, said the way a media feature has to say them:
-
-     file panel   232 shelf + 420 conversation + 150 of its own
-     inspector    232 shelf + 216 file panel + 420 + 200 of its own
-
-   and 54 in place of the 232 where the shelf is folded. */
-@media (max-width: 801px) {
-  .app--files:not(.app--shelfclosed) {
-    --files-take: 0px;
-  }
-
-  .app--files:not(.app--shelfclosed) .filespanel {
-    display: none;
-  }
-}
-
-@media (max-width: 623px) {
-  .app--files.app--shelfclosed {
-    --files-take: 0px;
-  }
-
-  .app--files.app--shelfclosed .filespanel {
-    display: none;
-  }
-}
-
 @media (max-width: 1067px) {
   .app--overviewed:not(.app--shelfclosed) {
     --overview-take: 0px;
@@ -763,95 +772,6 @@
   .app--overviewed.app--shelfclosed .overview {
     display: none;
   }
-}
-
-/* The strip along the top stops where the panel starts, the same way it stops
-   where the shelf does. */
-.app--files .topbar {
-  left: calc(var(--shelf-take) + var(--files-take));
-  padding-left: var(--space-3);
-}
-
-.filespanel {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: var(--shelf-take);
-  /* The same number the composition pads by: a panel wider than the room it was
-     given would sit over the conversation. */
-  width: var(--files-take);
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  /* Nothing sits above this panel — the strip along the top starts where the
-     panel ends — so its title lands on the shelf's band, not below it. */
-  /* And a panel given no room paints no room: its padding and its edge go with
-     its width rather than standing there as a 17px sliver of background. */
-  padding: var(--space-2) min(var(--space-2), var(--files-take)) var(--space-3);
-  background: var(--bg);
-  border-right: min(1px, var(--files-take)) solid var(--border);
-  overflow: hidden;
-}
-
-.filespanel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 34px;
-  padding: 0 var(--space-1);
-}
-
-.filespanel__title {
-  min-width: 0;
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.filespanel__collapse {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  color: var(--text-faint);
-  transition:
-    color var(--dur-micro) var(--ease-hover),
-    background-color var(--dur-micro) var(--ease-hover),
-    transform var(--dur-micro) var(--ease-out-quart);
-}
-
-.filespanel__collapse:active {
-  transform: scale(0.97);
-}
-
-.filespanel__collapse:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .filespanel__collapse:hover {
-    color: var(--text);
-    background: var(--bg-sunken);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .filespanel__collapse:active {
-    transform: none;
-  }
-}
-
-/* The tree takes the rest of the height and scrolls inside itself. */
-.filespanel .files {
-  flex: 1 1 auto;
 }
 
 /* The file itself, at the top of the reading column and held there.
@@ -897,9 +817,6 @@
     --rail-width: var(--rail-width-tight);
   }
 
-  .app {
-    --files-width: 216px;
-  }
 }
 
 /* Below this the overview and a readable conversation cannot both have what
@@ -950,22 +867,6 @@ h3 {
 
 p {
   text-wrap: pretty;
-}
-
-/* The two ways into the preview, side by side. */
-.previewpill__pair {
-  position: fixed;
-  top: calc(var(--topbar-height) + var(--space-4));
-  right: calc(var(--column-right) + var(--column-pad));
-  z-index: 4;
-  display: flex;
-  gap: var(--space-2);
-}
-
-.previewpill__pair .previewpill {
-  position: static;
-  top: auto;
-  right: auto;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1021,22 +922,6 @@ p {
   }
 }
 
-/* The quieter of the pair: the same shape, none of the colour. */
-.previewpill--point {
-  border-color: var(--border);
-  color: var(--text-muted);
-  background: var(--bg-raised);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .previewpill--point:hover {
-    color: var(--text);
-    border-color: var(--border-strong);
-    background: var(--bg-raised);
-  }
-}
-
-
 /* ---------------------------------------------------------------------------
    The page, beside the conversation
 
@@ -1051,7 +936,7 @@ p {
   --browser-take: max(
     360px,
     calc(
-      100vw - var(--shelf-take) - var(--files-take) - var(--chat-floor) -
+      100vw - var(--shelf-take) - var(--chat-floor) -
         (2 * var(--column-pad))
     )
   );
@@ -1135,7 +1020,7 @@ p {
 }
 
 .app--panes {
-  --beside-take: min(45vw, calc((100vw - var(--shelf-take) - var(--files-take)) / 2));
+  --beside-take: min(45vw, calc((100vw - var(--shelf-take)) / 2));
   padding-right: var(--beside-take);
 }
 
@@ -1182,7 +1067,7 @@ p {
   }
   .app--panes .beside {
     top: auto;
-    left: calc(var(--shelf-take) + var(--files-take));
+    left: var(--shelf-take);
     width: auto;
     height: 38vh;
     border-left: 0;

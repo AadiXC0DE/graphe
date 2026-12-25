@@ -33,6 +33,8 @@
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
+import { isWithin } from '../../platform/path';
+
 /** The variable Electron reads to behave as the node it embeds. */
 export const RUN_AS_NODE = 'ELECTRON_RUN_AS_NODE';
 
@@ -95,7 +97,7 @@ export function scratchIn(cwd: string | undefined): string | null {
   let best: string | null = null;
   let nearest: string | null = null;
   for (const [folder, scratch] of scratchAt) {
-    if (cwd !== folder && !cwd.startsWith(`${folder}/`)) continue;
+    if (!isWithin(folder, cwd)) continue;
     // The nearest claim wins: a checkout sits inside its project, and the
     // project's folder would otherwise swallow every conversation's.
     if (nearest === null || folder.length > nearest.length) {

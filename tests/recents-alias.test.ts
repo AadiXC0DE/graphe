@@ -10,7 +10,7 @@ it('deduplicates project aliases and forgets their missing child folder together
     const parent = join(root, 'real');
     const alias = join(root, 'alias');
     await mkdir(join(parent, 'project'), { recursive: true });
-    await symlink(parent, alias);
+    await symlink(parent, alias, 'junction');
     const recents = await Recents.open(join(root, 'projects.json'));
     await recents.remember({ path: join(alias, 'project') });
     await recents.remember({ path: join(parent, 'project') });
@@ -19,6 +19,6 @@ it('deduplicates project aliases and forgets their missing child folder together
     await recents.forget(join(alias, 'project'));
     expect(recents.list()).toEqual([]);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   }
 });

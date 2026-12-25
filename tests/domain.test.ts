@@ -30,18 +30,6 @@ import {
   type OwnerEnvelope,
 } from '../src/domain/events';
 import {
-  describeFailure,
-  isPartialFailure,
-  type FailureKind,
-  type NotFoundFailure,
-  type OperationCancelledFailure,
-  type OperationFailure,
-  type PartialEffects,
-  type PartialFailure,
-  type StaleOwnerFailure,
-  type WorkspaceUnavailableFailure,
-} from '../src/domain/failures';
-import {
   asConversationId,
   asEventId,
   asProjectId,
@@ -69,23 +57,6 @@ import {
   type ViewId,
   type WorkspaceId,
 } from '../src/domain/identity';
-import {
-  bindConversation,
-  emptyIndex,
-  indexWorkspace,
-  verify,
-  workspaceFor,
-  type FailedVerification,
-  type Verification,
-  type Verified,
-  type WorkspaceHead,
-  type WorkspaceIndex,
-  type WorkspaceKind,
-  type WorkspaceObservation,
-  type WorkspaceRecord,
-  type WorkspaceState,
-} from '../src/domain/workspaces';
-
 function acceptsProject(_id: ProjectId): void {}
 
 describe('D-01 an id is generated, not inferred', () => {
@@ -157,65 +128,6 @@ describe('D-02 a sequence belongs to one generation', () => {
     expect(asRuntimeEpoch(4)).toBe(4);
     expect(() => asRuntimeEpoch(0)).toThrow(TypeError);
     expect(() => asRuntimeEpoch(1.5)).toThrow(TypeError);
-  });
-});
-
-describe('D-03 a failure is words a person can act on', () => {
-  const kinds: FailureKind[] = [
-    'not-found',
-    'stale-owner',
-    'workspace-unavailable',
-    'operation-cancelled',
-    'partial-failure',
-  ];
-  const notFound: NotFoundFailure = {
-    kind: 'not-found',
-    entity: 'conversation',
-    id: 'gone',
-    detail: 'no record',
-  };
-  const stale: StaleOwnerFailure = {
-    kind: 'stale-owner',
-    ownerId: conversationOwner(newConversationId()),
-    epoch: asRuntimeEpoch(3),
-    currentEpoch: asRuntimeEpoch(4),
-    detail: 'an older run asked',
-  };
-  const unavailable: WorkspaceUnavailableFailure = {
-    kind: 'workspace-unavailable',
-    workspaceId: newWorkspaceId(),
-    detail: 'the folder is gone',
-  };
-  const stopped: OperationCancelledFailure = {
-    kind: 'operation-cancelled',
-    operationId: 'op-1',
-    detail: 'stopped',
-  };
-  const effects: PartialEffects = { happened: ['wrote the file'], unknown: ['committed'] };
-  const partial: PartialFailure = {
-    kind: 'partial-failure',
-    effects,
-    detail: 'the commit never reported',
-  };
-  const failures: OperationFailure[] = [notFound, stale, unavailable, stopped, partial];
-
-  it('describes every kind as plain words', () => {
-    expect(failures.map((failure) => failure.kind).sort()).toEqual([...kinds].sort());
-    for (const failure of failures) {
-      const said = describeFailure(failure);
-      expect(said.trim().length).toBeGreaterThan(0);
-      expect(said).not.toContain('\u2014');
-      expect(said).not.toContain(' \u2013 ');
-    }
-    expect(describeFailure(notFound)).toBe('There is no conversation with that id any more.');
-    expect(describeFailure(partial)).toContain('may or may not have happened');
-  });
-
-  it('carries effects on the partial case alone', () => {
-    expect(isPartialFailure(partial)).toBe(true);
-    expect(failures.filter((failure) => !isPartialFailure(failure))).toHaveLength(4);
-    expect(partial.effects.happened).toEqual(['wrote the file']);
-    expect(partial.effects.unknown).toEqual(['committed']);
   });
 });
 
@@ -354,106 +266,3 @@ describe('D-05 a conversation has a state, and a restart has one rule', () => {
   });
 });
 
-describe('D-06 verification never calls a broken workspace ready', () => {
-  const REPO = '/Users/somebody/project/.git';
-
-  function record(over: Partial<WorkspaceRecord> = {}): WorkspaceRecord {
-    const kind: WorkspaceKind = 'worktree';
-    const state: WorkspaceState = 'creating';
-    const head: WorkspaceHead | null = null;
-    return {
-      workspaceId: newWorkspaceId(),
-      projectId: newProjectId(),
-      kind,
-      cwd: '/Users/somebody/worktrees/one',
-      originalPath: '/Users/somebody/project',
-      displayPath: 'project (isolated)',
-      repositoryIdentity: REPO,
-      managed: true,
-      baseSha: 'a'.repeat(40),
-      head,
-      creationOperationId: 'op-create-1',
-      state,
-      ...over,
-    };
-  }
-
-  function seen(over: Partial<WorkspaceObservation> = {}): WorkspaceObservation {
-    return { exists: true, head: 'main', repositoryIdentity: REPO, ...over };
-  }
-
-  it('refuses ready when the folder is gone', () => {
-    const checked: Verification = verify(record(), seen({ exists: false }));
-    expect(checked.ok).toBe(false);
-    if (checked.ok) throw new Error('a missing folder verified as ready');
-
-    const refused: FailedVerification = checked;
-    expect(refused.state).toBe('missing');
-    expect(refused.failure).toMatchObject({ kind: 'workspace-unavailable' });
-
-    /* The type is the second guard: a failed check cannot be written into the
-       ready state at all, so no caller reads the state as one. */
-    // @ts-expect-error a failed verification can never carry the ready state
-    const claimed: 'ready' = refused.state;
-    expect(String(claimed)).toBe('missing');
-  });
-
-  it('never stores the literal HEAD for a detached checkout', () => {
-    const checked: Verification = verify(record(), seen({ head: 'HEAD' }));
-    expect(checked.ok).toBe(false);
-    if (checked.ok) throw new Error('an unresolved head verified as ready');
-    expect(checked.state).toBe('recovery-required');
-  });
-
-  it('keeps the commit a detached checkout is on', () => {
-    const sha = 'c'.repeat(40);
-    const head: WorkspaceHead = { kind: 'detached', sha };
-    const checked: Verification = verify(record({ state: 'ready' }), seen({ head: sha }));
-    if (!checked.ok) throw new Error('a healthy worktree was refused');
-
-    const verified: Verified = checked;
-    expect(verified.state).toBe('ready');
-    expect(verified.record.head).toEqual(head);
-  });
-
-  it('reads a branch as a branch', () => {
-    const checked: Verification = verify(record(), seen({ head: 'fix/ownership-stabilization' }));
-    if (!checked.ok) throw new Error('a checked out branch was refused');
-    expect(checked.record.head).toEqual({ kind: 'branch', branch: 'fix/ownership-stabilization' });
-  });
-
-  it('sends a folder that is now another repository to recovery', () => {
-    const checked: Verification = verify(record({ state: 'ready' }), seen({ repositoryIdentity: '/somewhere/else/.git' }));
-    expect(checked.ok).toBe(false);
-    if (checked.ok) throw new Error('a different repository verified as ready');
-    expect(checked.state).toBe('recovery-required');
-  });
-
-  it('refuses a workspace that has already been removed', () => {
-    const checked: Verification = verify(record({ state: 'deleted' }), seen());
-    expect(checked.ok).toBe(false);
-    if (checked.ok) throw new Error('a removed workspace verified as ready');
-    expect(checked.state).toBe('deleted');
-  });
-
-  it('maps conversations to workspaces without asking a path', () => {
-    const project = newProjectId();
-    const first = record({ projectId: project });
-    const second = record({ projectId: project });
-    let index: WorkspaceIndex = indexWorkspace(indexWorkspace(emptyIndex(), first), second);
-    expect(index.byProject.get(project)).toEqual([first.workspaceId, second.workspaceId]);
-
-    const chat = newConversationId();
-    index = bindConversation(index, chat, second.workspaceId);
-    expect(workspaceFor(index, chat)).toBe(second.workspaceId);
-    // A conversation the index does not know is answered as unknown, not guessed.
-    expect(workspaceFor(index, newConversationId())).toBeNull();
-
-    // Re-indexing one under another project moves it and leaves no duplicate.
-    const elsewhere = newProjectId();
-    index = indexWorkspace(index, { ...first, projectId: elsewhere });
-    expect(index.byProject.get(elsewhere)).toEqual([first.workspaceId]);
-    expect(index.byProject.get(project)).toEqual([second.workspaceId]);
-    expect(workspaceFor(index, chat)).toBe(second.workspaceId);
-  });
-});

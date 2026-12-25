@@ -21,7 +21,7 @@ import { change, newFlow, place, readFlowStrict, type Flow } from '../src/work/c
 const made: string[] = [];
 
 afterAll(async () => {
-  for (const folder of made) await rm(folder, { recursive: true, force: true });
+  for (const folder of made) await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function profile(): Promise<string> {
@@ -234,7 +234,12 @@ describe('the file an earlier version wrote', () => {
 
     // Same arithmetic the old file was named with: every awkward character
     // flattened to a dash, and a short digest of the resolved path.
-    expect(basename(old)).toBe('-some-place-my-site-85f15f7b.json');
+    if (process.platform === 'win32') {
+      // The digest is of the resolved path, which begins with whichever drive this is.
+      expect(basename(old)).toMatch(/^-some-place-my-site-[0-9a-f]{8}\.json$/);
+    } else {
+      expect(basename(old)).toBe('-some-place-my-site-85f15f7b.json');
+    }
     expect(old.startsWith(join(userData, 'flows'))).toBe(true);
   });
 

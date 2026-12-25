@@ -17,8 +17,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { GoalFile } from '../src/projects/goals';
 import { createGoal, goalStorageKey } from '../src/work/goal';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 const chip = readFileSync(
   fileURLToPath(new URL('../src/hooks/useGoalChip.ts', import.meta.url)),
   'utf8',
@@ -27,8 +28,7 @@ const chip = readFileSync(
 /** The block a named handler is, so a claim is about that handler and not about
  *  the file having the words somewhere. */
 function handler(channel: string): string {
-  const at = main.indexOf(`handle<`);
-  const start = main.indexOf(`CHANNEL.${channel},`, at);
+  const start = main.search(new RegExp(`handle<.*CHANNEL[.]${channel},`));
   expect(start).toBeGreaterThan(-1);
   return main.slice(start, main.indexOf('\n  });', start));
 }
@@ -41,7 +41,7 @@ describe('the goal file is addressed by conversation', () => {
   });
 
   afterEach(async () => {
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('gives two conversations in one project two files', () => {

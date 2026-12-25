@@ -209,7 +209,7 @@ describe('readTokenUsage', () => {
   });
 
   afterAll(async () => {
-    await rm(folder, { recursive: true, force: true });
+    await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   const NOW = new Date(2026, 7, 21, 12, 0, 0).getTime();
@@ -316,7 +316,7 @@ describe('readTokenUsage', () => {
     try {
       expect(await readTokenUsage(fresh, NOW)).toBeNull();
     } finally {
-      await rm(fresh, { recursive: true, force: true });
+      await rm(fresh, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

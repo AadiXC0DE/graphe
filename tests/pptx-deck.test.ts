@@ -9,7 +9,6 @@
  *  Source text, not behaviour: where the shell tells the skill reader the app's own skills live; no behavioural test can reach it — electron/main.ts cannot be imported.
  */
 
-import { readFileSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -19,6 +18,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { availableSkills, skillsShippedWith } from '../src/agent/pi/skills';
 import { evaluate } from '../src/agent/guard/policy';
 import { serveFolder } from '../src/preview/serve';
+import { shellSource } from './helpers/shell-source';
 
 /* The packaging config works out what ships by walking node_modules, which is
    over ten seconds on a busy machine. */
@@ -32,7 +32,7 @@ const readSkill = (): Promise<string> => readFile(SKILL, 'utf8');
 const madeFolders: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(madeFolders.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function newFolder(): Promise<string> {
@@ -187,7 +187,7 @@ describe('D-03 what comes out is handed over as itself', () => {
    with it lives beside the source in a checkout and beside the licences in a
    packaged app, and neither is a place the reader looked before. */
 describe('D-04 the app can actually find what it brought with it', () => {
-  const shell = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const shell = shellSource();
 
   /** A folder holding a skills folder with one deck skill in it. */
   async function deckSkill(description: string): Promise<string> {

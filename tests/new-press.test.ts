@@ -17,8 +17,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Answered } from '../src/lib/answered';
 import { openingFor } from '../src/agent/pi/conversations';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+const MAIN = shellSource();
 const PRELOAD = readFileSync(join(process.cwd(), 'electron', 'preload.ts'), 'utf8');
 const APP = readFileSync(join(process.cwd(), 'src', 'App.tsx'), 'utf8');
 

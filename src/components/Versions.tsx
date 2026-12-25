@@ -62,7 +62,7 @@ type Props = {
  * ## Going back is not the end of the story
  *
  * Putting a project back is itself a version, so it can be undone like anything
- * else (FEATURES.md 1.4). The strip at the top says which moment you are now
+ * else. The strip at the top says which moment you are now
  * looking at and offers to take it back — one sentence, one control, and it goes
  * away when it stops being true.
  */
@@ -337,7 +337,7 @@ function Moment({
 }
 
 /**
- * "before I broke the nav" — FEATURES.md 1.6.
+ * "before I broke the nav".
  *
  * One field and no buttons but the one that saves. Enter keeps it, Escape drops
  * it, and moving away keeps whatever was typed rather than throwing it out —

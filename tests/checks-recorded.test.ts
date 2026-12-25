@@ -38,7 +38,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const scratch: string[] = [];
 afterAll(async () => {
-  await Promise.all(scratch.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(scratch.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 function check(key: string, name = key): ProjectCheck {

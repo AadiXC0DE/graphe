@@ -42,7 +42,7 @@ function old(kind: Sweepable['kind'], days: number, holdsWork = false, inUse: st
 const scratch: string[] = [];
 
 afterEach(async () => {
-  for (const folder of scratch.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const folder of scratch.splice(0)) await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function folderWith(files: readonly { path: string; bytes: number }[]): Promise<string> {
@@ -218,7 +218,7 @@ describe('whether add-ons can be installed at all', () => {
       else process.env['PATH'] = wasPath;
       if (wasHome === undefined) delete process.env['HOME'];
       else process.env['HOME'] = wasHome;
-      await rm(home, { recursive: true, force: true });
+      await rm(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

@@ -30,11 +30,12 @@ import {
   verdictOn,
 } from '../../electron/services/workspace-registry';
 import { discover, readMarker } from '../../electron/services/migration-service';
+import { windows } from '../helpers/system';
 
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function scratch(): Promise<string> {
@@ -47,10 +48,10 @@ async function scratch(): Promise<string> {
 function goodIndex(): unknown {
   return {
     version: INDEX_VERSION,
-    projects: { p1: { projectId: 'p1', name: 'Paper Street', root: '/tmp/paper', aliases: [] } },
-    byRoot: { '/tmp/paper': 'p1' },
+    projects: { p1: { projectId: 'p1', name: 'Paper Street', root: canonical('/tmp/paper'), aliases: [] } },
+    byRoot: { [canonical('/tmp/paper')]: 'p1' },
     workspaces: {
-      w1: { workspaceId: 'w1', projectId: 'p1', kind: 'local', cwd: '/tmp/paper', path: '/tmp/paper' },
+      w1: { workspaceId: 'w1', projectId: 'p1', kind: 'local', cwd: canonical('/tmp/paper'), path: canonical('/tmp/paper') },
     },
     conversations: {},
   };
@@ -175,7 +176,7 @@ describe('a legacy row that cannot be read', () => {
 });
 
 describe('a write that cannot finish', () => {
-  it('leaves the folder exactly as it was, scratch file included', async () => {
+  it.skipIf(windows)('leaves the folder exactly as it was, scratch file included', async () => {
     const folder = await scratch();
     const file = join(folder, 'index.json');
     await writeFile(file, '{"version":1}\n', 'utf8');

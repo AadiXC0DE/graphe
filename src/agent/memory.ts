@@ -17,11 +17,12 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import initSqlJs, { type Database } from 'sql.js';
+
+import { writeAtomically, writeAtomicallySync } from '../lib/atomic';
 
 /* -------------------------------------------------------------------------- */
 /* Embeddings                                                                 */
@@ -283,10 +284,7 @@ export async function openMemory(options: {
     // The export is synchronous, so the bytes are captured the moment save is
     // called — a close that follows immediately still writes the whole truth.
     const bytes = db.export();
-    await mkdir(dirname(options.dbPath), { recursive: true });
-    const tmp = `${options.dbPath}.tmp`;
-    await writeFile(tmp, bytes);
-    await rename(tmp, options.dbPath);
+    await writeAtomically(options.dbPath, bytes);
   }
 
   function rows(): Memory[] {
@@ -408,11 +406,7 @@ export async function openMemory(options: {
       // afford the sync write; losing the note cannot.
       if (options.dbPath !== null) {
         try {
-          const bytes = db.export();
-          mkdirSync(dirname(options.dbPath), { recursive: true });
-          const tmp = `${options.dbPath}.tmp`;
-          writeFileSync(tmp, bytes);
-          renameSync(tmp, options.dbPath);
+          writeAtomicallySync(options.dbPath, db.export());
         } catch {
           // A folder that vanished meanwhile is a lost note, not an error.
         }

@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PLAN_WORDS, decidedMessage, type PlanDecision } from '../src/agent/plan';
 import { applyEvent, planned, type Turn } from '../src/lib/thread';
+import { shellSource } from './helpers/shell-source';
 
 const STEPS = ['Read the tokens', 'Rebuild the header', 'Check every width'];
 
@@ -185,18 +186,18 @@ describe('the window actually sends what was decided', () => {
  * fourth session, added later, cannot quietly be the third hole.
  */
 describe('every session Plan has to reach', () => {
-  const SHELL = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const SHELL = shellSource();
 
-  /** Every `openSession({ … })` in the shell, as the text of its arguments.
+  /** Every `answering.open({ … })` in the shell, as the text of its arguments.
    *
-   * The shell goes through `openSession`, which picks the process a
+   * The shell goes through `answering.open`, which picks the process a
    * conversation's agent is hosted in and builds the same options either way,
    * so every place a session is opened is a call of that name. Scanning for
    * the two implementations behind it would miss the whole point: a fourth
    * call site would be a hole nobody looked at. */
   function sessionsBuilt(): readonly string[] {
     const built: string[] = [];
-    const opener = 'openSession({';
+    const opener = 'answering.open({';
     for (let at = SHELL.indexOf(opener); at !== -1; at = SHELL.indexOf(opener, at + 1)) {
       let depth = 0;
       let end = at + opener.length - 1;

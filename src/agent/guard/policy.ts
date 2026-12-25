@@ -627,6 +627,15 @@ const INLINE_CODE_FLAGS = new Set(['-c', '-e', '--eval', '-E', '--command', '-p'
  *  we cannot parse, and unreadable stays refused. */
 const READABLE_INTERPRETERS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 
+/** PowerShell and cmd take code on the line in more spellings than a list can
+ *  hold, and PowerShell accepts any unambiguous start of an option. Only the
+ *  one form that names a script file is something else. */
+const WINDOWS_SHELLS = new Set(['powershell', 'pwsh', 'cmd']);
+
+function namesAScript(tokens: Token[]): boolean {
+  return tokens.some((token) => /^-f(i(le?)?)?$/i.test(token.text));
+}
+
 const DOWNLOADERS = new Set(['curl', 'wget', 'fetch', 'aria2c', 'httpie', 'http']);
 
 /** Erases storage rather than files. None of these has a use in a design project. */
@@ -641,6 +650,8 @@ const DISK_TOOLS = new Set([
   'hdparm',
   'format',
   'newfs',
+  'diskpart',
+  'cipher',
 ]);
 
 const DECODERS = new Set(['base64', 'xxd', 'uudecode', 'openssl', 'basenc', 'b64decode']);
@@ -730,6 +741,26 @@ const ALWAYS_DENY_COMMANDS = new Set([
   'umount',
   'chroot',
   'nvram',
+  // The same reach on Windows: the registry, services, scheduled work, file
+  // ownership, and the programs whose job is to start other programs.
+  'reg',
+  'regedit',
+  'regsvr32',
+  'rundll32',
+  'mshta',
+  'schtasks',
+  'sc',
+  'net',
+  'netsh',
+  'wmic',
+  'bcdedit',
+  'vssadmin',
+  'takeown',
+  'icacls',
+  'setx',
+  'certutil',
+  'bitsadmin',
+  'wsl',
 ]);
 
 /** Scripts we know the shape of, because we wrote the project. */
@@ -1114,7 +1145,8 @@ function parseCommand(command: string): Parse {
 function baseName(command: string): string {
   const posix = toPosix(command);
   const parts = posix.split('/');
-  return (parts[parts.length - 1] ?? posix).toLowerCase();
+  // `rm.exe` is `rm`, and the endings a program can wear on Windows are few.
+  return (parts[parts.length - 1] ?? posix).toLowerCase().replace(/\.(exe|com|cmd|bat)$/, '');
 }
 
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
@@ -1574,6 +1606,7 @@ function judgeShellSegment(tokens: Token[], ctx: GuardFacts, depth = 0): Judgeme
     if (decoding) return deny(SAY.unreadable);
     return decide(UNKNOWN_COMMAND());
   }
+  if (WINDOWS_SHELLS.has(name) && !namesAScript(meaningful)) return deny(SAY.unreadable);
   if (INTERPRETERS.has(name)) {
     const inline = meaningful.findIndex((token) => INLINE_CODE_FLAGS.has(token.text));
     if (inline !== -1) {

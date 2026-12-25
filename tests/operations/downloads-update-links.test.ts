@@ -11,8 +11,8 @@
  *  folder.
  *
  * Not here: the app's own update. The release check (`newerRelease`,
- * electron/main.ts:6328), the notice that says a version is out
- * (`watchForANewerOne`, :6362) and the release-notes link (:6291) need Electron
+ * electron/shell/machine.ts), the notice that says a version is out
+ * (`watchForANewerOne`) and the release-notes link need Electron
  * and the network, and the signing of the artifacts a release publishes is
  * `.github/workflows/release.yml` at release time. The checksum-before-write,
  * the second press and a connection that never answers are held in
@@ -20,24 +20,21 @@
  * destination.
  */
 
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { promisify } from 'node:util';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { REACHABLE } from '../../src/agent/pi/reach';
 import { fetchHelper, helperFolder, HELPER_WORDS, type Helper } from '../../src/agent/pi/helper';
-
-const run = promisify(execFile);
+import { zipOf } from '../helpers/zip';
 
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function scratch(what: string): Promise<string> {
@@ -51,12 +48,7 @@ async function scratch(what: string): Promise<string> {
 let released: Buffer;
 
 beforeAll(async () => {
-  const packing = await scratch('zip');
-  await mkdir(join(packing, 'dist'), { recursive: true });
-  await writeFile(join(packing, 'manifest.json'), '{"name":"Pretend"}');
-  await writeFile(join(packing, 'dist', 'code.js'), 'console.log(1)');
-  await run('/usr/bin/zip', ['-q', '-r', 'made.zip', 'manifest.json', 'dist'], { cwd: packing });
-  released = await readFile(join(packing, 'made.zip'));
+  released = zipOf({ 'manifest.json': '{"name":"Pretend"}', 'dist/code.js': 'console.log(1)' });
 });
 
 const SOURCE = 'https://github.com/example/thing/releases/download/v1.0.0/thing-1.0.0.zip';

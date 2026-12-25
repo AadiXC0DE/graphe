@@ -16,7 +16,7 @@ export type ThemeExplicit = Exclude<Theme, 'system'>;
 
 export const THEME_WORDS = {
   name: 'Theme',
-  note: 'Light, dark or the computer’s choice, and five starting points.',
+  note: 'Follow this computer or pick one, then start from a preset.',
   system: 'Match this computer',
   light: 'Light',
   dark: 'Dark',

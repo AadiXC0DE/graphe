@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(scratch, { recursive: true, force: true });
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 describe('the helper scratch a project collects', () => {

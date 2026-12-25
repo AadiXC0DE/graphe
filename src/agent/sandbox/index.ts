@@ -40,7 +40,7 @@ import { join } from 'node:path';
 
 import { bubblewrapArgs, seatbeltProfile, usableFolder, type Bounds } from './profile';
 
-export type { Bounds, Reach } from './profile';
+export type { Bounds } from './profile';
 
 /** Why a command is running with nothing but the Guard around it. */
 export type Why =
@@ -75,7 +75,7 @@ export const SENTENCE: Record<Why, string> = {
   'no-boundary-here': 'This computer has no boundary of its own to put around the work, so only the Guard is watching.',
   'piece-missing': 'The part of this computer that holds work inside a folder is not installed, so only the Guard is watching.',
   'not-holding': 'This computer offered to hold work inside a folder and then let a change through anyway, so I am not counting on it. Only the Guard is watching.',
-  'boundary-refused': 'This version of macOS no longer holds work inside a folder for me, so only the Guard is watching.',
+  'boundary-refused': 'This computer would not hold work inside a folder for me, so only the Guard is watching.',
   'nowhere-to-bind': 'I could not work out which folder to hold the work inside, so only the Guard is watching.',
 };
 
@@ -144,19 +144,6 @@ async function appliesAnything(): Promise<boolean> {
   return ran.ok;
 }
 
-/** Can this computer hold work inside a folder at all? Asked once at launch, so
- *  the window can say it is running with less around it than usual before
- *  anybody presses anything. */
-export async function sandboxWorks(): Promise<boolean> {
-  return (await boundaryHere()).ok;
-}
-
-/** Why not, in a sentence, or null when there is nothing to say. */
-export async function sandboxSaying(): Promise<string | null> {
-  const look = await boundaryHere();
-  return look.ok ? null : SENTENCE[look.why];
-}
-
 /**
  * Prove it, once, by trying to escape it.
  *
@@ -174,10 +161,18 @@ async function prove(kind: 'seatbelt' | 'bubblewrap', tool: string): Promise<Loo
     // `$0` rather than the path inside the script: nothing about the path is
     // ever read as shell.
     const ran = await runOnce(wrap(kind, tool, bounds, '/bin/sh', ['-c', ': > "$0"', outside]));
+    // A boundary nothing can start inside refuses everything, which is not the
+    // same as holding. A write in the bound folder has to go through.
+    const inside = await runOnce(
+      wrap(kind, tool, bounds, '/bin/sh', ['-c', ': > "$0"', join(scratch, 'inside')]),
+    );
     const leaked = existsSync(outside);
     if (leaked) await unlink(outside).catch(() => {});
     if (ran.ok || leaked) {
       return { ok: false, why: 'not-holding', detail: `${kind} allowed a write to ${outside}` };
+    }
+    if (!inside.ok) {
+      return { ok: false, why: 'boundary-refused', detail: `${kind} would not start a command at all` };
     }
     return { ok: true, kind, tool };
   } catch (cause) {
@@ -276,7 +271,10 @@ async function decide(command: string, args: readonly string[], bounds: Bounds):
   }
   // The temp folder is reached through one of those shortcuts on macOS, and
   // some of the developer tools keep a lookup cache in there.
-  const readable = await resolved([...(bounds.readable ?? []), tmpdir()]);
+  const readable = await resolved([
+    ...(bounds.readable ?? []),
+    ...(look.kind === 'seatbelt' ? [tmpdir()] : []),
+  ]);
 
   const wrapped = wrap(look.kind, look.tool, { ...bounds, writable, readable }, command, args);
   return {
@@ -295,11 +293,10 @@ async function decide(command: string, args: readonly string[], bounds: Bounds):
  * Written down because half of this is packaging, and packaging is not solved
  * here.
  *
- *  - **Reads are a list on macOS and not on Linux.** The Seatbelt profile shuts
- *    the disk and opens the folder, the runtimes and the system back up again.
- *    bubblewrap has no read denial, so on Linux the whole disk is still readable
- *    except the private places, which are covered over with empty folders.
- *    Names and dates stay readable everywhere; it is contents that are refused.
+ *  - **Reads are narrower on macOS than on Linux.** Both shut the home folder
+ *    and open the runtimes and the work inside it. Linux leaves the system half
+ *    of the disk readable, and finds a key by its name only near the top of the
+ *    project.
  *  - **Addresses are checked only where the kernel can insist.** The main
  *    agent's shell goes out through one door on this machine that reads the
  *    address by name (`egress.ts`), and the macOS profile allows nothing else.

@@ -38,7 +38,7 @@ const fixture = (which: string): string =>
 const made: string[] = [];
 
 afterAll(async () => {
-  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true });
+  for (const one of made.splice(0)) await rm(one, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function scratch(prefix: string): Promise<string> {
@@ -273,7 +273,7 @@ describe('a notice nobody was watching for', () => {
       await mkdir(into, { recursive: true });
       await writeFile(
         join(into, 'index.mjs'),
-        `export default function (api) {\n  api.registerTool({ name: 'tally', description: 'Counts.' });\n}\n`,
+        `export default function (api) {\n  api.registerTool({ name: 'tally', description: 'Counts.', parameters: { type: 'object', properties: {} } });\n}\n`,
       );
       await writeFile(
         join(into, 'package.json'),

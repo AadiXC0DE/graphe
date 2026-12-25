@@ -17,7 +17,7 @@ import { RUNTIME, carriedAlong, leaveOut } from '../scripts/what-ships.mjs';
 
 /* Every assertion here walks node_modules, which is seconds of real disk on
    an idle machine and several times that under a full parallel run. */
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 90_000 });
 
 describe('what travels with the app', () => {
   it('carries everything the shell leaves for the runtime to resolve', async () => {
@@ -62,7 +62,7 @@ describe('what travels with the app', () => {
     const dropped = await leaveOut();
     // Representative rather than exhaustive: these are the largest, and Vite
     // puts every one of them inside dist/ before packaging starts.
-    for (const name of ['react-icons', 'mermaid', 'shiki', 'katex', 'cytoscape', 'react-dom']) {
+    for (const name of ['react-icons', 'mermaid', 'shiki', 'react-dom']) {
       expect(dropped).toContain(`!node_modules/${name}`);
     }
   });

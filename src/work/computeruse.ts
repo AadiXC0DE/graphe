@@ -1,10 +1,4 @@
-/** Computer use: how Graphe may work the programs on this computer.
- *
- * Codex ships this as Settings > Computer use: a master Any-App switch, a
- * browser row with an extension plus a website allowlist, an Excel row backed
- * by an add-in, a macOS-only Locked-use switch, and an Always-allowed apps
- * list. Graphe had the capability (desktop_*, browser_*) but no such screen,
- * so there was nowhere to see it, enable it, or take an app back off it.
+/** Computer use: how the agent may work the programs on this computer.
  *
  * This file is the model behind that screen. Pure: nothing here reads or
  * writes a preference, opens Settings, or judges a tool call. It says what the
@@ -12,7 +6,7 @@
  * Guard (`src/agent/guard/policy.ts`), the settings page
  * (`src/work/settingspages.ts`), and the tests all read the same words.
  *
- * Deliberate differences from Codex, all in the direction of safety:
+ * What holds whatever is switched on:
  *
  * - No silent persistent bypass. An always-allowed app skips the
  *   *question*, never a *refusal*: secrets, disk tools, elevation, and
@@ -217,35 +211,31 @@ export function siteReachable(host: string, use: Pick<ComputerUse, 'browserSites
 }
 
 export const computerWords = {
-  title: 'Computer use',
-  note: 'Manage how Graphe uses other applications on your computer.',
-  control: 'Control',
-  lockedTitle: 'Locked use',
-  lockedNote:
-    'Let background work use your computer while you are elsewhere. It never unlocks your Mac by itself: a locked Mac still needs you.',
-  lockedLearn:
-    'Off, a board piece or a scheduled one refuses to touch your other apps and says so; the conversation in front of you is unaffected. Nothing here installs an unlock plug-in, and locking the Mac pauses anything that needs the screen.',
-  permsNote: 'macOS asks for two permissions of its own before any of this works.',
+  control: 'What the agent may use',
+  lockedTitle: 'While locked',
+  lockedNote: 'Let background work use this computer when you are away. It never unlocks it.',
+  lockedLearn: 'Off, background work leaves your other apps alone. The conversation in front of you is not affected.',
+  notOnLinux: 'Controlling other apps works on macOS and Windows. On Linux the agent has its own browser.',
+  permsNote: 'macOS needs two permissions first:',
   permsSee: 'Screen Recording',
   permsPoint: 'Accessibility',
   lockedMore: 'Learn more',
-  alwaysTitle: 'Always-allowed apps',
-  alwaysEmpty: 'None yet',
-  alwaysNote:
-    'These skip the per-turn question. Passwords, keys, and anything the Guard refuses still refuses. This never switches a refusal off.',
+  alwaysTitle: 'Allowed apps',
+  alwaysEmpty: 'None',
+  alwaysNote: 'The agent uses these without asking each time. Password fields are still refused.',
   sitesTitle: 'Browser sites',
-  sitesEmpty: 'The open web',
-  sitesNote: 'Hold the driven browser to a few named sites. Empty means anywhere.',
-  anyAppName: 'Any App',
-  anyAppNote: 'Let Graphe control apps on your computer',
-  anyAppOff: 'To work the computer, turn Any App on first.',
+  sitesEmpty: 'Any site',
+  sitesNote: 'Sites the agent’s browser may open. Empty means any. With a list, the browser starts signed out every time.',
+  anyAppName: 'Any app',
+  anyAppNote: 'Let the agent see and control apps on this computer.',
+  anyAppOff: 'Turn on Any app in Settings, Computer use, first.',
   browserName: 'Browser',
-  browserNote: 'Let Graphe use its built-in browser for additional control',
+  browserNote: 'Let the agent drive the built-in browser.',
   excelName: 'Microsoft Excel',
-  excelNote: 'Let Graphe work in Excel, with no add-in to install',
-  excelOff: 'To work in Excel, turn the Excel row on first.',
+  excelNote: 'Let the agent work in Excel. There is no add-in to install.',
+  excelOff: 'Turn on Microsoft Excel in Settings, Computer use, first.',
   remove: 'Remove',
   add: 'Add',
-  appHint: 'App name, as it appears on this Mac',
-  siteHint: 'Site, such as figma.com',
+  appHint: 'App name',
+  siteHint: 'figma.com',
 } as const;

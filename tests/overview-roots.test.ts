@@ -8,7 +8,7 @@
  *
  * The shell's own file cannot be imported here — it is an Electron entry point
  * — so the resolver, the git readers and the two pieces that follow a root are
- * lifted out of `electron/main.ts` and run: the lift fails loudly if any of them
+ * lifted out of the shell and run: the lift fails loudly if any of them
  * is renamed or moved, and a copy cannot drift from the original. Everything
  * the lift needs is handed to it, so what runs is the real code.
  *
@@ -16,7 +16,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -26,23 +26,24 @@ import ts from 'typescript';
 
 import { artifactsAmong } from '../src/design/artifacts';
 import { parseGitStatus, parseNumstat } from '../src/lib/gitstatus';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const MAIN = shellSource();
 
 /* ------------------------------------------------------------ the lift ---- */
 
 /** The source of what starts at one line, up to what is written after it. */
 function sliceFrom(opening: string, until: string): string {
   const at = MAIN.indexOf(opening);
-  if (at === -1) throw new Error(`${opening} is no longer in electron/main.ts`);
+  if (at === -1) throw new Error(`${opening} is no longer in the shell`);
   const end = MAIN.indexOf(until, at);
-  if (end === -1) throw new Error(`${until} no longer follows ${opening} in electron/main.ts`);
+  if (end === -1) throw new Error(`${until} no longer follows ${opening} in the shell`);
   return MAIN.slice(at, end);
 }
 
 /** One lifted piece, run with the names it expects handed to it. */
 function lift<T>(code: string, names: readonly string[], values: readonly unknown[], give: string): T {
-  const plain = ts.transpileModule(`${code}\nreturn ${give};`, {
+  const plain = ts.transpileModule(`${code.replace(/^export /gm, '')}\nreturn ${give};`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   return new Function(...names, plain)(...values) as T;
@@ -102,7 +103,7 @@ describe('the folder one call is about', () => {
 /* --------------------------------------------------------- the real git --- */
 
 const ROOT = mkdtempSync(join(tmpdir(), 'graphe-overview-roots-'));
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
+afterAll(() => rmSync(ROOT, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
 
 /** A repository with one commit on a branch of its own, and whatever is changed
  *  in it since. */
@@ -226,7 +227,7 @@ describe('what follows that folder', () => {
 describe('the overview handler', () => {
   const handler = (() => {
     const at = MAIN.indexOf('handle<Overview>(CHANNEL.overview');
-    const end = MAIN.indexOf('handle<PutBack>', at);
+    const end = MAIN.indexOf('\n  handle<', at);
     if (at === -1 || end === -1) throw new Error('the overview handler has moved');
     return MAIN.slice(at, end);
   })();

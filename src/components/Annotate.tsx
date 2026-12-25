@@ -21,6 +21,7 @@ import {
 } from '../lib/annotations';
 import './Sheet.css';
 import './Annotate.css';
+import { keyed } from '../lib/here';
 
 /**
  * Drawing on a picture instead of describing it.
@@ -539,7 +540,7 @@ export default function Annotate({ source, name, onDone, onClose }: AnnotateProp
             disabled={marks.length === 0}
           >
             {SAYS.undo}
-            <kbd className="sheet__key">⌘Z</kbd>
+            <kbd className="sheet__key">{keyed('mod+z')}</kbd>
           </button>
           <button
             type="button"

@@ -60,14 +60,13 @@
  *
  * Nothing raw ever escapes. Every failure becomes a `HistoryError` whose message
  * is a plain sentence and whose `details` hold the original output, for the
- * "Show technical details" disclosure that FEATURES.md 4.10 puts everywhere and
- * requires nowhere. */
+ * "Show technical details" disclosure. */
 
 import { writeAtomically } from '../lib/atomic';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -294,6 +293,7 @@ const FORCED_SETTINGS = [
   // Never rewrite line endings behind the user's back.
   'core.autocrlf=false',
   'core.safecrlf=false',
+  'core.longpaths=true',
   // Signing turned on globally must not be able to block an automatic save.
   'commit.gpgsign=false',
   'tag.gpgsign=false',
@@ -363,6 +363,7 @@ export class ProjectHistory {
   private ready = false;
   private saved: readonly string[] = [];
   private ref: string | undefined;
+  private endings: Promise<readonly string[]> | undefined;
 
   constructor(root: string, options: ProjectHistoryOptions = {}) {
     if (!root || !path.isAbsolute(root)) {
@@ -586,6 +587,9 @@ export class ProjectHistory {
     const text = message.trim();
     if (!text) throw new TypeError('A version needs a title.');
 
+    // Read before the version this one is built on. The other way round, a save
+    // landing between the two is taken as already seen, and dropped.
+    let expected = (await this.checkpointTip()) ?? '';
     const from = await this.baseVersion();
     const before = from === null ? ProjectHistory.EMPTY_TREE : await this.treeOf(from);
     const ref = await this.checkpointRef();
@@ -607,7 +611,6 @@ export class ProjectHistory {
     // landing at once is a real possibility. The second one takes whatever the
     // first left as its parent rather than overwriting it.
     let parent = from;
-    let expected = (await this.checkpointTip()) ?? '';
     for (let round = 0; round < 3; round += 1) {
       // A competing save may have moved the checkpoint ref after the tree was
       // prepared above. Rebuild from that new parent before retrying: keeping
@@ -1227,13 +1230,31 @@ export class ProjectHistory {
     return relative.split(path.sep).join('/');
   }
 
+  /**
+   * The conversion this folder was checked out with, on Windows only.
+   *
+   * Git for Windows converts line endings unless told otherwise. Reading such
+   * a checkout without the same setting shows every file in it as changed.
+   */
+  private lineEndings(): Promise<readonly string[]> {
+    if (process.platform !== 'win32') return Promise.resolve([]);
+    this.endings ??= run(this.tool, ['-C', this.root, 'config', '--get', 'core.autocrlf'], {
+      env: this.environment({ theirSettings: true }),
+      windowsHide: true,
+    }).then(
+      ({ stdout }) => (/^(true|input)$/.test(stdout.trim()) ? [`core.autocrlf=${stdout.trim()}`] : []),
+      () => [],
+    );
+    return this.endings;
+  }
+
   /** One invocation. Never throws for a non-zero exit — the callers decide what
    *  a failure means, and several of them mean "no", not "broken". */
   private async attempt(
     args: readonly string[],
     options: { theirSettings?: boolean; theirIdentity?: boolean; indexFile?: string } = {},
   ): Promise<Attempt> {
-    const settings = FORCED_SETTINGS.flatMap((setting) => ['-c', setting]);
+    const settings = [...FORCED_SETTINGS, ...(await this.lineEndings())].flatMap((one) => ['-c', one]);
     const full = ['-C', this.root, ...settings, ...args];
     for (let retry = 0; retry < 3; retry++) {
       try {
@@ -1285,8 +1306,10 @@ export class ProjectHistory {
       ? {}
       : {
           // Nothing outside this folder gets a vote in how a snapshot is taken.
-          GIT_CONFIG_GLOBAL: devNull,
-          GIT_CONFIG_SYSTEM: devNull,
+          // Spelled this way everywhere: git opens it on Windows too, and
+          // refuses the device name Node gives there.
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_SYSTEM: '/dev/null',
           GIT_CONFIG_NOSYSTEM: '1',
           GIT_ASKPASS: '',
         };

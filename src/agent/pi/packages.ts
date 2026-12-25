@@ -13,28 +13,8 @@ import { oneAtATime, type PackageChange, type PackageProgress } from './package-
 import { installPlanFor } from '../../projects/setup';
 import { REACHABLE, type Reach } from './reach';
 
-export {
-  RELOAD_TO_ACTIVATE,
-  RELOAD_TO_LET_GO,
-  reloadWords,
-  type PackageChange,
-  type PackageProgress,
-} from './package-lifecycle';
-
-export {
-  REACHABLE,
-  SAID,
-  describeStart,
-  reachShelf,
-  reachesMatching,
-  readReach,
-  readStored,
-  readValues,
-  toKept,
-  whereOf,
-  withAdded,
-} from './reach';
-export type { Kept, Reach, ReachShelf, ReachStore, Read, Start, Typed } from './reach';
+export { reloadWords, type PackageChange, type PackageProgress } from './package-lifecycle';
+export type { Reach } from './reach';
 
 /* -------------------------------------------------------------------------- */
 /* One addition                                                                */
@@ -850,7 +830,7 @@ export function npmSetup(here: { npm: boolean; brew: boolean }): NpmSetup {
     needed: !here.npm,
     line: here.npm
       ? ''
-      : 'Add-ons are installed with npm, and this Mac does not have it. Install Node, then reopen Graphe so it is found.',
+      : 'Add-ons are installed with npm, and this computer does not have it. Install Node, then reopen Graphe so it is found.',
     download: NODE_DOWNLOAD,
     command: here.npm || !here.brew ? null : BREW_NODE,
   };

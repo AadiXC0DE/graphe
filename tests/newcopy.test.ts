@@ -7,6 +7,7 @@
  */
 
 import { mkdtemp, mkdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { linksFiles } from './helpers/system';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -24,7 +25,7 @@ import {
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function newFolder(): Promise<string> {
@@ -107,8 +108,8 @@ describe('carrying the private files into a copy', () => {
     const outside = await newFolder();
     await put(outside, 'stolen.txt', 'somebody else\n');
     await put(from, CARRY_LIST, 'linked\nby-folder/x.txt\n');
-    await symlink(path.join(outside, 'stolen.txt'), path.join(from, 'linked'));
-    await symlink(outside, path.join(from, 'by-folder'));
+    if (linksFiles) await symlink(path.join(outside, 'stolen.txt'), path.join(from, 'linked'));
+    await symlink(outside, path.join(from, 'by-folder'), 'junction');
 
     expect(await carryOver(from, to)).toEqual([]);
     expect(await there(path.join(to, 'linked'))).toBe(false);

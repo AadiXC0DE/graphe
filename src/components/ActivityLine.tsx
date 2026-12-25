@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Advice, advice } from '../lib/describe';
+import { type Advice, advice, VERDICT_WORDS } from '../lib/describe';
 import './ActivityLine.css';
 
 export type ActivityState = 'running' | 'done' | 'failed' | 'interrupted';
@@ -165,6 +165,9 @@ function Said({ said }: { said: Advice }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="activity__advice">
+      {said.verdict === null ? null : (
+        <span className={`activity__verdict activity__verdict--${said.verdict}`}>{VERDICT_WORDS[said.verdict]}</span>
+      )}
       {said.model === null ? null : <span className="activity__advisor">{said.model}</span>}
       <span className={`activity__answer ${open || !said.long ? '' : 'activity__answer--cut'}`}>
         {said.answer}

@@ -51,6 +51,7 @@ import {
   type Page,
   type Pointed,
   type PlainPreference,
+  type PreferenceValue,
   type Preferences,
   type PromptAttachment,
   type PromptOptions,
@@ -360,13 +361,6 @@ const api: GrapheApi = {
     return ipcRenderer.invoke(CHANNEL.setShowMe, on) as Promise<Result<Preferences>>;
   },
 
-  setShowFiles(on: boolean): Promise<Result<Preferences>> {
-    if (typeof on !== 'boolean') {
-      return Promise.resolve(refuse<Preferences>('I could not tell whether that was on or off.'));
-    }
-    return ipcRenderer.invoke(CHANNEL.setShowFiles, on) as Promise<Result<Preferences>>;
-  },
-
   projectFiles(where?: Where): Promise<Result<FilesRead>> {
     return ipcRenderer.invoke(CHANNEL.projectFiles, named(where)) as Promise<Result<FilesRead>>;
   },
@@ -626,7 +620,7 @@ const api: GrapheApi = {
     return ipcRenderer.invoke(CHANNEL.setOpensIn, which, name) as Promise<Result<Preferences>>;
   },
 
-  setPreference(which: PlainPreference, value: string | boolean): Promise<Result<Preferences>> {
+  setPreference(which: PlainPreference, value: PreferenceValue): Promise<Result<Preferences>> {
     return ipcRenderer.invoke(CHANNEL.setPreference, which, value) as Promise<Result<Preferences>>;
   },
 
@@ -1028,8 +1022,18 @@ const api: GrapheApi = {
     };
   },
 
-  connection(fresh?: boolean): Promise<Result<ConnectionState>> {
-    return ipcRenderer.invoke(CHANNEL.connection, fresh === true) as Promise<Result<ConnectionState>>;
+  connection(fresh?: boolean, where?: Where): Promise<Result<ConnectionState>> {
+    return ipcRenderer.invoke(CHANNEL.connection, fresh === true, named(where)) as Promise<
+      Result<ConnectionState>
+    >;
+  },
+
+  onConnectionChanged(listener: () => void): () => void {
+    const forward = (): void => listener();
+    ipcRenderer.on(CHANNEL.connectionChanged, forward);
+    return () => {
+      ipcRenderer.off(CHANNEL.connectionChanged, forward);
+    };
   },
 
   connect(providerId: string, method: ProviderMethod): Promise<Result<ConnectOutcome>> {

@@ -14,7 +14,6 @@
  *  Source text, not behaviour: the shell's own github reads — no failure becoming an empty list, a reason travelling with the lists, the PATH a Finder-launched app gets; no behavioural test can reach them — electron/main.ts cannot be imported.
  */
 
-import { readFileSync } from 'node:fs';
 
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -22,6 +21,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import ReviewsView, { SAYS } from '../src/components/ReviewsView';
 import type { RepoLook } from '../src/lib/ipc';
+import { usualPlaces } from '../src/platform/path';
+import { shellSource } from './helpers/shell-source';
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -55,7 +56,7 @@ function draw(repo: RepoLook): Props {
 
 // Read from the working directory: this file runs under jsdom, where
 // `import.meta.url` is not a file URL.
-const MAIN = readFileSync(`${process.cwd()}/electron/main.ts`, 'utf8');
+const MAIN = shellSource();
 
 describe('a list that could not be read is not an empty list', () => {
   it('carries a reason back with the lists', () => {
@@ -66,7 +67,7 @@ describe('a list that could not be read is not an empty list', () => {
   it('keeps what github said, rather than dropping it', () => {
     // stderr used to be thrown away here, so a refusal could not be reported.
     const from = MAIN.indexOf('function ghJSON(');
-    const body = MAIN.slice(from, MAIN.indexOf('\nconst GH_WORDS', from));
+    const body = MAIN.slice(from, MAIN.indexOf('\n}\n', from));
     expect(from).toBeGreaterThan(-1);
     expect(body).not.toContain('stderr.resume()');
     expect(body).toContain("child.stderr.on('data'");
@@ -127,11 +128,11 @@ describe('the tools an app opened from the dock has to find', () => {
   it('adds where things are actually installed, without asking anything first', () => {
     // A Finder-launched app inherits /usr/bin:/bin:/usr/sbin:/sbin, which has
     // git and almost nothing else. gh lives in Homebrew.
-    expect(WIDEN).toContain('/opt/homebrew/bin');
-    expect(WIDEN).toContain('/usr/local/bin');
+    expect(usualPlaces('darwin')).toContain('/opt/homebrew/bin');
+    expect(usualPlaces('darwin')).toContain('/usr/local/bin');
     // Before the shell is asked, so a shell that never answers cannot take the
     // common case down with it.
-    expect(WIDEN.indexOf('add(known)')).toBeLessThan(WIDEN.indexOf('execFileAsync'));
+    expect(WIDEN.indexOf('add(usualPlaces())')).toBeLessThan(WIDEN.indexOf('execFileAsync'));
   });
 
   it('does not give up on everything when the shell does not answer', () => {

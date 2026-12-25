@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hueOf, SAYS } from '../src/components/ProjectPicker';
+import { shellSource } from './helpers/shell-source';
 
 const read = (name: string): string =>
   readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
@@ -105,7 +106,7 @@ describe('the keyboard', () => {
 
   it('browses with the same key the button draws', () => {
     expect(tsx).toContain("event.key.toLowerCase() === 'o'");
-    expect(tsx).toContain('⌘O');
+    expect(tsx).toContain("keyed('mod+o')");
   });
 
   /* Nothing is chosen when the screen appears: a focused row reads as a folder
@@ -162,7 +163,7 @@ describe('the branch comes with the list', () => {
   });
 
   it('is read where the shell answers for the list', () => {
-    const main = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+    const main = shellSource();
     const remembered = /async function rememberedProjects\(\)[\s\S]*?\n\}/.exec(main)?.[0] ?? '';
     expect(remembered).toContain("'rev-parse', '--abbrev-ref', 'HEAD'");
     expect(remembered).toContain('branch');

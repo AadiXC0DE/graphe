@@ -11,7 +11,7 @@
  * and it escalates only after asking politely.
  */
 
-import { execFile } from 'node:child_process';
+import { endTree, endTreeNow, listProcesses } from '../src/platform/processes';
 
 export type Spawned = {
   pid: number;
@@ -69,23 +69,6 @@ export function alive(pid: number): boolean {
   }
 }
 
-/** Signal the whole group if the child leads one, else just the child. Never
- *  throws: a pid that has already gone is the outcome we wanted. */
-function end(pid: number, signal: NodeJS.Signals): void {
-  if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) return;
-  try {
-    process.kill(-pid, signal);
-    return;
-  } catch {
-    // Not a group leader — an ordinary child, signalled on its own below.
-  }
-  try {
-    process.kill(pid, signal);
-  } catch {
-    // Already gone.
-  }
-}
-
 export function ledger(): Ledger {
   const noted = new Map<number, Spawned>();
 
@@ -104,13 +87,14 @@ export function ledger(): Ledger {
     },
 
     async killAll(grace = GRACE_MS) {
-      const pids = [...noted.keys()];
+      const roots = [...noted.values()].map((one) => ({ pid: one.pid, since: one.at }));
       noted.clear();
 
-      const living = pids.filter((pid) => alive(pid));
+      const there = roots.filter((one) => alive(one.pid));
+      const living = there.map((one) => one.pid);
       if (living.length === 0) return [];
 
-      for (const pid of living) end(pid, 'SIGTERM');
+      for (const one of there) endTree(one, 'SIGTERM');
 
       const until = Date.now() + Math.max(0, grace);
       let left = living.filter((pid) => alive(pid));
@@ -120,7 +104,7 @@ export function ledger(): Ledger {
       }
 
       // Whatever is still here has had its chance.
-      for (const pid of left) end(pid, 'SIGKILL');
+      for (const one of there) if (left.includes(one.pid)) endTree(one, 'SIGKILL');
       for (let look = 0; look < 10 && left.length > 0; look += 1) {
         await rest(LOOK_EVERY_MS);
         left = left.filter((pid) => alive(pid));
@@ -130,11 +114,10 @@ export function ledger(): Ledger {
     },
 
     killAllNow() {
-      const living = [...noted.keys()].filter((pid) => alive(pid));
+      const living = [...noted.values()].filter((one) => alive(one.pid));
       noted.clear();
-      for (const pid of living) end(pid, 'SIGTERM');
-      for (const pid of living) end(pid, 'SIGKILL');
-      return living;
+      endTreeNow(...living.map((one) => ({ pid: one.pid, since: one.at })));
+      return living.map((one) => one.pid);
     },
 
     says() {
@@ -155,23 +138,12 @@ export function ledger(): Ledger {
 /* What somebody else started                                                  */
 /* -------------------------------------------------------------------------- */
 
-function parentage(): Promise<Map<number, number[]>> {
-  return new Promise((answer) => {
-    execFile('ps', ['-Ao', 'pid=,ppid='], { timeout: 4_000 }, (bad, out) => {
-      const tree = new Map<number, number[]>();
-      if (bad !== null) return answer(tree);
-      for (const line of out.split('\n')) {
-        const pair = line.trim().split(/\s+/);
-        const pid = Number.parseInt(pair[0] ?? '', 10);
-        const parent = Number.parseInt(pair[1] ?? '', 10);
-        if (Number.isNaN(pid) || Number.isNaN(parent)) continue;
-        const kids = tree.get(parent);
-        if (kids === undefined) tree.set(parent, [pid]);
-        else kids.push(pid);
-      }
-      answer(tree);
-    });
-  });
+async function parentage(): Promise<Map<number, number[]>> {
+  const tree = new Map<number, number[]>();
+  for (const one of await listProcesses()) {
+    tree.set(one.ppid, [...(tree.get(one.ppid) ?? []), one.pid]);
+  }
+  return tree;
 }
 
 /**

@@ -103,10 +103,6 @@ export function subtract(a: Money, b: Money): Money {
   return money(a.minor - b.minor, a.currency);
 }
 
-export function negate(amount: Money): Money {
-  return money(-amount.minor, amount.currency);
-}
-
 /** Adds a list exactly. `currency` is only needed for an empty list, where there
  *  is nothing to infer the zero from. */
 export function sum(amounts: readonly Money[], currency?: string): Money {
@@ -143,16 +139,8 @@ export function compare(a: Money, b: Money): number {
   return a.minor - b.minor;
 }
 
-export function equals(a: Money, b: Money): boolean {
-  return a.currency === b.currency && a.minor === b.minor;
-}
-
 export function isZero(amount: Money): boolean {
   return amount.minor === 0;
-}
-
-export function isNegative(amount: Money): boolean {
-  return amount.minor < 0;
 }
 
 export function max(a: Money, b: Money): Money {

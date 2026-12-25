@@ -799,11 +799,3 @@ export async function extensionsIn(
   }
   return found;
 }
-
-/** The same list, as paths alone, for callers that only need to probe them. */
-export async function extensionPathsIn(
-  agentDir: string,
-  projectRoot?: string,
-): Promise<readonly string[]> {
-  return (await extensionsIn(agentDir, projectRoot)).map((one) => one.where);
-}

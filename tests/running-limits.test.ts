@@ -5,19 +5,17 @@
  * operating system what is left, because the bug was never in the bookkeeping.
  */
 
-import { execFile } from 'node:child_process';
+import { NODE, SH } from './helpers/system';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { MOST_RUNNING, Running, sameCommand } from '../src/agent/running';
 import { capsNow } from '../src/work/capacity';
 
-const runFile = promisify(execFile);
-const PARTS = { shell: '/bin/sh', args: ['-c'] } as const;
+const PARTS = SH;
 
 const registers: Running[] = [];
 function register(): Running {
@@ -44,13 +42,13 @@ s.listen(0, '127.0.0.1', () => {
 `,
     'utf8',
   );
-  return { folder, command: `${process.execPath} server.mjs` };
+  return { folder, command: `${NODE} server.mjs` };
 }
 
 /** What the operating system says is actually alive, by process id. */
 async function alive(pid: number): Promise<boolean> {
   try {
-    await runFile('/bin/ps', ['-p', String(pid)]);
+    process.kill(pid, 0);
     return true;
   } catch {
     return false;
@@ -61,7 +59,7 @@ async function alive(pid: number): Promise<boolean> {
  *  reaping. Nothing of ours is being waited for here — the signals have all
  *  been sent by the time this is called, and under a loaded machine `ps` can
  *  still name a process for a beat afterwards. */
-async function gone(pid: number, within = 3_000): Promise<boolean> {
+async function gone(pid: number, within = 30_000): Promise<boolean> {
   const until = Date.now() + within;
   for (;;) {
     if (!(await alive(pid))) return true;
@@ -139,7 +137,7 @@ describe('RL-02 a ceiling on how many at once', () => {
     for (let at = 0; at < MOST_RUNNING; at += 1) {
       await running.start({
         folder,
-        command: `${process.execPath} server.mjs --n${String(at)}`,
+        command: `${NODE} server.mjs --n${String(at)}`,
         label: `server ${String(at)}`,
         parts: PARTS,
         writable: [folder],
@@ -150,7 +148,7 @@ describe('RL-02 a ceiling on how many at once', () => {
     await expect(
       running.start({
         folder,
-        command: `${process.execPath} server.mjs --one-too-many`,
+        command: `${NODE} server.mjs --one-too-many`,
         parts: PARTS,
         writable: [folder],
         settle: 4_000,
@@ -168,7 +166,7 @@ describe('RL-02 a ceiling on how many at once', () => {
       started.push(
         await running.start({
           folder,
-          command: `${process.execPath} server.mjs --n${String(at)}`,
+          command: `${NODE} server.mjs --n${String(at)}`,
           parts: PARTS,
           writable: [folder],
           settle: 4_000,
@@ -180,7 +178,7 @@ describe('RL-02 a ceiling on how many at once', () => {
     await expect(
       running.start({
         folder,
-        command: `${process.execPath} server.mjs --fresh`,
+        command: `${NODE} server.mjs --fresh`,
         parts: PARTS,
         writable: [folder],
         settle: 4_000,
@@ -199,7 +197,7 @@ describe('RL-03 quitting takes the servers with it', () => {
     for (let at = 0; at < 3; at += 1) {
       await running.start({
         folder,
-        command: `${process.execPath} server.mjs --n${String(at)}`,
+        command: `${NODE} server.mjs --n${String(at)}`,
         parts: PARTS,
         writable: [folder],
         noted: { began: (pid) => pids.push(pid), ended: () => undefined },

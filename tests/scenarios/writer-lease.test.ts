@@ -17,9 +17,10 @@ import {
   emptyIndex,
   ensureProject,
 } from '../../electron/services/workspace-registry';
+import { resolve } from 'node:path';
 
-const FOLDER = '/work/site';
-const OTHER = '/work/other';
+const FOLDER = resolve('/work/site');
+const OTHER = resolve('/work/other');
 
 const ticket = (runId: string, over: Partial<Ticket> = {}): Ticket => ({
   key: FOLDER,

@@ -1703,7 +1703,7 @@ describe('what the canvas says', () => {
   });
 
   it('counts what is on it without claiming a run that has not happened', () => {
-    expect(canvasWords.counted(0, 0, 0)).toBe('Nothing placed yet.');
+    expect(canvasWords.counted(0, 0, 0)).toBe('Empty');
     expect(canvasWords.counted(1, 0, 0)).toBe('1 block · not started');
     expect(canvasWords.counted(4, 2, 0)).toBe('4 blocks · 2 done');
     expect(canvasWords.counted(4, 1, 2)).toBe('4 blocks · 1 done, 2 running');

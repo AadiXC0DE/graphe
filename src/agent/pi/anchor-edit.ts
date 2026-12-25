@@ -55,11 +55,6 @@ export function refreshSnapshot(path: string, text: string): string {
   return tag;
 }
 
-/** What we last saw of a file, if anything. */
-export function snapshotOf(path: string): { tag: string; text: string } | null {
-  return snapshots.get(path) ?? null;
-}
-
 /* -------------------------------------------------------------------------- */
 /* The anchored edit, pure                                                    */
 /* -------------------------------------------------------------------------- */

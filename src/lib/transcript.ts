@@ -9,7 +9,7 @@
 import type { Turn } from './thread';
 
 export const COPY_WORDS = {
-  whole: 'Copy the conversation',
+  whole: 'Copy conversation',
   nothing: 'Nothing has been said here yet.',
 } as const;
 

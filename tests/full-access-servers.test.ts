@@ -8,6 +8,7 @@
  */
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
+import { SH } from './helpers/system';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,7 +17,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Running } from '../src/agent/running';
 import { heldShell } from '../src/agent/sandbox/shell';
 
-const PARTS = { shell: '/bin/sh', args: ['-c'] } as const;
+const PARTS = SH;
 
 const registers: Running[] = [];
 function register(): Running {
@@ -45,7 +46,7 @@ s.listen(0, '127.0.0.1', () => {
   // foreground-server check recognises and what a person asks for.
   writeFileSync(
     join(folder, 'package.json'),
-    JSON.stringify({ name: 'fixture', version: '1.0.0', scripts: { dev: `${process.execPath} server.mjs` } }),
+    JSON.stringify({ name: 'fixture', version: '1.0.0', scripts: { dev: 'node server.mjs' } }),
     'utf8',
   );
   return folder;

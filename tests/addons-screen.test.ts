@@ -120,7 +120,7 @@ describe('stopping a change that is running', () => {
 describe('the npm line, before anybody presses Add', () => {
   const NEEDED: AddonSetup = {
     needed: true,
-    line: 'Add-ons are installed with npm, and this Mac does not have it. Install Node, then reopen Graphe so it is found.',
+    line: 'Add-ons are installed with npm, and this computer does not have it. Install Node, then reopen Graphe so it is found.',
     download: 'https://nodejs.org/en/download',
     command: null,
   };

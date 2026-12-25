@@ -140,7 +140,7 @@ describe('a symlink that leaves the project', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'graphe-adapter-workspace-'));
     const outside = mkdtempSync(join(tmpdir(), 'graphe-adapter-outside-'));
     try {
-      symlinkSync(outside, join(workspace, 'escape'), 'dir');
+      symlinkSync(outside, join(workspace, 'escape'), 'junction');
       const { order, events, runThroughPi } = harness({
         guardFacts: { projectRoot: workspace, howFar: 'changing' },
       });
@@ -151,8 +151,8 @@ describe('a symlink that leaves the project', () => {
       expect(order).toEqual(['blocked']);
       expect(events.some((event) => event.type === 'tool-start')).toBe(false);
     } finally {
-      rmSync(workspace, { recursive: true, force: true });
-      rmSync(outside, { recursive: true, force: true });
+      rmSync(workspace, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(outside, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -160,15 +160,15 @@ describe('a symlink that leaves the project', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'graphe-adapter-workspace-'));
     const outside = mkdtempSync(join(tmpdir(), 'graphe-adapter-outside-'));
     try {
-      symlinkSync(outside, join(workspace, 'escape'), 'dir');
+      symlinkSync(outside, join(workspace, 'escape'), 'junction');
       const { order, runThroughPi } = harness({ guardFacts: { projectRoot: workspace } });
       const outcome = await runThroughPi(call('read', { path: 'escape/canary.txt' }));
 
       expect(outcome?.block).toBe(true);
       expect(order).toEqual(['blocked']);
     } finally {
-      rmSync(workspace, { recursive: true, force: true });
-      rmSync(outside, { recursive: true, force: true });
+      rmSync(workspace, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(outside, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });
@@ -855,7 +855,7 @@ describe('the interception point', () => {
     expect(session).toContain('emitToolCall');
 
     const loop = readFileSync(
-      join(sdk, 'node_modules/@earendil-works/pi-agent-core/dist/agent-loop.js'),
+      join(sdk, '..', 'pi-agent-core', 'dist', 'agent-loop.js'),
       'utf8',
     );
     // The block short-circuits into an immediate error result: `tool.execute`
@@ -886,8 +886,8 @@ describe('the interception point', () => {
       // In memory unless a path was given: nothing landed in the project.
       expect(readdirSync(projectRoot)).toEqual([]);
     } finally {
-      rmSync(projectRoot, { recursive: true, force: true });
-      rmSync(agentDir, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 
@@ -950,19 +950,18 @@ describe('the interception point', () => {
       expect(started.history).toEqual([]);
       started.dispose();
     } finally {
-      rmSync(projectRoot, { recursive: true, force: true });
-      rmSync(agentDir, { recursive: true, force: true });
-      rmSync(sessionDir, { recursive: true, force: true });
+      rmSync(projectRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      rmSync(sessionDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 
   it('is not what the tool wrappers do, whatever their names suggest', () => {
     const wrapper = readFileSync(join(sdk, 'dist/core/extensions/wrapper.js'), 'utf8');
     expect(wrapper).toContain('Tool call and tool result interception is handled by AgentSession');
-    // It runs the tool and then looks at what tools exist afterwards. There is
-    // no path here that can refuse a call, and it only ever sees extension
-    // tools — never bash, read, write or edit.
-    expect(wrapper).toContain('const result = await execute(');
+    // It hands a tool its context and nothing else. There is no path here that
+    // can refuse a call, and it only ever sees extension tools.
+    expect(wrapper).not.toContain('block');
   });
 });
 

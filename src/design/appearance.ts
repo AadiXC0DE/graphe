@@ -39,7 +39,6 @@ export type Appearance = {
   codeFont: string;
   ligatures: boolean;
   motion: Motion;
-  finish: 'solid' | 'glass';
 };
 
 /** What ships: the accent the app has always worn, and the spacing every
@@ -50,7 +49,7 @@ export const defaultAppearance: Appearance = {
   accent: '#b8492c',
   ground: null,
   ink: null,
-  tone: 'warm',
+  tone: 'neutral',
   contrast: 'normal',
   radius: 'soft',
   density: 'comfortable',
@@ -58,21 +57,17 @@ export const defaultAppearance: Appearance = {
   codeFont: 'SF Mono',
   ligatures: true,
   motion: 'full',
-  finish: 'solid',
 };
 
 /** The starting points, as whole appearances rather than a second system of
  *  stylesheets beside this one. A press is this spread over what is there, so
  *  everything a person has already set that the preset does not name stays set.
- *
- *  A glass one is deliberately not offered yet. The tokens and the window flag
- *  behind it are here and work; what is not here is every surface in the app
- *  drawn for a translucent ground, and half of that is worse than none. */
+ */
 export const PRESETS: readonly { id: string; name: string; is: Partial<Appearance> }[] = [
-  { id: 'graphe', name: 'Graphe', is: { base: 'system', accent: '#b8492c', ground: null, ink: null, tone: 'warm', finish: 'solid' } },
-  { id: 'super',  name: 'Super',  is: { base: 'dark',  accent: '#f59e0b', ground: '#0a0a0b', ink: '#fafafa', tone: 'neutral', finish: 'solid' } },
-  { id: 'pink',   name: 'Pink',   is: { base: 'light', accent: '#be123c', ground: '#fff1f2', ink: '#1a0a13', tone: 'warm', finish: 'solid' } },
-  { id: 'slate',  name: 'Slate',  is: { base: 'dark',  accent: '#38bdf8', ground: '#0f172a', ink: '#f8fafc', tone: 'cool', finish: 'solid' } },
+  { id: 'graphe', name: 'Graphe', is: { base: 'system', accent: '#b8492c', ground: null, ink: null, tone: 'neutral' } },
+  { id: 'super',  name: 'Super',  is: { base: 'dark',  accent: '#f59e0b', ground: '#0a0a0b', ink: '#fafafa', tone: 'neutral' } },
+  { id: 'pink',   name: 'Pink',   is: { base: 'light', accent: '#be123c', ground: '#fff1f2', ink: '#1a0a13', tone: 'warm' } },
+  { id: 'slate',  name: 'Slate',  is: { base: 'dark',  accent: '#38bdf8', ground: '#0f172a', ink: '#f8fafc', tone: 'cool' } },
 ];
 
 /** Which preset this appearance is sitting on, or null once somebody has moved
@@ -86,7 +81,6 @@ export function presetOf(one: Appearance): string | null {
 
 export const appearanceWords = {
   name: 'Appearance',
-  note: 'Pick a base, a preset or a colour. The rest follows.',
   base: {
     name: 'Base',
     hint: 'Light, dark, or whatever this computer is set to.',
@@ -96,57 +90,50 @@ export const appearanceWords = {
   },
   presets: {
     name: 'Presets',
-    hint: 'Five starting points. Every choice under them stays yours to move.',
+    hint: 'A starting point. Everything can still be changed.',
     custom: 'Custom',
   },
   accent: {
     name: 'Accent',
-    hint: 'Any colour. Surfaces, borders and text are derived from it, and every pair is measured before it lands.',
+    hint: 'Any colour. The rest of the palette is worked out from it.',
   },
   ground: {
     name: 'Background',
-    hint: 'The colour the window sits on. On Auto it follows the accent.',
+    hint: 'Auto follows the accent.',
     auto: 'Auto',
   },
   ink: {
     name: 'Text colour',
-    hint: 'Taken when it can be read on every surface, and worked out when it cannot.',
+    hint: 'Used where it can be read, replaced where it cannot.',
     auto: 'Auto',
-  },
-  finish: {
-    name: 'Finish',
-    hint: 'Glass lets the desktop through the window.',
-    solid: 'Solid',
-    glass: 'Glass',
-    later: 'Takes effect next time Graphe opens.',
   },
   tone: {
     name: 'Tone',
-    hint: 'How warm the greys underneath are.',
+    hint: 'How warm the greys are.',
     warm: 'Warm',
     neutral: 'Neutral',
     cool: 'Cool',
   },
   contrast: {
     name: 'Contrast',
-    hint: 'Normal clears AA everywhere. High pushes every pair of colours to 7:1.',
+    hint: 'Normal meets WCAG AA. High meets AAA.',
     normal: 'Normal',
     high: 'High',
   },
-  radius: { name: 'Corners', hint: 'How round every edge is.', sharp: 'Sharp', soft: 'Soft', round: 'Round' },
+  radius: { name: 'Corners', hint: 'Buttons, cards and panels.', sharp: 'Sharp', soft: 'Soft', round: 'Round' },
   density: {
     name: 'Density',
-    hint: 'How much room the app gives itself.',
+    hint: 'Space between rows and controls.',
     compact: 'Compact',
     comfortable: 'Comfortable',
     spacious: 'Spacious',
   },
   uiFont: { name: 'Interface font', hint: 'Any font installed on this computer.' },
-  codeFont: { name: 'Code font', hint: 'What code, paths and commands are set in.' },
-  ligatures: { name: 'Ligatures in code', hint: 'Draw → and ≠ as one mark, where the font has them.' },
+  codeFont: { name: 'Code font', hint: 'For code, paths, commands and the terminal.' },
+  ligatures: { name: 'Ligatures in code', hint: 'Draw => and != as one mark, where the font has them.' },
   motion: {
     name: 'Motion',
-    hint: 'Off is instant everywhere. Reduced keeps the direction and drops the distance.',
+    hint: 'Reduced keeps fades and drops movement.',
     full: 'Full',
     reduced: 'Reduced',
     off: 'Off',
@@ -198,7 +185,7 @@ const TIMING: Readonly<
 
 const UI_FALLBACK =
   "ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif";
-const CODE_FALLBACK = "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace";
+const CODE_FALLBACK = "ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', monospace";
 
 /** The name that means "whatever this computer uses" rather than a face. */
 export const SYSTEM_FONT = 'System';
@@ -230,21 +217,16 @@ function rem(size: number): string {
  */
 export function tokensFor(one: Appearance, on: Base = 'light'): Readonly<Record<string, string>> {
   const surfaces = surfacesFrom(one.accent, one.tone, one.contrast, on, one.ground, one.ink);
-  // Glass is the same palette with the desktop allowed through it, so the
-  // surfaces stay solved and only what lands on screen is thinned.
-  const glass = one.finish === 'glass';
-  const through = (colour: string, keep: number): string =>
-    glass ? `color-mix(in oklab, ${colour} ${String(keep)}%, transparent)` : colour;
   const room = ROOM[one.density];
   const size = SIZE[one.density];
   const [small, medium, large] = RADIUS[one.radius];
   const timing = TIMING[one.motion];
 
   const tokens: Record<string, string> = {
-    '--bg': through(surfaces.bg, 72),
-    '--bg-raised': through(surfaces.bgRaised, 78),
-    '--bg-sunken': through(surfaces.bgSunken, 60),
-    '--border': through(surfaces.border, 60),
+    '--bg': surfaces.bg,
+    '--bg-raised': surfaces.bgRaised,
+    '--bg-sunken': surfaces.bgSunken,
+    '--border': surfaces.border,
     '--border-strong': surfaces.borderStrong,
     '--border-control': surfaces.borderControl,
     '--text': surfaces.text,
@@ -271,8 +253,6 @@ export function tokensFor(one: Appearance, on: Base = 'light'): Readonly<Record<
     '--font-ui': fontStack(one.uiFont, UI_FALLBACK),
     '--font-mono': fontStack(one.codeFont, CODE_FALLBACK),
   };
-
-  if (glass) tokens['--glass-blur'] = '22px';
 
   SPACE.forEach((step, at) => {
     tokens[`--space-${String(at + 1)}`] = `${String(Math.round(step * room))}px`;
@@ -327,7 +307,6 @@ export function cssFor(one: Appearance, on: Base = 'light', under?: string): str
 /* -------------------------------------------------------------------------- */
 
 const BASES: readonly Appearance['base'][] = ['system', 'light', 'dark'];
-const FINISHES: readonly Appearance['finish'][] = ['solid', 'glass'];
 const TONES: readonly Tone[] = ['warm', 'neutral', 'cool'];
 const CONTRASTS: readonly Contrast[] = ['normal', 'high'];
 const RADII: readonly Radius[] = ['sharp', 'soft', 'round'];
@@ -376,7 +355,6 @@ export function readAppearance(raw: unknown, wasTheme?: unknown): Appearance {
     codeFont: readFont(codeFont, defaultAppearance.codeFont),
     ligatures: typeof ligatures === 'boolean' ? ligatures : defaultAppearance.ligatures,
     motion: oneOf(saved['motion'], MOTIONS, defaultAppearance.motion),
-    finish: oneOf(saved['finish'], FINISHES, defaultAppearance.finish),
     ...movingOn(wasTheme, saved),
   };
 }

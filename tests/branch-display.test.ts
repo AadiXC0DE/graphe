@@ -3,8 +3,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const main = shellSource();
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const inspector = readFileSync(new URL('../src/hooks/useInspector.ts', import.meta.url), 'utf8');
 const bridge = readFileSync(new URL('../src/lib/bridge.ts', import.meta.url), 'utf8');

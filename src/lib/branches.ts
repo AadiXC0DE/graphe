@@ -1,6 +1,6 @@
 /** Reading the project's lines of work, with no node modules involved.
  *
- * The shell runs git so the renderer never has to (electron/main.ts), and this
+ * The shell runs git so the renderer never has to (electron/shell/git.ts), and this
  * file only turns the output into the branches the window draws. Pure and
  * synchronous, like the status parser above it: a string in, an object out,
  * testable without a repository.

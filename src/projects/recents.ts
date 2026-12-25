@@ -34,11 +34,12 @@
  * should be a file they could read.
  */
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import type { Money } from '../agent/types';
+import { writeAtomically } from '../lib/atomic';
 
 /** Compare aliases without changing the path displayed to the person. Resolve
  * the nearest surviving ancestor too, so a deleted /var folder still matches
@@ -47,7 +48,7 @@ function identity(path: string): string {
   let at = resolve(path);
   const tail: string[] = [];
   for (;;) {
-    try { return join(realpathSync(at), ...tail); }
+    try { return join(realpathSync.native(at), ...tail); }
     catch {
       const parent = dirname(at);
       if (parent === at) return resolve(path);
@@ -225,11 +226,8 @@ export class Recents {
    *  whole list. A failure here is silent by design — see the note at the top. */
   async #write(): Promise<void> {
     const stored: StoredList = { version: 1, projects: this.#projects };
-    const temporary = join(dirname(this.file), `.${basename(this.file)}.writing`);
     try {
-      await mkdir(dirname(this.file), { recursive: true });
-      await writeFile(temporary, `${JSON.stringify(stored, null, 2)}\n`, 'utf8');
-      await rename(temporary, this.file);
+      await writeAtomically(this.file, `${JSON.stringify(stored, null, 2)}\n`);
     } catch {
       // The list will not survive the quit. Nothing else about this session
       // changes, and there is nothing here worth interrupting anybody over.

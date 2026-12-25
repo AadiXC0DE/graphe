@@ -22,6 +22,7 @@ import { atTheEnd, readRules, type Rules } from '../src/agent/hooks';
 import type { GuardFacts } from '../src/agent/guard/policy';
 import type { ToolCall } from '../src/agent/types';
 import type { Decision } from '../src/agent/pi/adapter';
+import { shellSource } from './helpers/shell-source';
 
 const ROOT = '/Users/mira/Projects/portfolio';
 
@@ -220,7 +221,7 @@ describe('after rules are wired into the live tool loop', () => {
  * hold or release a turn on a reading about the past.
  */
 describe('checks let go when the files move underneath them', () => {
-  const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+  const MAIN = shellSource();
   const ADAPTER = readFileSync(new URL('../src/agent/pi/adapter.ts', import.meta.url), 'utf8');
 
   it('gives the shell a way to say so at all', () => {

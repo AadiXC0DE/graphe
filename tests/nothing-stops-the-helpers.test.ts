@@ -23,7 +23,8 @@ import { HELPER_PATIENCE_MS, HELPER_TOOK_TOO_LONG, whyEndHelper } from '../src/a
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 
 import { escapeMeans } from '../src/lib/escape';
-const shell = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+import { shellSource } from './helpers/shell-source';
+const shell = shellSource();
 
 /** The one Escape handler, from the key to the end of the branch. */
 const escape = (): string => {

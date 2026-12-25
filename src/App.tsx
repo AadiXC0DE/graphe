@@ -5,7 +5,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import Composer from "./components/Composer";
 import CostMeter from "./components/CostMeter";
 import ErrorCard from "./components/ErrorCard";
-import Overview from "./components/Overview";
+import Overview, { type PanelTab } from "./components/Overview";
 import WorkingMark from "./components/WorkingMark";
 import ProjectPicker from "./components/ProjectPicker";
 import { ATTACH_WORDS, pictureType, readsPictures } from "./lib/attachments";
@@ -14,7 +14,7 @@ import { PLAN_WORDS, decidedMessage, mayApproveWithoutAsking, type PlanDecision 
 import { NOTHING_WATCHED, watching, type Watched } from "./preview/watching";
 import { liveFrames } from "./preview/live";
 import { whenHidden } from "./lib/onscreen";
-import { keepsLogins } from "./projects/logins";
+import { keepsLogins, usesMyChrome } from "./projects/logins";
 import { defaultComputerUse } from "./work/computeruse";
 import { actionAt, chordFor, readActions, type Bindings, type Chord } from "./lib/actions";
 import { saysChord } from "./lib/keys";
@@ -86,6 +86,7 @@ import {
 } from "./agent/research";
 import { goalElapsed, withElapsed } from "./work/goal";
 import { keyOf, ownerOf } from "./work/owner";
+import { keyed, ON_MAC } from "./lib/here";
 import { trashActions } from "./work/trash";
 import { migrationActions } from "./work/migration";
 import { useResearch } from "./hooks/useResearch";
@@ -342,10 +343,6 @@ const COVER = <div className="sheet sheet--arriving sheet--cover" role="status" 
    page rather than off `import.meta.env`, which this project does not type. */
 const inDevelopment = window.location.port !== '' || window.location.protocol === 'http:';
 
-/** Whether ⌘ or Ctrl is the key this machine reaches for. Only ever used to
- *  draw a chord — what a press means is decided from the event itself. */
-const ON_MAC = /mac/i.test(navigator.platform ?? navigator.userAgent);
-
 /** Where the chords somebody changed are kept. This machine's, because a chord
  *  is a habit of the hands in front of it. */
 const KEYS_STORE = 'graphe:keys';
@@ -355,6 +352,7 @@ const KEYS_STORE = 'graphe:keys';
 const OPEN_TO_STORE = 'graphe:openTo';
 const SHELF_STORE = 'graphe:shelfAtLaunch';
 const SHELF_WAS_STORE = 'graphe:shelfWas';
+const PANEL_STORE = 'graphe:panel';
 
 /** A name for one press, so every request that press makes answers with the
  *  same conversation — and so the window knows the id of the chat it is
@@ -734,6 +732,7 @@ function Conversation() {
     model: null,
     advisor: null,
     advisorThinking: null,
+    customAgents: [],
     advisorGates: { completionGate: false, loopGate: false },
     editor: null,
     terminal: null,
@@ -741,8 +740,9 @@ function Conversation() {
     appearance: defaultAppearance,
     thinking: {},
     kept: {},
-    showFiles: false,
     keptLogins: {},
+    myChrome: {},
+    pinnedChats: [],
     ceiling: null,
     theme: 'system',
     nameConversations: true,
@@ -774,6 +774,7 @@ function Conversation() {
     discovered,
     importing,
     setState: setConnection,
+    about: askAbout,
     refresh: refreshConnection,
     show: openConnect,
     close: closeConnect,
@@ -909,6 +910,17 @@ function Conversation() {
   }, [startScreen]);
 
 
+
+  /* Each conversation answers with its own model, so the chip follows the one
+     in front. */
+  const inFrontOf = desk?.path;
+  const answeringHere = desk?.address;
+  useEffect(() => {
+    askAbout({
+      ...(inFrontOf === undefined ? {} : { project: inFrontOf }),
+      ...(answeringHere == null ? {} : { conversation: answeringHere }),
+    });
+  }, [askAbout, inFrontOf, answeringHere]);
 
   const changeThinking = useCallback(
     (choice: ModelChoice, level: ThinkingLevel) => {
@@ -1098,15 +1110,12 @@ function Conversation() {
 
   useEffect(() => loadOwnStyles(), [loadOwnStyles]);
 
-  const finish = preferences.appearance.finish;
-
   useEffect(() => {
     const mark = markFor(theme);
     // Removing it is the point of "follow this computer": the stylesheet's own
     // prefers-color-scheme block then decides, and keeps deciding.
     if (mark === null) document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', mark);
-    document.documentElement.dataset.finish = finish;
     // Diagrams are drawn in the palette that was on screen when they rendered;
     // this is their cue to draw again.
     window.dispatchEvent(new Event('graphe:theme'));
@@ -1115,7 +1124,7 @@ function Conversation() {
     } catch {
       // A window with no storage still gets the theme, just not next time.
     }
-  }, [theme, finish]);
+  }, [theme]);
 
   const changeTheme = useCallback(
     (next: Theme) => {
@@ -1148,9 +1157,27 @@ function Conversation() {
     },
     [],
   );
-  /** The project file rail keeps its setting when folded, just like the main
-   *  sidebar: showing it again is one press rather than a trip to settings. */
-  const [filesOpen, setFilesOpen] = useState(true);
+  /** The panel on the right: whether it is there, and which of its three
+   *  readings is in front. */
+  const [panelOpen, setPanelOpen] = useState(() => {
+    try {
+      return localStorage.getItem(PANEL_STORE) !== 'closed';
+    } catch {
+      return true;
+    }
+  });
+  const [panelTab, setPanelTab] = useState<PanelTab>('work');
+  useEffect(() => {
+    try {
+      localStorage.setItem(PANEL_STORE, panelOpen ? 'open' : 'closed');
+    } catch {
+      // Private mode: it opens next time.
+    }
+  }, [panelOpen]);
+  const showFiles = useCallback(() => {
+    setPanelOpen(true);
+    setPanelTab('files');
+  }, []);
   /** The drawer along the bottom. Shut until somebody asks for it. */
   const [commandsOpen, setCommandsOpen] = useState(false);
   /** Whether the drawer is showing a shell of somebody's own rather than the
@@ -1616,7 +1643,10 @@ function Conversation() {
   const selectModel = useCallback(
     (choice: ModelChoice) => {
       const here = currentDesk(desksNow.current);
-      const where: Where = here === null ? {} : { project: here.path };
+      const where: Where = {
+        ...(here === null ? {} : { project: here.path }),
+        ...(here?.address == null ? {} : { conversation: here.address }),
+      };
       void bridge.selectModel(choice, where).then((answer) => {
         // Said, not swallowed: a chip naming one model while the conversation
         // answers as another is the thing this reports.
@@ -1820,7 +1850,7 @@ function Conversation() {
   const projectFiles = useProjectFiles({
     desksNow,
     project: openProject,
-    showFiles: preferences.showFiles,
+    shown: panelOpen && panelTab === 'files',
   });
   const {
     files,
@@ -1830,7 +1860,6 @@ function Conversation() {
     refresh: refreshFiles,
     refreshSoon: refreshFilesSoon,
     readFile,
-    wanted: wantsFiles,
   } = projectFiles;
 
   /* ------------------------------------------------------------- the folder */
@@ -2682,6 +2711,18 @@ function Conversation() {
     [troubleAt],
   );
 
+  const pinConversation = useCallback(
+    (path: string, on: boolean): void => {
+      const others = preferences.pinnedChats.filter((one) => one !== path);
+      const next = on ? [path, ...others] : others;
+      setPreferences((was) => ({ ...was, pinnedChats: next }));
+      void bridge.setPreference('pinnedChats', next).then((answer) => {
+        if (answer.ok) setPreferences(answer.value);
+      });
+    },
+    [preferences.pinnedChats],
+  );
+
   /**
    * The two ways out of a conversation's own copy of the project.
    *
@@ -3421,19 +3462,6 @@ function Conversation() {
     try { localStorage.setItem(SHELF_STORE, choice); } catch { /* private mode */ }
   }, []);
 
-  /** Sticky the same way, and the menu closes on the way out: what was asked
-   *  for is about to appear beside the conversation. Closing it puts the file
-   *  that was open away with it. */
-  const changeShowFiles = useCallback((on: boolean) => {
-    setSwitching(false);
-    setPreferences((was) => ({ ...was, showFiles: on }));
-    wantsFiles(on);
-    if (!on) setReading(null);
-    void bridge.setShowFiles(on).then((answer) => {
-      if (answer.ok) setPreferences(answer.value);
-    });
-  }, [wantsFiles, setReading]);
-
   /** Both hatches close the menu on the way out: the thing you asked for is
    *  about to appear in front of this window, and a dropdown still hanging open
    *  behind it is litter. */
@@ -3587,7 +3615,10 @@ function Conversation() {
           void swapConversation(null);
           return;
         case 'files':
-          setFilesOpen(true);
+          showFiles();
+          return;
+        case 'panel':
+          setPanelOpen((was) => !was);
           return;
         case 'canvas':
           openCanvas();
@@ -4440,6 +4471,10 @@ function Conversation() {
     });
   }, []);
 
+  /* Whenever another folder comes to the front. An answer that beat the window
+     to it used to be dropped, and left the shelf empty. */
+  useEffect(refreshShelf, [refreshShelf, inFrontOf, answeringHere]);
+
   /**
    * End the run in one conversation, named rather than the one in front.
    *
@@ -5110,15 +5145,15 @@ function Conversation() {
     };
     const needsProject = 'Open a project first.';
     const made = [
-      { id: 'new', name: 'Start a new conversation', where: 'Conversation', keys: keysFor('new'),
+      { id: 'new', name: 'New conversation', where: 'Conversation', keys: keysFor('new'),
         run: () => void swapConversation(null), ready: here, whyNot: needsProject },
-      { id: 'files', name: 'Show everything in this project', where: 'Project', keys: keysFor('files'),
-        run: () => setFilesOpen(true), ready: here, whyNot: needsProject },
-      { id: 'page', name: 'Show the page beside the conversation', where: 'Conversation', keys: keysFor('page'),
+      { id: 'files', name: 'Project files', where: 'Project', keys: keysFor('files'),
+        run: showFiles, ready: here, whyNot: needsProject },
+      { id: 'page', name: 'Toggle preview', where: 'Conversation', keys: keysFor('page'),
         run: () => togglePane(), ready: here, whyNot: needsProject },
-      { id: 'shelf', name: 'Show or hide the shelf', where: 'Conversation', keys: keysFor('shelf'),
+      { id: 'shelf', name: 'Toggle sidebar', where: 'Conversation', keys: keysFor('shelf'),
         run: () => setShelfOpen((was) => !was) },
-      { id: 'find', name: 'Find in this conversation', where: 'Conversation', keys: keysFor('find'),
+      { id: 'find', name: 'Find in conversation', where: 'Conversation', keys: keysFor('find'),
         run: () => setFinding((was) => (was === null ? '' : was)), ready: here, whyNot: needsProject },
       { id: 'changes', name: 'Changes', where: 'Project',
         run: () => {
@@ -5145,7 +5180,7 @@ function Conversation() {
       { id: 'copy', name: COPY_WORDS.whole, where: 'Conversation',
         run: () => { void copyText(asMarkdown(inFront(currentDesk(desksNow.current)).turns)); },
         ready: here, whyNot: needsProject },
-      { id: 'canvas', name: 'Open the canvas', where: 'Project',
+      { id: 'canvas', name: 'Canvas', where: 'Project',
         run: () => openCanvas(), ready: here, whyNot: needsProject },
       { id: 'canvas-new', name: 'New canvas from this draft', where: 'Conversation',
         run: () => newCanvas({ says: draftBoxNow.current, attachments: [] }),
@@ -5156,17 +5191,17 @@ function Conversation() {
       { id: 'review-queue', name: 'Review', where: 'Project',
         run: () => { goToScreen('review'); startScreen(() => setReviewQueueOpen(true)); refreshReviewQueue(); },
         ready: here, whyNot: needsProject },
-      { id: 'skills', name: 'Look at the skills', where: 'Graphe',
+      { id: 'skills', name: 'Skills', where: 'Graphe',
         run: () => { goToScreen('skills'); refreshSkills(); refreshWorkflows(); startScreen(() => setSkillsOpen(true)); } },
-      { id: 'connected', name: 'Other tools', where: 'Graphe',
+      { id: 'connected', name: 'Connected tools', where: 'Graphe',
         run: () => { goToScreen('connected'); setConnectedOpen(true); void refreshConnected(); } },
-      { id: 'more', name: 'Add more to Graphe', where: 'Graphe', run: () => openAddMore() },
-      { id: 'model', name: 'Change which model answers', where: 'Graphe', run: () => openConnect() },
-      { id: 'usage', name: 'See what this cost', where: 'Graphe', run: () => goToScreen('usage') },
-      { id: 'open', name: 'Open another project', where: 'Project', keys: keysFor('open'), run: () => void browse() },
+      { id: 'more', name: 'Browse add-ons', where: 'Graphe', run: () => openAddMore() },
+      { id: 'model', name: 'Change model', where: 'Graphe', run: () => openConnect() },
+      { id: 'usage', name: 'Usage', where: 'Graphe', run: () => goToScreen('usage') },
+      { id: 'open', name: 'Open project', where: 'Project', keys: keysFor('open'), run: () => void browse() },
       { id: 'tidy', name: 'Compact the context', where: 'Conversation',
         run: () => tidyNow(), ready: here, whyNot: needsProject },
-      { id: 'stop', name: 'Stop what is running', where: 'Conversation',
+      { id: 'stop', name: 'Stop', where: 'Conversation',
         run: () => halt(), ready: busy, whyNot: 'Nothing is running.' },
     ];
     return made.map((one) => ({
@@ -5712,8 +5747,7 @@ function Conversation() {
   if (desk !== null && hasOverview) overviewSeen.current.add(desk.path);
   // The panel steps aside while a file has the column: there is not room for
   // both, and the file is what somebody asked for.
-  const overviewed =
-    desk !== null && !(readingWhole && reading !== null) && (hasOverview || overviewSeen.current.has(desk.path));
+  const overviewed = desk !== null && panelOpen && !(readingWhole && reading !== null);
 
   // The pill that takes you back to the live preview. It earns its place the
   // moment there is an address to go to — nothing here is worth a button before
@@ -5739,16 +5773,12 @@ function Conversation() {
     return inside.find((one) => one.name === graphRepo)?.name ?? inside[0]?.name ?? null;
   })();
 
-  // The one region nobody is given: it is here because somebody went and asked
-  // for it, and it stays until they say otherwise.
-  const filesShown = desk !== null && preferences.showFiles;
-  const filesExpanded = filesShown && filesOpen;
   /* Only over a project: there is nothing to have run anywhere else. */
   const commandsHere = commandsOpen && desk !== null;
 
   return (
     <main
-      className={`app scroll--auto ${empty ? "app--empty" : ""} ${overviewed && canvasHere === null && otherPane === null ? "app--overviewed" : ""} ${otherPane !== null ? "app--panes" : ""} ${canvasHere !== null ? "app--canvas" : ""} ${shelved ? "app--shelved" : ""} ${shelved && !shelfOpen ? "app--shelfclosed" : ""} ${filesExpanded ? "app--files" : ""} ${pane === "split" ? "app--split" : ""} ${pane === "whole" ? "app--whole" : ""} ${readingWhole && reading !== null ? "app--reading" : ""} ${commandsHere ? "app--commands" : ""}`}
+      className={`app scroll--auto ${empty ? "app--empty" : ""} ${overviewed && canvasHere === null && otherPane === null ? "app--overviewed" : ""} ${otherPane !== null ? "app--panes" : ""} ${canvasHere !== null ? "app--canvas" : ""} ${shelved ? "app--shelved" : ""} ${shelved && !shelfOpen ? "app--shelfclosed" : ""} ${pane === "split" ? "app--split" : ""} ${pane === "whole" ? "app--whole" : ""} ${readingWhole && reading !== null ? "app--reading" : ""} ${commandsHere ? "app--commands" : ""}`}
       ref={scrollRef}
     >
       {bridge.desktop || desk !== null ? (
@@ -5815,8 +5845,10 @@ function Conversation() {
                     onRevealFolder={revealFolder}
                     showMe={preferences.showMe}
                     onShowMe={changeShowMe}
-                    showFiles={preferences.showFiles}
-                    onShowFiles={changeShowFiles}
+                    onShowFiles={() => {
+                      setSwitching(false);
+                      showFiles();
+                    }}
                     onPreview={() => {
                       if (!severalProjects) {
                         void seeIt();
@@ -5848,35 +5880,57 @@ function Conversation() {
             </div>
           ) : null}
 
-        </div>
-      ) : null}
+          {desk === null ? null : (
+            <div className="topbar__tools">
+              {pillShown ? (
+                <button
+                  type="button"
+                  className="previewpill"
+                  /* In a folder holding several projects, whichever one the
+                     panel is showing is the one meant. */
+                  onClick={() => {
+                    if (!severalProjects) {
+                      void seeIt();
+                      return;
+                    }
+                    if (pane === 'off') void seeIt(undefined, undefined, panelRepoNow.current ?? undefined);
+                    else movePane('split');
+                  }}
+                  disabled={busy || (progress !== null && !progress.done)}
+                >
+                  {pillLabel}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={`topbar__tool ${commandsHere ? 'topbar__tool--on' : ''}`}
+                aria-pressed={commandsHere}
+                aria-label="Commands and terminal"
+                title={`Commands and terminal ${keyed('mod+`')}`}
+                onClick={() => setCommandsOpen((was) => !was)}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M4.75 6.25 6.5 8l-1.75 1.75M8.25 10h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={`topbar__tool ${overviewed ? 'topbar__tool--on' : ''}`}
+                aria-pressed={overviewed}
+                aria-label={panelOpen ? 'Hide panel' : 'Show panel'}
+                title={`${panelOpen ? 'Hide' : 'Show'} panel ${keyed('mod+shift+b')}`}
+                onClick={() => setPanelOpen((was) => !was)}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M10 3v10" stroke="currentColor" strokeWidth="1.3" />
+                  {overviewed ? <path d="M10 3h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2z" fill="currentColor" opacity="0.5" /> : null}
+                </svg>
+              </button>
+            </div>
+          )}
 
-      {/* The preview pill floats over the right edge — near the words about the
-          work, not the housekeeping of the top bar. Disabled while a serving is
-          on the way, so it cannot be asked twice. One button: pointing lives on
-          the page it points at, not in a second pill saying almost the same. */}
-      {pillShown ? (
-        <div className="previewpill__pair">
-          <button
-            type="button"
-            className="previewpill"
-            /* In a folder holding several projects, whichever one the panel is
-               showing is the one meant. That used to be the row's own press;
-               with the row gone this is the only way left to start one, and a
-               pill that could only ever reveal a page nobody had served was no
-               way at all. */
-            onClick={() => {
-              if (!severalProjects) {
-                void seeIt();
-                return;
-              }
-              if (pane === 'off') void seeIt(undefined, undefined, panelRepoNow.current ?? undefined);
-              else movePane('split');
-            }}
-            disabled={busy || (progress !== null && !progress.done)}
-          >
-            {pillLabel}
-          </button>
         </div>
       ) : null}
 
@@ -5903,6 +5957,8 @@ function Conversation() {
           onContinueConversation={(path) => void startFrom(path, "continue")}
           onForkConversation={(path) => void startFrom(path, "fork")}
           onArchiveConversation={(path, on) => void archiveConversation(path, on)}
+          pinnedChats={preferences.pinnedChats}
+          onPinConversation={pinConversation}
           onStopConversation={(path) => void stopConversation(path)}
           working={workingHere}
           // A copy of the project is made with git, and a Mac without it has no
@@ -5938,8 +5994,6 @@ function Conversation() {
             goToScreen("add-more");
             openAddMore();
           }}
-          onFiles={filesShown ? () => setFilesOpen(true) : undefined}
-          onCommands={desk === null ? undefined : () => setCommandsOpen((was) => !was)}
           onDeleteConversation={(path) => void deleteConversation(path)}
           ownCopy={ownCopyHere}
           onBringWorkBack={(path) => void bringWorkBack(path)}
@@ -6100,17 +6154,25 @@ function Conversation() {
           }}
           startAt={settingsAt}
           showMe={preferences.showMe}
-          showFiles={preferences.showFiles}
           theme={theme}
           onTheme={changeTheme}
           onToggleShowMe={() => changeShowMe(!preferences.showMe)}
-          onToggleShowFiles={() => changeShowFiles(!preferences.showFiles)}
           always={alwaysNow}
           onAlwaysWrite={writeAlways}
           editors={appsHere.editors}
           terminals={appsHere.terminals}
           opensIn={{ editor: preferences.editor, terminal: preferences.terminal }}
           onOpensIn={changeOpensIn}
+          myChrome={usesMyChrome(preferences.myChrome, desk?.path)}
+          onToggleMyChrome={() => {
+            const path = desk?.path;
+            if (path === undefined) return;
+            const next = { ...preferences.myChrome, [path]: !usesMyChrome(preferences.myChrome, path) };
+            setPreferences((was) => ({ ...was, myChrome: next }));
+            void bridge.setPreference('myChrome', next).then((answer) => {
+              if (answer.ok) setPreferences(answer.value);
+            });
+          }}
           keepLogins={keepsLogins(preferences.keptLogins, desk?.path)}
           onToggleKeepLogins={() =>
             changeKeepLogins(!keepsLogins(preferences.keptLogins, desk?.path))
@@ -6121,6 +6183,13 @@ function Conversation() {
           onRefreshComputerStatus={refreshComputerStatus}
           onOpenComputerSettings={openComputerSettings}
           onGo={openSettingsLink}
+          customAgents={preferences.customAgents}
+          onCustomAgents={(next) => {
+            setPreferences((was) => ({ ...was, customAgents: next }));
+            void bridge.setPreference('customAgents', next).then((answer) => {
+              if (answer.ok) setPreferences(answer.value);
+            });
+          }}
           version={version ?? undefined}
           storage={storage}
           onCopyDiagnostics={() => {
@@ -6209,32 +6278,6 @@ function Conversation() {
         />
       </Suspense>
 
-      {filesExpanded && desk !== null ? (
-        <aside className="filespanel">
-          <div className="filespanel__head">
-            <h2 className="filespanel__title">Everything in this project</h2>
-            <button
-              type="button"
-              className="filespanel__collapse"
-              onClick={() => setFilesOpen(false)}
-              aria-label="Collapse the project files"
-              title="Collapse project files"
-            >
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M6.5 4 10.5 8l-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-          <Suspense fallback={null}>
-            <Files
-              files={files[desk.path]?.files ?? []}
-              selected={reading?.path ?? null}
-              onSelect={readFile}
-            />
-          </Suspense>
-        </aside>
-      ) : null}
-
       {commandsHere && desk !== null ? (
         <Suspense fallback={null}>
           <Commands
@@ -6309,7 +6352,7 @@ function Conversation() {
 
         {/* The file sits where the reading happens rather than squeezed into
             the panel: a column of code is prose-width, not sidebar-width. */}
-        {filesExpanded && reading !== null ? (
+        {reading !== null ? (
           <div className="app__file">
             <Suspense fallback={null}>
               <FileView
@@ -6368,13 +6411,6 @@ function Conversation() {
           />
         ) : (
           <>
-            {/* The top of the page. A sibling of the thread rather than its
-                first row, so it stays on the window's first band while the
-                conversation collects at the bottom by the composer. */}
-            <header className="workhead">
-              <h1 className="workhead__name">{desk.name}</h1>
-            </header>
-
             {/* Above the thread and outside it: a read-only fact belongs to the
                 view, not to the conversation, and a card inside the thread
                 would read as something the agent said. The history below is
@@ -6794,6 +6830,17 @@ function Conversation() {
         <Overview
           key={keyOf(desk.path, desk.address ?? '')}
           tokens={tokensHere}
+          tab={panelTab}
+          onTab={setPanelTab}
+          files={
+            <Suspense fallback={null}>
+              <Files
+                files={files[desk.path]?.files ?? []}
+                selected={reading?.path ?? null}
+                onSelect={readFile}
+              />
+            </Suspense>
+          }
           /* Only this conversation's finished work. The queue is the project's,
              but the panel is the chat's, and a project list drawn under a chat
              heading reads as this chat's state. Project-wide work has its own
@@ -7098,7 +7145,7 @@ function Conversation() {
       {pane === 'whole' ? (
         <button type="button" className="chatpill" onClick={() => movePane('split')}>
           <span className="chatpill__last">{lastSaidIn(desk) ?? 'Back to the conversation'}</span>
-          <kbd className="chatpill__key">⌘J</kbd>
+          <kbd className="chatpill__key">{keyed("mod+j")}</kbd>
         </button>
       ) : null}
 
@@ -7260,6 +7307,7 @@ function Conversation() {
           onImport={importAccount}
           onSelect={selectModel}
           onDisconnect={disconnect}
+          onOpen={(url) => void bridge.openLink(url)}
           onRefresh={() => refreshConnection(true)}
         />
       </Suspense>

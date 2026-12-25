@@ -137,9 +137,6 @@ function Message({ from, children, streaming, aside, isLast, pictures, copy, act
   const caret = streaming ? <span className="message__caret" aria-hidden="true" /> : null;
   const formatted = !mine && typeof children === 'string';
 
-  /* A wall of text takes the thread over. Cut it while it is still readable,
-     and offer the rest — whether it is something somebody pasted or a long
-     reply. Streaming stays open so the cut does not fight the caret. */
   const text = typeof children === 'string' ? children : null;
   const body = formatted ? (
     <Markdown text={children as string} caret={caret} />
@@ -165,13 +162,11 @@ function Message({ from, children, streaming, aside, isLast, pictures, copy, act
         aria-live={!mine && streaming ? 'polite' : undefined}
         aria-busy={streaming || undefined}
       >
-        {streaming || text === null ? (
+        {/* An answer is what somebody came for, so it is never cut. A wall they
+            pasted themselves is. */}
+        {streaming || text === null || !mine ? (
           body
         ) : (
-          /* The newest answer starts open — but as a starting position, not a
-             rule. Clipped holds its own state from there, so when the next
-             turn arrives and this one stops being last, nothing snaps: it
-             stays however the reader left it, still foldable. */
           <Clipped how={howMuch(text)} label="Show the rest" defaultOpen={isLast}>
             {body}
           </Clipped>

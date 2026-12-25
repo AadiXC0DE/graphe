@@ -9,69 +9,87 @@ what we depend on and why lives in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.
 Graphe is not a fork of any of these projects. We depend on them as published packages and have
 not modified their source. Their names and marks belong to their respective owners.
 
-424 packages, generated 2026-09-20 from package-lock.json 81f66181419e9600.
+308 packages, generated 2026-12-25 from package-lock.json 3b9240e19d4691bd.
 
 ## Summary
 
 | Package | Version | Licence |
 | --- | --- | --- |
-| [@antfu/install-pkg](https://github.com/antfu/install-pkg#readme) | 1.1.0 | MIT |
-| [@anthropic-ai/sdk](https://github.com/anthropics/anthropic-sdk-typescript) | 0.123.0 | MIT |
-| [@aws-crypto/crc32](https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/crc32) | 5.2.0 | Apache-2.0 |
-| [@aws-crypto/sha256-browser](https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/sha256-browser) | 5.2.0 | Apache-2.0 |
-| [@aws-crypto/sha256-js](https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/sha256-js) | 5.2.0 | Apache-2.0 |
-| [@aws-crypto/supports-web-crypto](https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/supports-web-crypto) | 5.2.0 | Apache-2.0 |
-| [@aws-crypto/util](https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/util) | 5.2.0 | Apache-2.0 |
-| [@aws-sdk/client-bedrock-runtime](https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-bedrock-runtime) | 3.1048.0 | Apache-2.0 |
-| [@aws-sdk/core](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/core) | 3.974.11 | Apache-2.0 |
-| [@aws-sdk/credential-provider-env](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-env) | 3.972.37 | Apache-2.0 |
-| [@aws-sdk/credential-provider-http](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http) | 3.972.39 | Apache-2.0 |
-| [@aws-sdk/credential-provider-ini](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-ini) | 3.972.41 | Apache-2.0 |
-| [@aws-sdk/credential-provider-login](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-login) | 3.972.41 | Apache-2.0 |
-| [@aws-sdk/credential-provider-node](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-node) | 3.972.42 | Apache-2.0 |
-| [@aws-sdk/credential-provider-process](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-process) | 3.972.37 | Apache-2.0 |
-| [@aws-sdk/credential-provider-sso](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-sso) | 3.972.41 | Apache-2.0 |
-| [@aws-sdk/credential-provider-web-identity](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-web-identity) | 3.972.41 | Apache-2.0 |
-| [@aws-sdk/eventstream-handler-node](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/eventstream-handler-node) | 3.972.16 | Apache-2.0 |
-| [@aws-sdk/middleware-eventstream](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-eventstream) | 3.972.12 | Apache-2.0 |
-| [@aws-sdk/middleware-websocket](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-websocket) | 3.972.19 | Apache-2.0 |
-| [@aws-sdk/nested-clients](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients) | 3.997.9 | Apache-2.0 |
-| [@aws-sdk/signature-v4-multi-region](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/signature-v4-multi-region) | 3.996.27 | Apache-2.0 |
-| [@aws-sdk/token-providers](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers) | 3.1048.0 | Apache-2.0 |
-| [@aws-sdk/types](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/types) | 3.973.8 | Apache-2.0 |
-| [@aws-sdk/util-locate-window](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/util-locate-window) | 3.965.5 | Apache-2.0 |
-| [@aws-sdk/xml-builder](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder) | 3.972.24 | Apache-2.0 |
-| [@aws/lambda-invoke-store](https://github.com/awslabs/aws-lambda-invoke-store) | 0.2.4 | Apache-2.0 |
-| [@babel/runtime](https://babel.dev/docs/en/next/babel-runtime) | 7.29.2 | MIT |
-| [@braintree/sanitize-url](https://github.com/braintree/sanitize-url#readme) | 7.1.2 | MIT |
-| [@chevrotain/cst-dts-gen](https://github.com/Chevrotain/chevrotain) | 11.1.2 | Apache-2.0 |
-| [@chevrotain/gast](https://github.com/Chevrotain/chevrotain) | 11.1.2 | Apache-2.0 |
-| [@chevrotain/regexp-to-ast](https://github.com/Chevrotain/chevrotain) | 11.1.2 | Apache-2.0 |
-| [@chevrotain/types](https://chevrotain.io/documentation/) | 11.1.2 | Apache-2.0 |
-| [@chevrotain/utils](https://github.com/Chevrotain/chevrotain) | 11.1.2 | Apache-2.0 |
-| [@earendil-works/chord](https://github.com/earendil-works/pi) | 0.85.1 | MIT |
-| [@earendil-works/pi-agent-core](https://github.com/earendil-works/pi) | 0.85.1 | MIT |
-| [@earendil-works/pi-ai](https://github.com/earendil-works/pi) | 0.85.1 | MIT |
-| [@earendil-works/pi-coding-agent](https://github.com/earendil-works/pi) | 0.85.1 | MIT |
-| [@earendil-works/pi-telemetry](https://github.com/earendil-works/pi) | 0.85.1 | MIT |
-| [@earendil-works/pi-tui](https://github.com/earendil-works/pi) | 0.85.1 | MIT |
-| [@esbuild/darwin-arm64](https://github.com/evanw/esbuild) | 0.28.1 | MIT |
-| [@google/genai](https://github.com/googleapis/js-genai#readme) | 1.52.0 | Apache-2.0 |
-| [@hono/node-server](https://github.com/honojs/node-server) | 2.1.1 | MIT |
-| [@huggingface/jinja](https://github.com/huggingface/huggingface.js) | 0.5.9 | MIT |
-| [@huggingface/tokenizers](https://github.com/huggingface/tokenizers.js#readme) | 0.1.3 | Apache-2.0 |
-| [@huggingface/transformers](https://github.com/huggingface/transformers.js#readme) | 4.2.0 | Apache-2.0 |
-| [@iconify/types](https://github.com/iconify/iconify) | 2.0.0 | MIT |
-| [@iconify/utils](https://iconify.design/docs/libraries/utils/) | 3.1.4 | MIT |
-| [@img/colour](https://github.com/lovell/colour) | 1.1.0 | MIT |
-| [@img/sharp-darwin-arm64](https://sharp.pixelplumbing.com) | 0.34.5 | Apache-2.0 |
-| [@img/sharp-libvips-darwin-arm64](https://sharp.pixelplumbing.com) | 1.2.4 | LGPL-3.0-or-later |
-| [@mariozechner/clipboard](https://github.com/badlogic/clipboard) | 0.3.9 | MIT |
-| [@mariozechner/clipboard-darwin-arm64](https://github.com/badlogic/clipboard) | 0.3.9 | MIT |
-| [@mariozechner/clipboard-darwin-universal](https://github.com/badlogic/clipboard) | 0.3.9 | MIT |
-| [@mermaid-js/parser](https://github.com/mermaid-js/mermaid/tree/develop/packages/mermaid/parser/#readme) | 2.0.0 | MIT |
-| [@modelcontextprotocol/sdk](https://modelcontextprotocol.io) | 1.30.0 | MIT |
-| [@nodable/entities](https://github.com/nodable/val-parsers) | 2.1.0 | MIT |
+| [@agentclientprotocol/sdk](https://github.com/agentclientprotocol/typescript-sdk#readme) | 2.16.1 | Apache-2.0 |
+| [@anthropic-ai/sdk](https://github.com/anthropics/anthropic-sdk-typescript) | 0.129.0 | MIT |
+| [@aws-sdk/client-bedrock-runtime](https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-bedrock-runtime) | 3.1127.0 | Apache-2.0 |
+| [@aws-sdk/core](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/core) | 3.982.2 | Apache-2.0 |
+| [@aws-sdk/credential-provider-env](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-env) | 3.972.91 | Apache-2.0 |
+| [@aws-sdk/credential-provider-http](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http) | 3.973.2 | Apache-2.0 |
+| [@aws-sdk/credential-provider-ini](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-ini) | 3.974.2 | Apache-2.0 |
+| [@aws-sdk/credential-provider-login](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-login) | 3.973.2 | Apache-2.0 |
+| [@aws-sdk/credential-provider-node](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-node) | 3.972.82 | Apache-2.0 |
+| [@aws-sdk/credential-provider-process](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-process) | 3.972.91 | Apache-2.0 |
+| [@aws-sdk/credential-provider-sso](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-sso) | 3.974.2 | Apache-2.0 |
+| [@aws-sdk/credential-provider-web-identity](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-web-identity) | 3.973.2 | Apache-2.0 |
+| [@aws-sdk/eventstream-handler-node](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/eventstream-handler-node) | 3.972.46 | Apache-2.0 |
+| [@aws-sdk/middleware-eventstream](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-eventstream) | 3.972.42 | Apache-2.0 |
+| [@aws-sdk/middleware-websocket](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-websocket) | 3.972.73 | Apache-2.0 |
+| [@aws-sdk/nested-clients](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients) | 3.998.10 | Apache-2.0 |
+| [@aws-sdk/signature-v4-multi-region](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/signature-v4-multi-region) | 3.996.53 | Apache-2.0 |
+| [@aws-sdk/token-providers](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers) | 3.1127.0 | Apache-2.0 |
+| [@aws-sdk/token-providers](https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers) | 3.1197.0 | Apache-2.0 |
+| [@aws-sdk/types](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/types) | 3.975.2 | Apache-2.0 |
+| [@aws-sdk/xml-builder](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder) | 3.972.45 | Apache-2.0 |
+| [@aws/lambda-invoke-store](https://github.com/awslabs/aws-lambda-invoke-store) | 0.3.0 | Apache-2.0 |
+| [@babel/runtime](https://babel.dev/docs/en/next/babel-runtime) | 7.29.20 | MIT |
+| [@earendil-works/pi-agent-core](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-ai](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-codemode](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-coding-agent](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-mcp](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-schema](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-telemetry](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-tui](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@google/genai](https://github.com/googleapis/js-genai#readme) | 3.6.1 | Apache-2.0 |
+| [@hono/node-server](https://github.com/honojs/node-server) | 2.2.0 | MIT |
+| [@huggingface/jinja](https://github.com/huggingface/huggingface.js) | 0.5.13 | MIT |
+| [@huggingface/tokenizers](https://github.com/huggingface/tokenizers.js#readme) | 0.2.0 | Apache-2.0 |
+| [@huggingface/transformers](https://github.com/huggingface/transformers.js#readme) | 4.3.2 | Apache-2.0 |
+| [@isaacs/nonrecursive-glob-match](https://github.com/isaacs/nonrecursive-glob-match) | 1.1.10 | BlueOak-1.0.0 |
+| [@mermaid-js/core](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-agentflow](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-architecture](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-block](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-c4](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-class](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-cynefin](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-er](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-eventmodeling](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-flowchart](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-gantt](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-gitgraph](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-info](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-ishikawa](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-journey](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-json](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-kanban](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-mindmap](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-packet](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-pie](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-quadrant](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-radar](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-railroad](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-requirement](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-sankey](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-sequence](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-state](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-timeline](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-treemap](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-treeview](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-usecase](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-venn](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-wardley](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-xychart](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/diagram-zenuml](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/mermaid-base](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@mermaid-js/shared](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [@modelcontextprotocol/sdk](https://modelcontextprotocol.io) | 1.32.3 | MIT |
 | [@protobufjs/aspromise](https://github.com/dcodeIO/protobuf.js) | 1.1.2 | BSD-3-Clause |
 | [@protobufjs/base64](https://github.com/dcodeIO/protobuf.js) | 1.1.2 | BSD-3-Clause |
 | [@protobufjs/codegen](https://github.com/dcodeIO/protobuf.js) | 2.0.5 | BSD-3-Clause |
@@ -81,175 +99,78 @@ not modified their source. Their names and marks belong to their respective owne
 | [@protobufjs/path](https://github.com/dcodeIO/protobuf.js) | 1.1.2 | BSD-3-Clause |
 | [@protobufjs/pool](https://github.com/dcodeIO/protobuf.js) | 1.1.0 | BSD-3-Clause |
 | [@protobufjs/utf8](https://github.com/protobufjs/protobuf.js) | 1.1.2 | BSD-3-Clause |
-| [@shikijs/core](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/engine-javascript](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/engine-oniguruma](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/langs](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/primitive](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/themes](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/types](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
-| [@shikijs/vscode-textmate](https://github.com/shikijs/vscode-textmate) | 10.0.2 | MIT |
+| [@shikijs/core](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/engine-javascript](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/engine-oniguruma](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/langs](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/primitive](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/themes](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/types](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
+| [@shikijs/vscode-textmate](https://github.com/shikijs/vscode-textmate) | 10.1.0 | MIT |
 | [@silvia-odwyer/photon-node](https://silvia-odwyer.github.io/photon/) | 0.3.4 | Apache-2.0 |
-| [@smithy/core](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core) | 3.24.3 | Apache-2.0 |
-| [@smithy/credential-provider-imds](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds) | 4.3.3 | Apache-2.0 |
-| [@smithy/fetch-http-handler](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/fetch-http-handler) | 5.4.3 | Apache-2.0 |
-| [@smithy/is-array-buffer](https://github.com/awslabs/smithy-typescript/tree/main/packages/is-array-buffer) | 2.2.0 | Apache-2.0 |
-| [@smithy/node-http-handler](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler) | 4.7.3 | Apache-2.0 |
-| [@smithy/signature-v4](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/signature-v4) | 5.4.3 | Apache-2.0 |
-| [@smithy/types](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types) | 4.14.2 | Apache-2.0 |
-| [@smithy/util-buffer-from](https://github.com/awslabs/smithy-typescript/tree/main/packages/util-buffer-from) | 2.2.0 | Apache-2.0 |
-| [@smithy/util-utf8](https://github.com/awslabs/smithy-typescript/tree/main/packages/util-utf8) | 2.3.0 | Apache-2.0 |
-| [@stablelib/base64](https://github.com/StableLib/stablelib/tree/master/packages/base64) | 1.0.1 | MIT |
-| [@types/d3](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3) | 7.4.3 | MIT |
-| [@types/d3-array](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-array) | 3.2.2 | MIT |
-| [@types/d3-axis](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-axis) | 3.0.6 | MIT |
-| [@types/d3-brush](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-brush) | 3.0.6 | MIT |
-| [@types/d3-chord](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-chord) | 3.0.6 | MIT |
-| [@types/d3-color](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-color) | 3.1.3 | MIT |
-| [@types/d3-contour](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-contour) | 3.0.6 | MIT |
-| [@types/d3-delaunay](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-delaunay) | 6.0.4 | MIT |
-| [@types/d3-dispatch](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-dispatch) | 3.0.7 | MIT |
-| [@types/d3-drag](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-drag) | 3.0.7 | MIT |
-| [@types/d3-dsv](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-dsv) | 3.0.7 | MIT |
-| [@types/d3-ease](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-ease) | 3.0.2 | MIT |
-| [@types/d3-fetch](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-fetch) | 3.0.7 | MIT |
-| [@types/d3-force](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-force) | 3.0.10 | MIT |
-| [@types/d3-format](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-format) | 3.0.4 | MIT |
-| [@types/d3-geo](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-geo) | 3.1.1 | MIT |
-| [@types/d3-hierarchy](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-hierarchy) | 3.1.7 | MIT |
-| [@types/d3-interpolate](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-interpolate) | 3.0.4 | MIT |
-| [@types/d3-path](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-path) | 3.1.1 | MIT |
-| [@types/d3-polygon](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-polygon) | 3.0.2 | MIT |
-| [@types/d3-quadtree](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-quadtree) | 3.0.6 | MIT |
-| [@types/d3-random](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-random) | 3.0.4 | MIT |
-| [@types/d3-scale](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale) | 4.0.9 | MIT |
-| [@types/d3-scale-chromatic](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale-chromatic) | 3.1.0 | MIT |
-| [@types/d3-selection](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-selection) | 3.0.11 | MIT |
-| [@types/d3-shape](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-shape) | 3.1.8 | MIT |
-| [@types/d3-time](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time) | 3.0.4 | MIT |
-| [@types/d3-time-format](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time-format) | 4.0.3 | MIT |
-| [@types/d3-timer](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-timer) | 3.0.2 | MIT |
-| [@types/d3-transition](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-transition) | 3.0.9 | MIT |
-| [@types/d3-zoom](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-zoom) | 3.0.8 | MIT |
-| [@types/geojson](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/geojson) | 7946.0.16 | MIT |
+| [@smithy/core](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core) | 3.43.3 | Apache-2.0 |
+| [@smithy/credential-provider-imds](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds) | 4.6.0 | Apache-2.0 |
+| [@smithy/fetch-http-handler](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/fetch-http-handler) | 5.8.1 | Apache-2.0 |
+| [@smithy/node-http-handler](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler) | 4.12.1 | Apache-2.0 |
+| [@smithy/node-http-handler](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler) | 4.14.2 | Apache-2.0 |
+| [@smithy/signature-v4](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/signature-v4) | 5.7.6 | Apache-2.0 |
+| [@smithy/types](https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types) | 4.21.0 | Apache-2.0 |
 | [@types/hast](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/hast) | 3.0.5 | MIT |
 | [@types/mdast](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdast) | 4.0.4 | MIT |
-| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) | 22.20.3 | MIT |
+| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) | 24.19.5 | MIT |
 | [@types/retry](https://github.com/DefinitelyTyped/DefinitelyTyped) | 0.12.0 | MIT |
-| [@types/trusted-types](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types) | 2.0.7 | MIT |
 | [@types/unist](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unist) | 3.0.3 | MIT |
-| [@ungap/structured-clone](https://github.com/ungap/structured-clone#readme) | 1.4.0 | ISC |
-| [@upsetjs/venn.js](https://github.com/upsetjs/venn.js) | 2.0.0 | MIT |
+| [@ungap/structured-clone](https://github.com/ungap/structured-clone#readme) | 1.4.1 | ISC |
 | [@xterm/xterm](https://github.com/xtermjs/xterm.js) | 6.0.0 | MIT |
 | [accepts](https://github.com/jshttp/accepts) | 2.0.0 | MIT |
-| [adm-zip](https://github.com/cthackers/adm-zip) | 0.5.18 | MIT |
 | [agent-base](https://github.com/TooTallNate/proxy-agents) | 7.1.4 | MIT |
+| [agent-base](https://github.com/TooTallNate/proxy-agents) | 9.0.0 | MIT |
 | [ajv](https://ajv.js.org) | 8.20.0 | MIT |
 | [ajv-formats](https://github.com/ajv-validator/ajv-formats#readme) | 3.0.1 | MIT |
 | [balanced-match](https://github.com/juliangruber/balanced-match) | 4.0.4 | MIT |
 | [base64-js](https://github.com/beatgammit/base64-js) | 1.5.1 | MIT |
 | [bignumber.js](https://github.com/MikeMcl/bignumber.js) | 9.3.1 | MIT |
-| [body-parser](https://github.com/expressjs/body-parser) | 2.3.0 | MIT |
-| [boolean](https://github.com/thenativeweb/boolean) | 3.2.0 | MIT |
-| [bowser](https://github.com/bowser-js/bowser) | 2.14.1 | MIT |
-| [brace-expansion](https://github.com/juliangruber/brace-expansion) | 5.0.9 | MIT |
+| [body-parser](https://github.com/expressjs/body-parser) | 2.4.0 | MIT |
+| [bowser](https://github.com/bowser-js/bowser) | 2.15.1 | MIT |
+| [brace-expansion](https://github.com/juliangruber/brace-expansion) | 5.0.12 | MIT |
 | buffer-equal-constant-time | 1.0.1 | BSD-3-Clause |
 | [bytes](https://github.com/visionmedia/bytes.js) | 3.1.2 | MIT |
 | [call-bind-apply-helpers](https://github.com/ljharb/call-bind-apply-helpers#readme) | 1.0.2 | MIT |
 | [call-bound](https://github.com/ljharb/call-bound#readme) | 1.0.4 | MIT |
 | [ccount](https://github.com/wooorm/ccount) | 2.0.1 | MIT |
-| [chalk](https://github.com/chalk/chalk) | 5.6.2 | MIT |
+| [chalk](https://github.com/chalk/chalk) | 6.0.0 | MIT |
 | [character-entities-html4](https://github.com/wooorm/character-entities-html4) | 2.1.0 | MIT |
 | [character-entities-legacy](https://github.com/wooorm/character-entities-legacy) | 3.0.0 | MIT |
-| [chevrotain](https://chevrotain.io/docs/) | 11.1.2 | Apache-2.0 |
 | [comma-separated-tokens](https://github.com/wooorm/comma-separated-tokens) | 2.0.3 | MIT |
-| [commander](https://github.com/tj/commander.js) | 7.2.0 | MIT |
-| [commander](https://github.com/tj/commander.js) | 8.3.0 | MIT |
-| [content-disposition](https://github.com/jshttp/content-disposition) | 1.1.0 | MIT |
+| [content-disposition](https://github.com/jshttp/content-disposition) | 2.0.1 | MIT |
 | [content-type](https://github.com/jshttp/content-type) | 1.0.5 | MIT |
 | [content-type](https://github.com/jshttp/content-type) | 2.1.0 | MIT |
 | [cookie](https://github.com/jshttp/cookie) | 0.7.2 | MIT |
 | [cookie-signature](https://github.com/visionmedia/node-cookie-signature) | 1.2.2 | MIT |
 | [cors](https://github.com/expressjs/cors) | 2.8.6 | MIT |
-| [cose-base](https://github.com/iVis-at-Bilkent/cose-base#readme) | 1.0.3 | MIT |
-| [cose-base](https://github.com/iVis-at-Bilkent/cose-base#readme) | 2.2.0 | MIT |
-| [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | 7.0.6 | MIT |
-| [cytoscape](http://js.cytoscape.org) | 3.34.1 | MIT |
-| [cytoscape-cose-bilkent](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | 4.1.0 | MIT |
-| [cytoscape-fcose](https://github.com/iVis-at-Bilkent/cytoscape.js-fcose) | 2.2.0 | MIT |
-| [d3](https://d3js.org) | 7.9.0 | ISC |
-| [d3-array](https://d3js.org/d3-array/) | 2.12.1 | BSD-3-Clause |
-| [d3-array](https://d3js.org/d3-array/) | 3.2.4 | ISC |
-| [d3-axis](https://d3js.org/d3-axis/) | 3.0.0 | ISC |
-| [d3-brush](https://d3js.org/d3-brush/) | 3.0.0 | ISC |
-| [d3-chord](https://d3js.org/d3-chord/) | 3.0.1 | ISC |
-| [d3-color](https://d3js.org/d3-color/) | 3.1.0 | ISC |
-| [d3-contour](https://d3js.org/d3-contour/) | 4.0.2 | ISC |
-| [d3-delaunay](https://github.com/d3/d3-delaunay) | 6.0.4 | ISC |
-| [d3-dispatch](https://d3js.org/d3-dispatch/) | 3.0.1 | ISC |
-| [d3-drag](https://d3js.org/d3-drag/) | 3.0.0 | ISC |
-| [d3-dsv](https://d3js.org/d3-dsv/) | 3.0.1 | ISC |
-| [d3-ease](https://d3js.org/d3-ease/) | 3.0.1 | BSD-3-Clause |
-| [d3-fetch](https://d3js.org/d3-fetch/) | 3.0.1 | ISC |
-| [d3-force](https://d3js.org/d3-force/) | 3.0.0 | ISC |
-| [d3-format](https://d3js.org/d3-format/) | 3.1.2 | ISC |
-| [d3-geo](https://d3js.org/d3-geo/) | 3.1.1 | ISC |
-| [d3-hierarchy](https://d3js.org/d3-hierarchy/) | 3.1.2 | ISC |
-| [d3-interpolate](https://d3js.org/d3-interpolate/) | 3.0.1 | ISC |
-| [d3-path](https://d3js.org/d3-path/) | 1.0.9 | BSD-3-Clause |
-| [d3-path](https://d3js.org/d3-path/) | 3.1.0 | ISC |
-| [d3-polygon](https://d3js.org/d3-polygon/) | 3.0.1 | ISC |
-| [d3-quadtree](https://d3js.org/d3-quadtree/) | 3.0.1 | ISC |
-| [d3-random](https://d3js.org/d3-random/) | 3.0.1 | ISC |
-| [d3-sankey](https://github.com/d3/d3-sankey) | 0.12.3 | BSD-3-Clause |
-| [d3-scale](https://d3js.org/d3-scale/) | 4.0.2 | ISC |
-| [d3-scale-chromatic](https://d3js.org/d3-scale-chromatic/) | 3.1.0 | ISC |
-| [d3-selection](https://d3js.org/d3-selection/) | 3.0.0 | ISC |
-| [d3-shape](https://d3js.org/d3-shape/) | 1.3.7 | BSD-3-Clause |
-| [d3-shape](https://d3js.org/d3-shape/) | 3.2.0 | ISC |
-| [d3-time](https://d3js.org/d3-time/) | 3.1.0 | ISC |
-| [d3-time-format](https://d3js.org/d3-time-format/) | 4.1.0 | ISC |
-| [d3-timer](https://d3js.org/d3-timer/) | 3.0.1 | ISC |
-| [d3-transition](https://d3js.org/d3-transition/) | 3.0.1 | ISC |
-| [d3-zoom](https://d3js.org/d3-zoom/) | 3.0.0 | ISC |
-| [dagre-d3-es](https://github.com/tbo47/dagre-es) | 7.0.14 | MIT |
+| [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | 7.1.2 | MIT |
 | [data-uri-to-buffer](https://github.com/TooTallNate/node-data-uri-to-buffer) | 4.0.1 | MIT |
-| [dayjs](https://day.js.org) | 1.11.22 | MIT |
 | [debug](https://github.com/debug-js/debug) | 4.4.3 | MIT |
-| [define-data-property](https://github.com/ljharb/define-data-property#readme) | 1.1.4 | MIT |
-| [define-properties](https://github.com/ljharb/define-properties) | 1.2.1 | MIT |
-| [delaunator](https://github.com/mapbox/delaunator) | 5.1.0 | ISC |
 | [depd](https://github.com/dougwilson/nodejs-depd) | 2.0.0 | MIT |
 | [dequal](https://github.com/lukeed/dequal) | 2.0.3 | MIT |
-| [detect-libc](https://github.com/lovell/detect-libc) | 2.1.2 | Apache-2.0 |
-| [detect-node](https://github.com/iliakan/detect-node) | 2.1.0 | MIT |
 | [devlop](https://github.com/wooorm/devlop) | 1.1.0 | MIT |
 | [diff](https://github.com/kpdecker/jsdiff) | 8.0.4 | BSD-3-Clause |
-| [dompurify](https://github.com/cure53/DOMPurify) | 3.4.13 | (MPL-2.0 OR Apache-2.0) |
 | [dunder-proto](https://github.com/es-shims/dunder-proto#readme) | 1.0.1 | MIT |
 | [ecdsa-sig-formatter](https://github.com/Brightspace/node-ecdsa-sig-formatter#readme) | 1.0.11 | Apache-2.0 |
 | [ee-first](https://github.com/jonathanong/ee-first) | 1.1.1 | MIT |
-| [elkjs](https://github.com/kieler/elkjs) | 0.9.3 | EPL-2.0 |
-| [encodeurl](https://github.com/pillarjs/encodeurl) | 2.0.0 | MIT |
+| [encodeurl](https://github.com/pillarjs/encodeurl) | 2.0.3 | MIT |
 | [es-define-property](https://github.com/ljharb/es-define-property#readme) | 1.0.1 | MIT |
 | [es-errors](https://github.com/ljharb/es-errors#readme) | 1.3.0 | MIT |
 | [es-object-atoms](https://github.com/ljharb/es-object-atoms#readme) | 1.1.2 | MIT |
-| [es-toolkit](https://es-toolkit.dev) | 1.50.0 | MIT |
-| [es6-error](https://github.com/bjyoungblood/es6-error) | 4.1.1 | MIT |
-| [esbuild](https://github.com/evanw/esbuild) | 0.28.1 | MIT |
 | [escape-html](https://github.com/component/escape-html) | 1.0.3 | MIT |
-| [escape-string-regexp](https://github.com/sindresorhus/escape-string-regexp) | 4.0.0 | MIT |
 | [etag](https://github.com/jshttp/etag) | 1.8.1 | MIT |
 | [eventsource](https://github.com/EventSource/eventsource#readme) | 3.0.7 | MIT |
 | [eventsource-parser](https://github.com/rexxars/eventsource-parser#readme) | 3.1.1 | MIT |
-| [express](https://expressjs.com/) | 5.2.1 | MIT |
-| [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) | 8.6.2 | MIT |
+| [express](https://expressjs.com/) | 5.3.0 | MIT |
+| [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) | 8.7.6 | MIT |
 | [extend](https://github.com/justmoon/node-extend) | 3.0.2 | MIT |
 | [fast-deep-equal](https://github.com/epoberezkin/fast-deep-equal#readme) | 3.1.3 | MIT |
-| [fast-sha256](https://github.com/dchest/fast-sha256-js) | 1.3.0 | Unlicense |
-| [fast-uri](https://github.com/fastify/fast-uri) | 3.1.5 | BSD-3-Clause |
-| [fast-xml-builder](https://github.com/NaturalIntelligence/fast-xml-builder) | 1.2.0 | MIT |
-| [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | 5.7.3 | MIT |
+| [fast-uri](https://github.com/fastify/fast-uri) | 3.1.9 | BSD-3-Clause |
 | [fetch-blob](https://github.com/node-fetch/fetch-blob#readme) | 3.2.0 | MIT |
 | [finalhandler](https://github.com/pillarjs/finalhandler) | 2.1.1 | MIT |
 | [flatbuffers](https://google.github.io/flatbuffers/) | 25.9.23 | Apache-2.0 |
@@ -257,116 +178,95 @@ not modified their source. Their names and marks belong to their respective owne
 | [forwarded](https://github.com/jshttp/forwarded) | 0.2.0 | MIT |
 | [fresh](https://github.com/jshttp/fresh) | 2.0.0 | MIT |
 | [function-bind](https://github.com/Raynos/function-bind) | 1.1.2 | MIT |
-| [gaxios](https://github.com/googleapis/google-cloud-node-core/tree/main/packages/gaxios) | 7.1.4 | Apache-2.0 |
+| [gaxios](https://github.com/googleapis/google-cloud-node/tree/main/core/packages/gaxios) | 7.3.1 | Apache-2.0 |
 | [gcp-metadata](https://github.com/googleapis/google-cloud-node-core/tree/main/packages/gcp-metadata) | 8.1.2 | Apache-2.0 |
 | [get-east-asian-width](https://github.com/sindresorhus/get-east-asian-width) | 1.6.0 | MIT |
 | [get-intrinsic](https://github.com/ljharb/get-intrinsic#readme) | 1.3.0 | MIT |
 | [get-proto](https://github.com/ljharb/get-proto#readme) | 1.0.1 | MIT |
-| [global-agent](https://github.com/gajus/global-agent) | 3.0.0 | BSD-3-Clause |
-| [globalthis](https://github.com/ljharb/System.global) | 1.0.4 | MIT |
-| [google-auth-library](https://github.com/googleapis/google-cloud-node-core/tree/main/packages/google-auth-library-nodejs) | 10.6.2 | Apache-2.0 |
+| [google-auth-library](https://github.com/googleapis/google-cloud-node/tree/main/core/packages/google-auth-library-nodejs) | 10.9.1 | Apache-2.0 |
 | [google-logging-utils](https://github.com/googleapis/google-cloud-node-core/tree/main/dev-packages/logging-utils) | 1.1.3 | Apache-2.0 |
 | [gopd](https://github.com/ljharb/gopd#readme) | 1.2.0 | MIT |
-| [graceful-fs](https://github.com/isaacs/node-graceful-fs) | 4.2.11 | ISC |
-| [grok-mermaid](https://github.com/xl0/grok-mermaid) | 0.2.2 | Apache-2.0 |
+| [graceful-fs](https://github.com/isaacs/node-graceful-fs) | 4.2.12 | BlueOak-1.0.0 |
 | [guid-typescript](https://github.com/NicolasDeveloper/guid-typescript) | 1.0.9 | ISC |
-| [hachure-fill](https://github.com/pshihn/hachure-fill#readme) | 0.5.2 | MIT |
-| [has-property-descriptors](https://github.com/inspect-js/has-property-descriptors#readme) | 1.0.2 | MIT |
 | [has-symbols](https://github.com/ljharb/has-symbols#readme) | 1.1.0 | MIT |
 | [hasown](https://github.com/inspect-js/hasOwn#readme) | 2.0.4 | MIT |
-| [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | 9.0.5 | MIT |
+| [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | 9.0.7 | MIT |
 | [hast-util-whitespace](https://github.com/syntax-tree/hast-util-whitespace) | 3.0.0 | MIT |
 | [highlight.js](https://highlightjs.org/) | 10.7.3 | BSD-3-Clause |
-| [hono](https://hono.dev) | 4.13.2 | MIT |
+| [hono](https://hono.dev) | 4.13.28 | MIT |
 | [hosted-git-info](https://github.com/npm/hosted-git-info) | 9.0.3 | ISC |
 | [html-void-elements](https://github.com/wooorm/html-void-elements) | 3.0.0 | MIT |
 | [http-errors](https://github.com/jshttp/http-errors) | 2.0.1 | MIT |
-| [http-proxy-agent](https://github.com/TooTallNate/proxy-agents) | 7.0.2 | MIT |
+| [http-proxy-agent](https://github.com/TooTallNate/proxy-agents) | 9.1.0 | MIT |
 | [https-proxy-agent](https://github.com/TooTallNate/proxy-agents) | 7.0.6 | MIT |
-| [iconv-lite](https://github.com/ashtuchkin/iconv-lite) | 0.6.3 | MIT |
+| [https-proxy-agent](https://github.com/TooTallNate/proxy-agents) | 9.1.0 | MIT |
 | [iconv-lite](https://github.com/pillarjs/iconv-lite) | 0.7.3 | MIT |
-| ignore | 7.0.5 | MIT |
-| [import-meta-resolve](https://github.com/wooorm/import-meta-resolve) | 4.2.0 | MIT |
+| [ignore](https://github.com/kaelzhang/node-ignore) | 7.0.8 | MIT |
 | [inherits](https://github.com/isaacs/inherits) | 2.0.4 | ISC |
-| [internmap](https://github.com/mbostock/internmap/) | 1.0.1 | ISC |
-| [internmap](https://github.com/mbostock/internmap/) | 2.0.3 | ISC |
-| [ip-address](https://github.com/beaugunderson/ip-address) | 10.4.0 | MIT |
+| [ip-address](https://github.com/beaugunderson/ip-address) | 10.7.8 | MIT |
 | [ipaddr.js](https://github.com/whitequark/ipaddr.js) | 1.9.1 | MIT |
 | [is-promise](https://github.com/then/is-promise) | 4.0.0 | MIT |
 | [isexe](https://github.com/isaacs/isexe#readme) | 2.0.0 | ISC |
 | [jiti](https://github.com/unjs/jiti) | 2.7.0 | MIT |
-| [jose](https://github.com/panva/jose) | 6.2.9 | MIT |
+| [jose](https://github.com/panva/jose) | 6.3.1 | MIT |
 | json-bigint | 1.0.0 | MIT |
 | [json-schema-to-ts](https://github.com/ThomasAribart/json-schema-to-ts#readme) | 3.1.1 | MIT |
 | [json-schema-traverse](https://github.com/epoberezkin/json-schema-traverse#readme) | 1.0.0 | MIT |
 | [json-schema-typed](https://github.com/RemyRylan/json-schema-typed/tree/main/dist/node) | 8.0.2 | BSD-2-Clause |
-| [json-stringify-safe](https://github.com/isaacs/json-stringify-safe) | 5.0.1 | ISC |
-| [jwa](https://github.com/brianloveswords/node-jwa) | 2.0.1 | MIT |
+| [jwa](https://github.com/auth0/node-jwa) | 2.0.2 | MIT |
 | [jws](https://github.com/brianloveswords/node-jws) | 4.0.1 | MIT |
-| [katex](https://katex.org) | 0.16.47 | MIT |
-| [khroma](https://github.com/fabiospampinato/khroma) | 2.1.0 | — see text below |
-| [layout-base](https://github.com/iVis-at-Bilkent/layout-base#readme) | 1.0.2 | MIT |
-| [layout-base](https://github.com/iVis-at-Bilkent/layout-base#readme) | 2.0.1 | MIT |
-| [lodash-es](https://lodash.com/custom-builds) | 4.17.23 | MIT |
-| [lodash-es](https://lodash.com/custom-builds) | 4.18.1 | MIT |
 | [long](https://github.com/dcodeIO/long.js) | 5.3.2 | Apache-2.0 |
+| [lovely-mermaid](https://github.com/xl0/lovely-mermaid) | 0.3.3 | Apache-2.0 |
 | [lru-cache](https://github.com/isaacs/node-lru-cache) | 11.4.0 | BlueOak-1.0.0 |
-| [marked](https://marked.js.org) | 16.4.2 | MIT |
-| [marked](https://marked.js.org) | 18.0.13 | MIT |
-| [marked](https://marked.js.org) | 18.0.5 | MIT |
-| [matcher](https://github.com/sindresorhus/matcher) | 3.0.0 | MIT |
+| [marked](https://marked.js.org) | 18.0.11 | MIT |
+| [marked](https://marked.js.org) | 18.4.4 | MIT |
+| [marked-cjk-friendly](https://github.com/tats-u/markdown-cjk-friendly) | 0.1.2 | MIT |
 | [math-intrinsics](https://github.com/es-shims/math-intrinsics#readme) | 1.1.0 | MIT |
-| [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | 13.2.1 | MIT |
+| [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | 13.2.2 | MIT |
 | [media-typer](https://github.com/jshttp/media-typer) | 1.1.1 | MIT |
 | [merge-descriptors](https://github.com/sindresorhus/merge-descriptors) | 2.0.0 | MIT |
-| [mermaid](https://github.com/mermaid-js/mermaid) | 12.0.0 | MIT |
+| [mermaid](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
 | [micromark-util-character](https://github.com/micromark/micromark/tree/main/packages/micromark-util-character) | 2.1.1 | MIT |
 | [micromark-util-encode](https://github.com/micromark/micromark/tree/main/packages/micromark-util-encode) | 2.0.1 | MIT |
 | [micromark-util-sanitize-uri](https://github.com/micromark/micromark/tree/main/packages/micromark-util-sanitize-uri) | 2.0.1 | MIT |
 | [micromark-util-symbol](https://github.com/micromark/micromark/tree/main/packages/micromark-util-symbol) | 2.0.1 | MIT |
-| [micromark-util-types](https://github.com/micromark/micromark/tree/main/packages/micromark-util-types) | 2.0.2 | MIT |
+| [micromark-util-types](https://github.com/micromark/micromark/tree/main/packages/micromark-util-types) | 2.0.3 | MIT |
 | [mime-db](https://github.com/jshttp/mime-db) | 1.54.0 | MIT |
 | [mime-types](https://github.com/jshttp/mime-types) | 3.0.2 | MIT |
-| minimatch | 10.2.5 | BlueOak-1.0.0 |
+| [minimatch](https://github.com/isaacs/minimatch) | 11.0.13 | BlueOak-1.0.0 |
 | [ms](https://github.com/vercel/ms) | 2.1.3 | MIT |
-| [negotiator](https://github.com/jshttp/negotiator) | 1.0.0 | MIT |
+| [negotiator](https://github.com/jshttp/negotiator) | 1.1.0 | MIT |
 | [node-addon-api](https://github.com/nodejs/node-addon-api) | 7.1.1 | MIT |
 | [node-domexception](https://github.com/jimmywarting/node-domexception#readme) | 1.0.0 | MIT |
 | [node-fetch](https://github.com/node-fetch/node-fetch) | 3.3.2 | MIT |
 | [node-pty](https://github.com/microsoft/node-pty) | 1.1.0 | MIT |
 | [object-assign](https://github.com/sindresorhus/object-assign) | 4.1.1 | MIT |
-| [object-inspect](https://github.com/inspect-js/object-inspect) | 1.13.4 | MIT |
-| [object-keys](https://github.com/ljharb/object-keys) | 1.1.1 | MIT |
-| [on-finished](https://github.com/jshttp/on-finished) | 2.4.1 | MIT |
+| [object-inspect](https://github.com/inspect-js/object-inspect) | 1.14.0 | MIT |
+| [on-finished](https://github.com/jshttp/on-finished) | 2.4.2 | MIT |
 | [once](https://github.com/isaacs/once) | 1.4.0 | ISC |
 | [oniguruma-parser](https://github.com/slevithan/oniguruma-parser) | 0.12.2 | MIT |
 | [oniguruma-to-es](https://github.com/slevithan/oniguruma-to-es) | 4.3.6 | MIT |
-| [onnxruntime-common](https://github.com/Microsoft/onnxruntime) | 1.24.0-dev.20251116-b39e144322 | MIT |
-| [onnxruntime-common](https://github.com/Microsoft/onnxruntime) | 1.24.3 | MIT |
-| [onnxruntime-node](https://github.com/Microsoft/onnxruntime) | 1.24.3 | MIT |
-| [onnxruntime-web](https://github.com/Microsoft/onnxruntime) | 1.26.0-dev.20260416-b7804b056c | MIT |
-| [openai](https://github.com/openai/openai-node) | 6.40.0 | Apache-2.0 |
+| [onnxruntime-common](https://github.com/Microsoft/onnxruntime) | 1.31.0-dev.20260911-2a43ec07e | MIT |
+| [onnxruntime-web](https://github.com/Microsoft/onnxruntime) | 1.31.0-dev.20260914-8d85527a0 | MIT |
+| [openai](https://github.com/openai/openai-node) | 7.59.0 | Apache-2.0 |
 | [p-retry](https://github.com/sindresorhus/p-retry) | 4.6.2 | MIT |
-| [package-manager-detector](https://github.com/antfu-collective/package-manager-detector#readme) | 1.8.0 | MIT |
 | [parseurl](https://github.com/pillarjs/parseurl) | 1.3.3 | MIT |
 | [partial-json](https://promplate.dev/partial-json-parser) | 0.1.7 | MIT |
-| [path-data-parser](https://github.com/pshihn/path-data-parser#readme) | 0.1.0 | MIT |
-| [path-expression-matcher](https://github.com/NaturalIntelligence/path-expression-matcher#readme) | 1.5.0 | MIT |
 | [path-key](https://github.com/sindresorhus/path-key) | 3.1.1 | MIT |
 | [path-to-regexp](https://github.com/pillarjs/path-to-regexp) | 8.4.2 | MIT |
-| [pkce-challenge](https://github.com/crouchcd/pkce-challenge#readme) | 5.0.1 | MIT |
+| [pkce-challenge](https://github.com/crouchcd/pkce-challenge#readme) | 5.0.2 | MIT |
 | [platform](https://github.com/bestiejs/platform.js) | 1.3.6 | MIT |
-| [points-on-curve](https://github.com/pshihn/bezier-points#readme) | 0.2.0 | MIT |
-| [points-on-path](https://github.com/pshihn/points-on-path#readme) | 0.2.1 | MIT |
 | [proper-lockfile](https://github.com/moxystudio/node-proper-lockfile) | 4.1.2 | MIT |
 | [property-information](https://github.com/wooorm/property-information) | 7.2.0 | MIT |
-| [protobufjs](https://protobufjs.github.io/protobuf.js/) | 7.6.5 | BSD-3-Clause |
-| [proxy-addr](https://github.com/jshttp/proxy-addr) | 2.0.7 | MIT |
-| [qs](https://github.com/ljharb/qs) | 6.15.3 | BSD-3-Clause |
+| [protobufjs](https://protobufjs.github.io/protobuf.js/) | 7.6.6 | BSD-3-Clause |
+| [proxy-addr](https://github.com/jshttp/proxy-addr) | 2.0.8 | MIT |
+| [proxy-agent-negotiate](https://github.com/TooTallNate/proxy-agents) | 1.1.0 | MIT |
+| [qs](https://github.com/ljharb/qs) | 6.17.2 | BSD-3-Clause |
+| [quickjs-wasi](https://github.com/vercel-labs/quickjs-wasi) | 3.6.2 | MIT |
 | [range-parser](https://github.com/jshttp/range-parser) | 1.3.0 | MIT |
 | [raw-body](https://github.com/stream-utils/raw-body) | 3.0.2 | MIT |
-| [react](https://react.dev/) | 19.3.0 | MIT |
-| [react-dom](https://react.dev/) | 19.3.0 | MIT |
+| [react](https://react.dev/) | 19.3.1 | MIT |
+| [react-dom](https://react.dev/) | 19.3.1 | MIT |
 | [react-icons](https://github.com/react-icons/react-icons#readme) | 5.7.0 | MIT |
 | [regex](https://github.com/slevithan/regex) | 6.1.0 | MIT |
 | [regex-recursion](https://github.com/slevithan/regex-recursion) | 6.0.2 | MIT |
@@ -374,146 +274,69 @@ not modified their source. Their names and marks belong to their respective owne
 | [require-from-string](https://github.com/floatdrop/require-from-string) | 2.0.2 | MIT |
 | [retry](https://github.com/tim-kos/node-retry) | 0.12.0 | MIT |
 | [retry](https://github.com/tim-kos/node-retry) | 0.13.1 | MIT |
-| roarr | 2.15.4 | BSD-3-Clause |
-| [robust-predicates](https://github.com/mourner/robust-predicates) | 3.0.3 | Unlicense |
-| [roughjs](https://roughjs.com) | 4.6.6 | MIT |
-| [router](https://github.com/pillarjs/router) | 2.2.0 | MIT |
-| [rw](https://github.com/mbostock/rw) | 1.3.3 | BSD-3-Clause |
-| [safe-buffer](https://github.com/feross/safe-buffer) | 5.2.1 | MIT |
+| [router](https://github.com/pillarjs/router) | 2.3.0 | MIT |
+| [safe-buffer](https://github.com/feross/safe-buffer) | 5.1.2 | MIT |
 | [safer-buffer](https://github.com/ChALkeR/safer-buffer) | 2.1.2 | MIT |
 | [scheduler](https://react.dev/) | 0.28.0 | MIT |
-| [semver](https://github.com/npm/node-semver) | 7.8.0 | ISC |
 | [semver](https://github.com/npm/node-semver) | 7.8.5 | ISC |
-| [semver-compare](https://github.com/substack/semver-compare) | 1.0.0 | MIT |
 | [send](https://github.com/pillarjs/send) | 1.2.1 | MIT |
-| [serialize-error](https://github.com/sindresorhus/serialize-error) | 7.0.1 | MIT |
 | [serve-static](https://github.com/expressjs/serve-static) | 2.2.1 | MIT |
 | [setprototypeof](https://github.com/wesleytodd/setprototypeof) | 1.2.0 | ISC |
-| [sharp](https://sharp.pixelplumbing.com) | 0.34.5 | Apache-2.0 |
 | [shebang-command](https://github.com/kevva/shebang-command) | 2.0.0 | MIT |
 | [shebang-regex](https://github.com/sindresorhus/shebang-regex) | 3.0.0 | MIT |
-| [shiki](https://github.com/shikijs/shiki#readme) | 4.4.3 | MIT |
+| [shiki](https://github.com/shikijs/shiki#readme) | 4.8.2 | MIT |
 | [side-channel](https://github.com/ljharb/side-channel#readme) | 1.1.1 | MIT |
 | [side-channel-list](https://github.com/ljharb/side-channel-list#readme) | 1.0.1 | MIT |
 | [side-channel-map](https://github.com/ljharb/side-channel-map#readme) | 1.0.1 | MIT |
 | [side-channel-weakmap](https://github.com/ljharb/side-channel-weakmap#readme) | 1.0.2 | MIT |
 | [signal-exit](https://github.com/tapjs/signal-exit) | 3.0.7 | ISC |
 | [space-separated-tokens](https://github.com/wooorm/space-separated-tokens) | 2.0.2 | MIT |
-| [sprintf-js](https://github.com/alexei/sprintf.js) | 1.1.3 | BSD-3-Clause |
-| [sql.js](http://github.com/sql-js/sql.js) | 1.14.2 | MIT |
-| [standardwebhooks](https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries/javascript) | 1.1.1 | MIT |
+| [sql.js](http://github.com/sql-js/sql.js) | 1.17.0 | MIT |
+| [standardwebhooks](https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries/javascript) | 1.4.2 | MIT |
 | [statuses](https://github.com/jshttp/statuses) | 2.0.2 | MIT |
-| [stringify-entities](https://github.com/wooorm/stringify-entities) | 4.0.4 | MIT |
-| [strnum](https://github.com/NaturalIntelligence/strnum) | 2.3.0 | MIT |
-| [stylis](https://github.com/thysultan/stylis.js) | 4.4.0 | MIT |
-| [tinyexec](https://github.com/tinylibs/tinyexec#readme) | 1.3.0 | MIT |
+| [stringify-entities](https://github.com/wooorm/stringify-entities) | 4.0.5 | MIT |
 | [toidentifier](https://github.com/component/toidentifier) | 1.0.1 | MIT |
 | [trim-lines](https://github.com/wooorm/trim-lines) | 3.0.1 | MIT |
 | [ts-algebra](https://github.com/ThomasAribart/ts-algebra#readme) | 2.0.0 | MIT |
-| [ts-dedent](https://github.com/tamino-martinius/node-ts-dedent) | 2.3.0 | MIT |
-| [tslib](https://www.typescriptlang.org/) | 2.8.1 | 0BSD |
-| [type-fest](https://github.com/sindresorhus/type-fest) | 0.13.1 | (MIT OR CC0-1.0) |
+| [tslib](https://www.typescriptlang.org/) | 2.9.1 | 0BSD |
 | [type-is](https://github.com/jshttp/type-is) | 2.1.0 | MIT |
-| [typebox](https://github.com/sinclairzx81/typebox) | 1.3.31 | MIT |
-| [typebox](https://github.com/sinclairzx81/typebox) | 1.3.7 | MIT |
-| [undici](https://undici.nodejs.org) | 8.9.0 | MIT |
-| [undici-types](https://undici.nodejs.org) | 6.21.0 | MIT |
+| [typebox](https://github.com/sinclairzx81/typebox) | 1.3.27 | MIT |
+| [typebox](https://github.com/sinclairzx81/typebox) | 1.4.12 | MIT |
+| [undici](https://undici.nodejs.org) | 8.12.4 | MIT |
+| [undici-types](https://undici.nodejs.org) | 7.24.6 | MIT |
 | [unist-util-is](https://github.com/syntax-tree/unist-util-is) | 6.0.1 | MIT |
 | [unist-util-position](https://github.com/syntax-tree/unist-util-position) | 5.0.0 | MIT |
 | [unist-util-stringify-position](https://github.com/syntax-tree/unist-util-stringify-position) | 4.0.0 | MIT |
-| [unist-util-visit](https://github.com/syntax-tree/unist-util-visit) | 5.1.0 | MIT |
-| [unist-util-visit-parents](https://github.com/syntax-tree/unist-util-visit-parents) | 6.0.2 | MIT |
-| [unpdf](https://github.com/unjs/unpdf#readme) | 1.8.1 | MIT |
+| [unist-util-visit](https://github.com/syntax-tree/unist-util-visit) | 5.2.0 | MIT |
+| [unist-util-visit-parents](https://github.com/syntax-tree/unist-util-visit-parents) | 6.1.0 | MIT |
+| [unpdf](https://github.com/unjs/unpdf#readme) | 3.1.0 | MIT |
 | [unpipe](https://github.com/stream-utils/unpipe) | 1.0.0 | MIT |
 | [use-stick-to-bottom](https://use-stick-to-bottom.samdenty.io) | 1.1.6 | MIT |
-| [uuid](https://github.com/uuidjs/uuid) | 14.0.1 | MIT |
 | [vary](https://github.com/jshttp/vary) | 1.1.2 | MIT |
 | [vfile](https://github.com/vfile/vfile) | 6.0.3 | MIT |
-| [vfile-message](https://github.com/vfile/vfile-message) | 4.0.3 | MIT |
+| [vfile-message](https://github.com/vfile/vfile-message) | 4.0.4 | MIT |
 | [web-streams-polyfill](https://github.com/MattiasBuelens/web-streams-polyfill#readme) | 3.3.3 | MIT |
 | [which](https://github.com/isaacs/node-which) | 2.0.2 | ISC |
 | [wrappy](https://github.com/npm/wrappy) | 1.0.2 | ISC |
-| [ws](https://github.com/websockets/ws) | 8.21.0 | MIT |
-| [xml-naming](https://github.com/NaturalIntelligence/xml-naming) | 0.1.0 | MIT |
+| [ws](https://github.com/websockets/ws) | 8.23.4 | MIT |
 | [yaml](https://eemeli.org/yaml/) | 2.9.0 | ISC |
-| [zod](https://zod.dev) | 4.4.3 | MIT |
+| [zod](https://zod.dev) | 4.6.7 | MIT |
 | [zod-to-json-schema](https://github.com/StefanTerdell/zod-to-json-schema) | 3.25.2 | ISC |
 | [zwitch](https://github.com/wooorm/zwitch) | 2.0.4 | MIT |
 
-## Not installed on this machine
-
-Optional dependencies for other platforms. They are not in this build, so nothing of theirs
-is redistributed by it — listed only so the absence is deliberate rather than a gap.
-
-- `@esbuild/aix-ppc64`
-- `@esbuild/android-arm`
-- `@esbuild/android-arm64`
-- `@esbuild/android-x64`
-- `@esbuild/darwin-x64`
-- `@esbuild/freebsd-arm64`
-- `@esbuild/freebsd-x64`
-- `@esbuild/linux-arm`
-- `@esbuild/linux-arm64`
-- `@esbuild/linux-ia32`
-- `@esbuild/linux-loong64`
-- `@esbuild/linux-mips64el`
-- `@esbuild/linux-ppc64`
-- `@esbuild/linux-riscv64`
-- `@esbuild/linux-s390x`
-- `@esbuild/linux-x64`
-- `@esbuild/netbsd-arm64`
-- `@esbuild/netbsd-x64`
-- `@esbuild/openbsd-arm64`
-- `@esbuild/openbsd-x64`
-- `@esbuild/openharmony-arm64`
-- `@esbuild/sunos-x64`
-- `@esbuild/win32-arm64`
-- `@esbuild/win32-ia32`
-- `@esbuild/win32-x64`
-- `@img/sharp-darwin-x64`
-- `@img/sharp-libvips-darwin-x64`
-- `@img/sharp-libvips-linux-arm`
-- `@img/sharp-libvips-linux-arm64`
-- `@img/sharp-libvips-linux-ppc64`
-- `@img/sharp-libvips-linux-riscv64`
-- `@img/sharp-libvips-linux-s390x`
-- `@img/sharp-libvips-linux-x64`
-- `@img/sharp-libvips-linuxmusl-arm64`
-- `@img/sharp-libvips-linuxmusl-x64`
-- `@img/sharp-linux-arm`
-- `@img/sharp-linux-arm64`
-- `@img/sharp-linux-ppc64`
-- `@img/sharp-linux-riscv64`
-- `@img/sharp-linux-s390x`
-- `@img/sharp-linux-x64`
-- `@img/sharp-linuxmusl-arm64`
-- `@img/sharp-linuxmusl-x64`
-- `@img/sharp-wasm32`
-- `@img/sharp-win32-arm64`
-- `@img/sharp-win32-ia32`
-- `@img/sharp-win32-x64`
-- `@mariozechner/clipboard-darwin-x64`
-- `@mariozechner/clipboard-linux-arm64-gnu`
-- `@mariozechner/clipboard-linux-arm64-musl`
-- `@mariozechner/clipboard-linux-riscv64-gnu`
-- `@mariozechner/clipboard-linux-x64-gnu`
-- `@mariozechner/clipboard-linux-x64-musl`
-- `@mariozechner/clipboard-win32-arm64-msvc`
-- `@mariozechner/clipboard-win32-x64-msvc`
-
 ## Licence texts
 
-### @antfu/install-pkg 1.1.0
+### @agentclientprotocol/sdk 2.16.1
 
-<https://github.com/antfu/install-pkg#readme>
+<https://github.com/agentclientprotocol/typescript-sdk#readme>
 
-Licence: MIT
+Licence: Apache-2.0
 
 ```
 [object Object]
 ```
 
-### @anthropic-ai/sdk 0.123.0
+### @anthropic-ai/sdk 0.129.0
 
 <https://github.com/anthropics/anthropic-sdk-typescript>
 
@@ -523,57 +346,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @aws-crypto/crc32 5.2.0
-
-<https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/crc32>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @aws-crypto/sha256-browser 5.2.0
-
-<https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/sha256-browser>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @aws-crypto/sha256-js 5.2.0
-
-<https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/sha256-js>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @aws-crypto/supports-web-crypto 5.2.0
-
-<https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/supports-web-crypto>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @aws-crypto/util 5.2.0
-
-<https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/util>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @aws-sdk/client-bedrock-runtime 3.1048.0
+### @aws-sdk/client-bedrock-runtime 3.1127.0
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-bedrock-runtime>
 
@@ -583,7 +356,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/core 3.974.11
+### @aws-sdk/core 3.982.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/core>
 
@@ -593,7 +366,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/credential-provider-env 3.972.37
+### @aws-sdk/credential-provider-env 3.972.91
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-env>
 
@@ -603,7 +376,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/credential-provider-http 3.972.39
+### @aws-sdk/credential-provider-http 3.973.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http>
 
@@ -612,7 +385,7 @@ Licence: Apache-2.0
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @aws-sdk/credential-provider-ini 3.972.41
+### @aws-sdk/credential-provider-ini 3.974.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-ini>
 
@@ -622,7 +395,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/credential-provider-login 3.972.41
+### @aws-sdk/credential-provider-login 3.973.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-login>
 
@@ -631,7 +404,7 @@ Licence: Apache-2.0
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @aws-sdk/credential-provider-node 3.972.42
+### @aws-sdk/credential-provider-node 3.972.82
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-node>
 
@@ -641,7 +414,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/credential-provider-process 3.972.37
+### @aws-sdk/credential-provider-process 3.972.91
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-process>
 
@@ -651,7 +424,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/credential-provider-sso 3.972.41
+### @aws-sdk/credential-provider-sso 3.974.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-sso>
 
@@ -661,7 +434,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/credential-provider-web-identity 3.972.41
+### @aws-sdk/credential-provider-web-identity 3.973.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-web-identity>
 
@@ -671,7 +444,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/eventstream-handler-node 3.972.16
+### @aws-sdk/eventstream-handler-node 3.972.46
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/eventstream-handler-node>
 
@@ -681,7 +454,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/middleware-eventstream 3.972.12
+### @aws-sdk/middleware-eventstream 3.972.42
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-eventstream>
 
@@ -691,7 +464,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/middleware-websocket 3.972.19
+### @aws-sdk/middleware-websocket 3.972.73
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-websocket>
 
@@ -701,7 +474,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/nested-clients 3.997.9
+### @aws-sdk/nested-clients 3.998.10
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients>
 
@@ -710,7 +483,7 @@ Licence: Apache-2.0
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @aws-sdk/signature-v4-multi-region 3.996.27
+### @aws-sdk/signature-v4-multi-region 3.996.53
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages/signature-v4-multi-region>
 
@@ -720,7 +493,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/token-providers 3.1048.0
+### @aws-sdk/token-providers 3.1127.0
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers>
 
@@ -730,7 +503,17 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/types 3.973.8
+### @aws-sdk/token-providers 3.1197.0
+
+<https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers>
+
+Licence: Apache-2.0
+
+```
+[object Object]
+```
+
+### @aws-sdk/types 3.975.2
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/types>
 
@@ -740,17 +523,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws-sdk/util-locate-window 3.965.5
-
-<https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/util-locate-window>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @aws-sdk/xml-builder 3.972.24
+### @aws-sdk/xml-builder 3.972.45
 
 <https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder>
 
@@ -760,7 +533,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @aws/lambda-invoke-store 0.2.4
+### @aws/lambda-invoke-store 0.3.0
 
 <https://github.com/awslabs/aws-lambda-invoke-store>
 
@@ -770,7 +543,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @babel/runtime 7.29.2
+### @babel/runtime 7.29.20
 
 <https://babel.dev/docs/en/next/babel-runtime>
 
@@ -780,67 +553,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @braintree/sanitize-url 7.1.2
-
-<https://github.com/braintree/sanitize-url#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @chevrotain/cst-dts-gen 11.1.2
-
-<https://github.com/Chevrotain/chevrotain>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @chevrotain/gast 11.1.2
-
-<https://github.com/Chevrotain/chevrotain>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @chevrotain/regexp-to-ast 11.1.2
-
-<https://github.com/Chevrotain/chevrotain>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @chevrotain/types 11.1.2
-
-<https://chevrotain.io/documentation/>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @chevrotain/utils 11.1.2
-
-<https://github.com/Chevrotain/chevrotain>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @earendil-works/chord 0.85.1
+### @earendil-works/pi-agent-core 1.11.0
 
 <https://github.com/earendil-works/pi>
 
@@ -849,7 +562,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-agent-core 0.85.1
+### @earendil-works/pi-ai 1.11.0
 
 <https://github.com/earendil-works/pi>
 
@@ -858,7 +571,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-ai 0.85.1
+### @earendil-works/pi-codemode 1.11.0
 
 <https://github.com/earendil-works/pi>
 
@@ -867,7 +580,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-coding-agent 0.85.1
+### @earendil-works/pi-coding-agent 1.11.0
 
 <https://github.com/earendil-works/pi>
 
@@ -876,7 +589,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-telemetry 0.85.1
+### @earendil-works/pi-mcp 1.11.0
 
 <https://github.com/earendil-works/pi>
 
@@ -885,7 +598,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-tui 0.85.1
+### @earendil-works/pi-schema 1.11.0
 
 <https://github.com/earendil-works/pi>
 
@@ -894,16 +607,25 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @esbuild/darwin-arm64 0.28.1
+### @earendil-works/pi-telemetry 1.11.0
 
-<https://github.com/evanw/esbuild>
+<https://github.com/earendil-works/pi>
 
 Licence: MIT
 
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @google/genai 1.52.0
+### @earendil-works/pi-tui 1.11.0
+
+<https://github.com/earendil-works/pi>
+
+Licence: MIT
+
+> No licence file is published in this package. The declared licence above is the whole
+> of what its author provided.
+
+### @google/genai 3.6.1
 
 <https://github.com/googleapis/js-genai#readme>
 
@@ -913,7 +635,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @hono/node-server 2.1.1
+### @hono/node-server 2.2.0
 
 <https://github.com/honojs/node-server>
 
@@ -923,7 +645,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @huggingface/jinja 0.5.9
+### @huggingface/jinja 0.5.13
 
 <https://github.com/huggingface/huggingface.js>
 
@@ -933,7 +655,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @huggingface/tokenizers 0.1.3
+### @huggingface/tokenizers 0.2.0
 
 <https://github.com/huggingface/tokenizers.js#readme>
 
@@ -943,7 +665,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @huggingface/transformers 4.2.0
+### @huggingface/transformers 4.3.2
 
 <https://github.com/huggingface/transformers.js#readme>
 
@@ -953,9 +675,19 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @iconify/types 2.0.0
+### @isaacs/nonrecursive-glob-match 1.1.10
 
-<https://github.com/iconify/iconify>
+<https://github.com/isaacs/nonrecursive-glob-match>
+
+Licence: BlueOak-1.0.0
+
+```
+[object Object]
+```
+
+### @mermaid-js/core 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
 
 Licence: MIT
 
@@ -963,19 +695,9 @@ Licence: MIT
 [object Object]
 ```
 
-### @iconify/utils 3.1.4
+### @mermaid-js/diagram-agentflow 13.0.0
 
-<https://iconify.design/docs/libraries/utils/>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @img/colour 1.1.0
-
-<https://github.com/lovell/colour>
+<https://github.com/mermaid-js/mermaid>
 
 Licence: MIT
 
@@ -983,55 +705,9 @@ Licence: MIT
 [object Object]
 ```
 
-### @img/sharp-darwin-arm64 0.34.5
+### @mermaid-js/diagram-architecture 13.0.0
 
-<https://sharp.pixelplumbing.com>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @img/sharp-libvips-darwin-arm64 1.2.4
-
-<https://sharp.pixelplumbing.com>
-
-Licence: LGPL-3.0-or-later
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### @mariozechner/clipboard 0.3.9
-
-<https://github.com/badlogic/clipboard>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### @mariozechner/clipboard-darwin-arm64 0.3.9
-
-<https://github.com/badlogic/clipboard>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### @mariozechner/clipboard-darwin-universal 0.3.9
-
-<https://github.com/badlogic/clipboard>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### @mermaid-js/parser 2.0.0
-
-<https://github.com/mermaid-js/mermaid/tree/develop/packages/mermaid/parser/#readme>
+<https://github.com/mermaid-js/mermaid>
 
 Licence: MIT
 
@@ -1039,7 +715,347 @@ Licence: MIT
 [object Object]
 ```
 
-### @modelcontextprotocol/sdk 1.30.0
+### @mermaid-js/diagram-block 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-c4 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-class 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-cynefin 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-er 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-eventmodeling 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-flowchart 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-gantt 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-gitgraph 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-info 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-ishikawa 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-journey 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-json 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-kanban 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-mindmap 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-packet 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-pie 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-quadrant 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-radar 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-railroad 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-requirement 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-sankey 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-sequence 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-state 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-timeline 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-treemap 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-treeview 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-usecase 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-venn 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-wardley 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-xychart 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/diagram-zenuml 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/mermaid-base 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @mermaid-js/shared 13.0.0
+
+<https://github.com/mermaid-js/mermaid>
+
+Licence: MIT
+
+```
+[object Object]
+```
+
+### @modelcontextprotocol/sdk 1.32.3
 
 <https://modelcontextprotocol.io>
 
@@ -1048,15 +1064,6 @@ Licence: MIT
 ```
 [object Object]
 ```
-
-### @nodable/entities 2.1.0
-
-<https://github.com/nodable/val-parsers>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
 
 ### @protobufjs/aspromise 1.1.2
 
@@ -1148,7 +1155,7 @@ Licence: BSD-3-Clause
 [object Object]
 ```
 
-### @shikijs/core 4.4.3
+### @shikijs/core 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1158,7 +1165,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/engine-javascript 4.4.3
+### @shikijs/engine-javascript 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1168,7 +1175,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/engine-oniguruma 4.4.3
+### @shikijs/engine-oniguruma 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1178,7 +1185,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/langs 4.4.3
+### @shikijs/langs 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1188,7 +1195,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/primitive 4.4.3
+### @shikijs/primitive 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1198,7 +1205,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/themes 4.4.3
+### @shikijs/themes 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1208,7 +1215,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/types 4.4.3
+### @shikijs/types 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -1218,7 +1225,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @shikijs/vscode-textmate 10.0.2
+### @shikijs/vscode-textmate 10.1.0
 
 <https://github.com/shikijs/vscode-textmate>
 
@@ -1238,7 +1245,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @smithy/core 3.24.3
+### @smithy/core 3.43.3
 
 <https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core>
 
@@ -1248,7 +1255,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @smithy/credential-provider-imds 4.3.3
+### @smithy/credential-provider-imds 4.6.0
 
 <https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds>
 
@@ -1258,7 +1265,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @smithy/fetch-http-handler 5.4.3
+### @smithy/fetch-http-handler 5.8.1
 
 <https://github.com/smithy-lang/smithy-typescript/tree/main/packages/fetch-http-handler>
 
@@ -1268,17 +1275,7 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @smithy/is-array-buffer 2.2.0
-
-<https://github.com/awslabs/smithy-typescript/tree/main/packages/is-array-buffer>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @smithy/node-http-handler 4.7.3
+### @smithy/node-http-handler 4.12.1
 
 <https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler>
 
@@ -1288,7 +1285,17 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @smithy/signature-v4 5.4.3
+### @smithy/node-http-handler 4.14.2
+
+<https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler>
+
+Licence: Apache-2.0
+
+```
+[object Object]
+```
+
+### @smithy/signature-v4 5.7.6
 
 <https://github.com/smithy-lang/smithy-typescript/tree/main/packages/signature-v4>
 
@@ -1298,361 +1305,11 @@ Licence: Apache-2.0
 [object Object]
 ```
 
-### @smithy/types 4.14.2
+### @smithy/types 4.21.0
 
 <https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types>
 
 Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @smithy/util-buffer-from 2.2.0
-
-<https://github.com/awslabs/smithy-typescript/tree/main/packages/util-buffer-from>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @smithy/util-utf8 2.3.0
-
-<https://github.com/awslabs/smithy-typescript/tree/main/packages/util-utf8>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### @stablelib/base64 1.0.1
-
-<https://github.com/StableLib/stablelib/tree/master/packages/base64>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3 7.4.3
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-array 3.2.2
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-array>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-axis 3.0.6
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-axis>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-brush 3.0.6
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-brush>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-chord 3.0.6
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-chord>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-color 3.1.3
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-color>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-contour 3.0.6
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-contour>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-delaunay 6.0.4
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-delaunay>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-dispatch 3.0.7
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-dispatch>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-drag 3.0.7
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-drag>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-dsv 3.0.7
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-dsv>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-ease 3.0.2
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-ease>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-fetch 3.0.7
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-fetch>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-force 3.0.10
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-force>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-format 3.0.4
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-format>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-geo 3.1.1
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-geo>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-hierarchy 3.1.7
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-hierarchy>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-interpolate 3.0.4
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-interpolate>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-path 3.1.1
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-path>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-polygon 3.0.2
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-polygon>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-quadtree 3.0.6
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-quadtree>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-random 3.0.4
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-random>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-scale 4.0.9
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-scale-chromatic 3.1.0
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale-chromatic>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-selection 3.0.11
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-selection>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-shape 3.1.8
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-shape>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-time 3.0.4
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-time-format 4.0.3
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time-format>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-timer 3.0.2
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-timer>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-transition 3.0.9
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-transition>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/d3-zoom 3.0.8
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-zoom>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### @types/geojson 7946.0.16
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/geojson>
-
-Licence: MIT
 
 ```
 [object Object]
@@ -1678,7 +1335,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @types/node 22.20.3
+### @types/node 24.19.5
 
 <https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node>
 
@@ -1698,16 +1355,6 @@ Licence: MIT
 [object Object]
 ```
 
-### @types/trusted-types 2.0.7
-
-<https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### @types/unist 3.0.3
 
 <https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unist>
@@ -1718,21 +1365,11 @@ Licence: MIT
 [object Object]
 ```
 
-### @ungap/structured-clone 1.4.0
+### @ungap/structured-clone 1.4.1
 
 <https://github.com/ungap/structured-clone#readme>
 
 Licence: ISC
-
-```
-[object Object]
-```
-
-### @upsetjs/venn.js 2.0.0
-
-<https://github.com/upsetjs/venn.js>
-
-Licence: MIT
 
 ```
 [object Object]
@@ -1758,9 +1395,9 @@ Licence: MIT
 [object Object]
 ```
 
-### adm-zip 0.5.18
+### agent-base 7.1.4
 
-<https://github.com/cthackers/adm-zip>
+<https://github.com/TooTallNate/proxy-agents>
 
 Licence: MIT
 
@@ -1768,7 +1405,7 @@ Licence: MIT
 [object Object]
 ```
 
-### agent-base 7.1.4
+### agent-base 9.0.0
 
 <https://github.com/TooTallNate/proxy-agents>
 
@@ -1828,7 +1465,7 @@ Licence: MIT
 [object Object]
 ```
 
-### body-parser 2.3.0
+### body-parser 2.4.0
 
 <https://github.com/expressjs/body-parser>
 
@@ -1838,17 +1475,7 @@ Licence: MIT
 [object Object]
 ```
 
-### boolean 3.2.0
-
-<https://github.com/thenativeweb/boolean>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### bowser 2.14.1
+### bowser 2.15.1
 
 <https://github.com/bowser-js/bowser>
 
@@ -1858,7 +1485,7 @@ Licence: MIT
 [object Object]
 ```
 
-### brace-expansion 5.0.9
+### brace-expansion 5.0.12
 
 <https://github.com/juliangruber/brace-expansion>
 
@@ -1916,7 +1543,7 @@ Licence: MIT
 [object Object]
 ```
 
-### chalk 5.6.2
+### chalk 6.0.0
 
 <https://github.com/chalk/chalk>
 
@@ -1946,16 +1573,6 @@ Licence: MIT
 [object Object]
 ```
 
-### chevrotain 11.1.2
-
-<https://chevrotain.io/docs/>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
 ### comma-separated-tokens 2.0.3
 
 <https://github.com/wooorm/comma-separated-tokens>
@@ -1966,27 +1583,7 @@ Licence: MIT
 [object Object]
 ```
 
-### commander 7.2.0
-
-<https://github.com/tj/commander.js>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### commander 8.3.0
-
-<https://github.com/tj/commander.js>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### content-disposition 1.1.0
+### content-disposition 2.0.1
 
 <https://github.com/jshttp/content-disposition>
 
@@ -2046,423 +1643,9 @@ Licence: MIT
 [object Object]
 ```
 
-### cose-base 1.0.3
-
-<https://github.com/iVis-at-Bilkent/cose-base#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### cose-base 2.2.0
-
-<https://github.com/iVis-at-Bilkent/cose-base#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### cross-spawn 7.0.6
+### cross-spawn 7.1.2
 
 <https://github.com/moxystudio/node-cross-spawn>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### cytoscape 3.34.1
-
-<http://js.cytoscape.org>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-```
-[object Object]
-```
-
-### cytoscape-cose-bilkent 4.1.0
-
-<https://github.com/cytoscape/cytoscape.js-cose-bilkent>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### cytoscape-fcose 2.2.0
-
-<https://github.com/iVis-at-Bilkent/cytoscape.js-fcose>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### d3 7.9.0
-
-<https://d3js.org>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-array 2.12.1
-
-<https://d3js.org/d3-array/>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### d3-array 3.2.4
-
-<https://d3js.org/d3-array/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-axis 3.0.0
-
-<https://d3js.org/d3-axis/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-brush 3.0.0
-
-<https://d3js.org/d3-brush/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-chord 3.0.1
-
-<https://d3js.org/d3-chord/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-color 3.1.0
-
-<https://d3js.org/d3-color/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-contour 4.0.2
-
-<https://d3js.org/d3-contour/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-delaunay 6.0.4
-
-<https://github.com/d3/d3-delaunay>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-dispatch 3.0.1
-
-<https://d3js.org/d3-dispatch/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-drag 3.0.0
-
-<https://d3js.org/d3-drag/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-dsv 3.0.1
-
-<https://d3js.org/d3-dsv/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-ease 3.0.1
-
-<https://d3js.org/d3-ease/>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### d3-fetch 3.0.1
-
-<https://d3js.org/d3-fetch/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-force 3.0.0
-
-<https://d3js.org/d3-force/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-format 3.1.2
-
-<https://d3js.org/d3-format/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-geo 3.1.1
-
-<https://d3js.org/d3-geo/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-hierarchy 3.1.2
-
-<https://d3js.org/d3-hierarchy/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-interpolate 3.0.1
-
-<https://d3js.org/d3-interpolate/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-path 1.0.9
-
-<https://d3js.org/d3-path/>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### d3-path 3.1.0
-
-<https://d3js.org/d3-path/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-polygon 3.0.1
-
-<https://d3js.org/d3-polygon/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-quadtree 3.0.1
-
-<https://d3js.org/d3-quadtree/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-random 3.0.1
-
-<https://d3js.org/d3-random/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-sankey 0.12.3
-
-<https://github.com/d3/d3-sankey>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### d3-scale 4.0.2
-
-<https://d3js.org/d3-scale/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-scale-chromatic 3.1.0
-
-<https://d3js.org/d3-scale-chromatic/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-selection 3.0.0
-
-<https://d3js.org/d3-selection/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-shape 1.3.7
-
-<https://d3js.org/d3-shape/>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### d3-shape 3.2.0
-
-<https://d3js.org/d3-shape/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-time 3.1.0
-
-<https://d3js.org/d3-time/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-time-format 4.1.0
-
-<https://d3js.org/d3-time-format/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-timer 3.0.1
-
-<https://d3js.org/d3-timer/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-transition 3.0.1
-
-<https://d3js.org/d3-transition/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### d3-zoom 3.0.0
-
-<https://d3js.org/d3-zoom/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### dagre-d3-es 7.0.14
-
-<https://github.com/tbo47/dagre-es>
 
 Licence: MIT
 
@@ -2479,51 +1662,11 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### dayjs 1.11.22
-
-<https://day.js.org>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### debug 4.4.3
 
 <https://github.com/debug-js/debug>
 
 Licence: MIT
-
-```
-[object Object]
-```
-
-### define-data-property 1.1.4
-
-<https://github.com/ljharb/define-data-property#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### define-properties 1.2.1
-
-<https://github.com/ljharb/define-properties>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### delaunator 5.1.0
-
-<https://github.com/mapbox/delaunator>
-
-Licence: ISC
 
 ```
 [object Object]
@@ -2549,26 +1692,6 @@ Licence: MIT
 [object Object]
 ```
 
-### detect-libc 2.1.2
-
-<https://github.com/lovell/detect-libc>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
-### detect-node 2.1.0
-
-<https://github.com/iliakan/detect-node>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### devlop 1.1.0
 
 <https://github.com/wooorm/devlop>
@@ -2584,20 +1707,6 @@ Licence: MIT
 <https://github.com/kpdecker/jsdiff>
 
 Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### dompurify 3.4.13
-
-<https://github.com/cure53/DOMPurify>
-
-Licence: (MPL-2.0 OR Apache-2.0)
-
-```
-[object Object]
-```
 
 ```
 [object Object]
@@ -2633,17 +1742,7 @@ Licence: MIT
 [object Object]
 ```
 
-### elkjs 0.9.3
-
-<https://github.com/kieler/elkjs>
-
-Licence: EPL-2.0
-
-```
-[object Object]
-```
-
-### encodeurl 2.0.0
+### encodeurl 2.0.3
 
 <https://github.com/pillarjs/encodeurl>
 
@@ -2683,49 +1782,9 @@ Licence: MIT
 [object Object]
 ```
 
-### es-toolkit 1.50.0
-
-<https://es-toolkit.dev>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### es6-error 4.1.1
-
-<https://github.com/bjyoungblood/es6-error>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### esbuild 0.28.1
-
-<https://github.com/evanw/esbuild>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### escape-html 1.0.3
 
 <https://github.com/component/escape-html>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### escape-string-regexp 4.0.0
-
-<https://github.com/sindresorhus/escape-string-regexp>
 
 Licence: MIT
 
@@ -2763,7 +1822,7 @@ Licence: MIT
 [object Object]
 ```
 
-### express 5.2.1
+### express 5.3.0
 
 <https://expressjs.com/>
 
@@ -2773,7 +1832,7 @@ Licence: MIT
 [object Object]
 ```
 
-### express-rate-limit 8.6.2
+### express-rate-limit 8.7.6
 
 <https://github.com/express-rate-limit/express-rate-limit>
 
@@ -2803,41 +1862,11 @@ Licence: MIT
 [object Object]
 ```
 
-### fast-sha256 1.3.0
-
-<https://github.com/dchest/fast-sha256-js>
-
-Licence: Unlicense
-
-```
-[object Object]
-```
-
-### fast-uri 3.1.5
+### fast-uri 3.1.9
 
 <https://github.com/fastify/fast-uri>
 
 Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### fast-xml-builder 1.2.0
-
-<https://github.com/NaturalIntelligence/fast-xml-builder>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### fast-xml-parser 5.7.3
-
-<https://github.com/NaturalIntelligence/fast-xml-parser>
-
-Licence: MIT
 
 ```
 [object Object]
@@ -2913,9 +1942,9 @@ Licence: MIT
 [object Object]
 ```
 
-### gaxios 7.1.4
+### gaxios 7.3.1
 
-<https://github.com/googleapis/google-cloud-node-core/tree/main/packages/gaxios>
+<https://github.com/googleapis/google-cloud-node/tree/main/core/packages/gaxios>
 
 Licence: Apache-2.0
 
@@ -2963,29 +1992,9 @@ Licence: MIT
 [object Object]
 ```
 
-### global-agent 3.0.0
+### google-auth-library 10.9.1
 
-<https://github.com/gajus/global-agent>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### globalthis 1.0.4
-
-<https://github.com/ljharb/System.global>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### google-auth-library 10.6.2
-
-<https://github.com/googleapis/google-cloud-node-core/tree/main/packages/google-auth-library-nodejs>
+<https://github.com/googleapis/google-cloud-node/tree/main/core/packages/google-auth-library-nodejs>
 
 Licence: Apache-2.0
 
@@ -3013,21 +2022,11 @@ Licence: MIT
 [object Object]
 ```
 
-### graceful-fs 4.2.11
+### graceful-fs 4.2.12
 
 <https://github.com/isaacs/node-graceful-fs>
 
-Licence: ISC
-
-```
-[object Object]
-```
-
-### grok-mermaid 0.2.2
-
-<https://github.com/xl0/grok-mermaid>
-
-Licence: Apache-2.0
+Licence: BlueOak-1.0.0
 
 ```
 [object Object]
@@ -3041,26 +2040,6 @@ Licence: ISC
 
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
-
-### hachure-fill 0.5.2
-
-<https://github.com/pshihn/hachure-fill#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### has-property-descriptors 1.0.2
-
-<https://github.com/inspect-js/has-property-descriptors#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
 
 ### has-symbols 1.1.0
 
@@ -3082,7 +2061,7 @@ Licence: MIT
 [object Object]
 ```
 
-### hast-util-to-html 9.0.5
+### hast-util-to-html 9.0.7
 
 <https://github.com/syntax-tree/hast-util-to-html>
 
@@ -3112,7 +2091,7 @@ Licence: BSD-3-Clause
 [object Object]
 ```
 
-### hono 4.13.2
+### hono 4.13.28
 
 <https://hono.dev>
 
@@ -3152,7 +2131,7 @@ Licence: MIT
 [object Object]
 ```
 
-### http-proxy-agent 7.0.2
+### http-proxy-agent 9.1.0
 
 <https://github.com/TooTallNate/proxy-agents>
 
@@ -3172,9 +2151,9 @@ Licence: MIT
 [object Object]
 ```
 
-### iconv-lite 0.6.3
+### https-proxy-agent 9.1.0
 
-<https://github.com/ashtuchkin/iconv-lite>
+<https://github.com/TooTallNate/proxy-agents>
 
 Licence: MIT
 
@@ -3192,17 +2171,9 @@ Licence: MIT
 [object Object]
 ```
 
-### ignore 7.0.5
+### ignore 7.0.8
 
-Licence: MIT
-
-```
-[object Object]
-```
-
-### import-meta-resolve 4.2.0
-
-<https://github.com/wooorm/import-meta-resolve>
+<https://github.com/kaelzhang/node-ignore>
 
 Licence: MIT
 
@@ -3220,27 +2191,7 @@ Licence: ISC
 [object Object]
 ```
 
-### internmap 1.0.1
-
-<https://github.com/mbostock/internmap/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### internmap 2.0.3
-
-<https://github.com/mbostock/internmap/>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### ip-address 10.4.0
+### ip-address 10.7.8
 
 <https://github.com/beaugunderson/ip-address>
 
@@ -3290,7 +2241,7 @@ Licence: MIT
 [object Object]
 ```
 
-### jose 6.2.9
+### jose 6.3.1
 
 <https://github.com/panva/jose>
 
@@ -3338,19 +2289,9 @@ Licence: BSD-2-Clause
 [object Object]
 ```
 
-### json-stringify-safe 5.0.1
+### jwa 2.0.2
 
-<https://github.com/isaacs/json-stringify-safe>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
-### jwa 2.0.1
-
-<https://github.com/brianloveswords/node-jwa>
+<https://github.com/auth0/node-jwa>
 
 Licence: MIT
 
@@ -3368,69 +2309,19 @@ Licence: MIT
 [object Object]
 ```
 
-### katex 0.16.47
-
-<https://katex.org>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### khroma 2.1.0
-
-<https://github.com/fabiospampinato/khroma>
-
-Licence: not declared in package.json
-
-```
-[object Object]
-```
-
-### layout-base 1.0.2
-
-<https://github.com/iVis-at-Bilkent/layout-base#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### layout-base 2.0.1
-
-<https://github.com/iVis-at-Bilkent/layout-base#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### lodash-es 4.17.23
-
-<https://lodash.com/custom-builds>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### lodash-es 4.18.1
-
-<https://lodash.com/custom-builds>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### long 5.3.2
 
 <https://github.com/dcodeIO/long.js>
+
+Licence: Apache-2.0
+
+```
+[object Object]
+```
+
+### lovely-mermaid 0.3.3
+
+<https://github.com/xl0/lovely-mermaid>
 
 Licence: Apache-2.0
 
@@ -3448,7 +2339,7 @@ Licence: BlueOak-1.0.0
 [object Object]
 ```
 
-### marked 16.4.2
+### marked 18.0.11
 
 <https://marked.js.org>
 
@@ -3458,7 +2349,7 @@ Licence: MIT
 [object Object]
 ```
 
-### marked 18.0.13
+### marked 18.4.4
 
 <https://marked.js.org>
 
@@ -3468,19 +2359,9 @@ Licence: MIT
 [object Object]
 ```
 
-### marked 18.0.5
+### marked-cjk-friendly 0.1.2
 
-<https://marked.js.org>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### matcher 3.0.0
-
-<https://github.com/sindresorhus/matcher>
+<https://github.com/tats-u/markdown-cjk-friendly>
 
 Licence: MIT
 
@@ -3498,7 +2379,7 @@ Licence: MIT
 [object Object]
 ```
 
-### mdast-util-to-hast 13.2.1
+### mdast-util-to-hast 13.2.2
 
 <https://github.com/syntax-tree/mdast-util-to-hast>
 
@@ -3528,7 +2409,7 @@ Licence: MIT
 [object Object]
 ```
 
-### mermaid 12.0.0
+### mermaid 13.0.0
 
 <https://github.com/mermaid-js/mermaid>
 
@@ -3578,7 +2459,7 @@ Licence: MIT
 [object Object]
 ```
 
-### micromark-util-types 2.0.2
+### micromark-util-types 2.0.3
 
 <https://github.com/micromark/micromark/tree/main/packages/micromark-util-types>
 
@@ -3608,7 +2489,9 @@ Licence: MIT
 [object Object]
 ```
 
-### minimatch 10.2.5
+### minimatch 11.0.13
+
+<https://github.com/isaacs/minimatch>
 
 Licence: BlueOak-1.0.0
 
@@ -3626,7 +2509,7 @@ Licence: MIT
 [object Object]
 ```
 
-### negotiator 1.0.0
+### negotiator 1.1.0
 
 <https://github.com/jshttp/negotiator>
 
@@ -3686,7 +2569,7 @@ Licence: MIT
 [object Object]
 ```
 
-### object-inspect 1.13.4
+### object-inspect 1.14.0
 
 <https://github.com/inspect-js/object-inspect>
 
@@ -3696,17 +2579,7 @@ Licence: MIT
 [object Object]
 ```
 
-### object-keys 1.1.1
-
-<https://github.com/ljharb/object-keys>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### on-finished 2.4.1
+### on-finished 2.4.2
 
 <https://github.com/jshttp/on-finished>
 
@@ -3746,7 +2619,7 @@ Licence: MIT
 [object Object]
 ```
 
-### onnxruntime-common 1.24.0-dev.20251116-b39e144322
+### onnxruntime-common 1.31.0-dev.20260911-2a43ec07e
 
 <https://github.com/Microsoft/onnxruntime>
 
@@ -3755,7 +2628,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### onnxruntime-common 1.24.3
+### onnxruntime-web 1.31.0-dev.20260914-8d85527a0
 
 <https://github.com/Microsoft/onnxruntime>
 
@@ -3764,25 +2637,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### onnxruntime-node 1.24.3
-
-<https://github.com/Microsoft/onnxruntime>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### onnxruntime-web 1.26.0-dev.20260416-b7804b056c
-
-<https://github.com/Microsoft/onnxruntime>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
-
-### openai 6.40.0
+### openai 7.59.0
 
 <https://github.com/openai/openai-node>
 
@@ -3795,16 +2650,6 @@ Licence: Apache-2.0
 ### p-retry 4.6.2
 
 <https://github.com/sindresorhus/p-retry>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### package-manager-detector 1.8.0
-
-<https://github.com/antfu-collective/package-manager-detector#readme>
 
 Licence: MIT
 
@@ -3832,26 +2677,6 @@ Licence: MIT
 [object Object]
 ```
 
-### path-data-parser 0.1.0
-
-<https://github.com/pshihn/path-data-parser#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### path-expression-matcher 1.5.0
-
-<https://github.com/NaturalIntelligence/path-expression-matcher#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### path-key 3.1.1
 
 <https://github.com/sindresorhus/path-key>
@@ -3872,7 +2697,7 @@ Licence: MIT
 [object Object]
 ```
 
-### pkce-challenge 5.0.1
+### pkce-challenge 5.0.2
 
 <https://github.com/crouchcd/pkce-challenge#readme>
 
@@ -3885,26 +2710,6 @@ Licence: MIT
 ### platform 1.3.6
 
 <https://github.com/bestiejs/platform.js>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### points-on-curve 0.2.0
-
-<https://github.com/pshihn/bezier-points#readme>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### points-on-path 0.2.1
-
-<https://github.com/pshihn/points-on-path#readme>
 
 Licence: MIT
 
@@ -3932,7 +2737,7 @@ Licence: MIT
 [object Object]
 ```
 
-### protobufjs 7.6.5
+### protobufjs 7.6.6
 
 <https://protobufjs.github.io/protobuf.js/>
 
@@ -3942,7 +2747,7 @@ Licence: BSD-3-Clause
 [object Object]
 ```
 
-### proxy-addr 2.0.7
+### proxy-addr 2.0.8
 
 <https://github.com/jshttp/proxy-addr>
 
@@ -3952,11 +2757,30 @@ Licence: MIT
 [object Object]
 ```
 
-### qs 6.15.3
+### proxy-agent-negotiate 1.1.0
+
+<https://github.com/TooTallNate/proxy-agents>
+
+Licence: MIT
+
+> No licence file is published in this package. The declared licence above is the whole
+> of what its author provided.
+
+### qs 6.17.2
 
 <https://github.com/ljharb/qs>
 
 Licence: BSD-3-Clause
+
+```
+[object Object]
+```
+
+### quickjs-wasi 3.6.2
+
+<https://github.com/vercel-labs/quickjs-wasi>
+
+Licence: MIT
 
 ```
 [object Object]
@@ -3982,7 +2806,7 @@ Licence: MIT
 [object Object]
 ```
 
-### react 19.3.0
+### react 19.3.1
 
 <https://react.dev/>
 
@@ -3992,7 +2816,7 @@ Licence: MIT
 [object Object]
 ```
 
-### react-dom 19.3.0
+### react-dom 19.3.1
 
 <https://react.dev/>
 
@@ -4072,35 +2896,7 @@ Licence: MIT
 [object Object]
 ```
 
-### roarr 2.15.4
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### robust-predicates 3.0.3
-
-<https://github.com/mourner/robust-predicates>
-
-Licence: Unlicense
-
-```
-[object Object]
-```
-
-### roughjs 4.6.6
-
-<https://roughjs.com>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### router 2.2.0
+### router 2.3.0
 
 <https://github.com/pillarjs/router>
 
@@ -4110,17 +2906,7 @@ Licence: MIT
 [object Object]
 ```
 
-### rw 1.3.3
-
-<https://github.com/mbostock/rw>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### safe-buffer 5.2.1
+### safe-buffer 5.1.2
 
 <https://github.com/feross/safe-buffer>
 
@@ -4150,16 +2936,6 @@ Licence: MIT
 [object Object]
 ```
 
-### semver 7.8.0
-
-<https://github.com/npm/node-semver>
-
-Licence: ISC
-
-```
-[object Object]
-```
-
 ### semver 7.8.5
 
 <https://github.com/npm/node-semver>
@@ -4170,29 +2946,9 @@ Licence: ISC
 [object Object]
 ```
 
-### semver-compare 1.0.0
-
-<https://github.com/substack/semver-compare>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### send 1.2.1
 
 <https://github.com/pillarjs/send>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### serialize-error 7.0.1
-
-<https://github.com/sindresorhus/serialize-error>
 
 Licence: MIT
 
@@ -4220,16 +2976,6 @@ Licence: ISC
 [object Object]
 ```
 
-### sharp 0.34.5
-
-<https://sharp.pixelplumbing.com>
-
-Licence: Apache-2.0
-
-```
-[object Object]
-```
-
 ### shebang-command 2.0.0
 
 <https://github.com/kevva/shebang-command>
@@ -4250,7 +2996,7 @@ Licence: MIT
 [object Object]
 ```
 
-### shiki 4.4.3
+### shiki 4.8.2
 
 <https://github.com/shikijs/shiki#readme>
 
@@ -4320,17 +3066,7 @@ Licence: MIT
 [object Object]
 ```
 
-### sprintf-js 1.1.3
-
-<https://github.com/alexei/sprintf.js>
-
-Licence: BSD-3-Clause
-
-```
-[object Object]
-```
-
-### sql.js 1.14.2
+### sql.js 1.17.0
 
 <http://github.com/sql-js/sql.js>
 
@@ -4340,14 +3076,15 @@ Licence: MIT
 [object Object]
 ```
 
-### standardwebhooks 1.1.1
+### standardwebhooks 1.4.2
 
 <https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries/javascript>
 
 Licence: MIT
 
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
+```
+[object Object]
+```
 
 ### statuses 2.0.2
 
@@ -4359,39 +3096,9 @@ Licence: MIT
 [object Object]
 ```
 
-### stringify-entities 4.0.4
+### stringify-entities 4.0.5
 
 <https://github.com/wooorm/stringify-entities>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### strnum 2.3.0
-
-<https://github.com/NaturalIntelligence/strnum>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### stylis 4.4.0
-
-<https://github.com/thysultan/stylis.js>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### tinyexec 1.3.0
-
-<https://github.com/tinylibs/tinyexec#readme>
 
 Licence: MIT
 
@@ -4429,31 +3136,11 @@ Licence: MIT
 [object Object]
 ```
 
-### ts-dedent 2.3.0
-
-<https://github.com/tamino-martinius/node-ts-dedent>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
-### tslib 2.8.1
+### tslib 2.9.1
 
 <https://www.typescriptlang.org/>
 
 Licence: 0BSD
-
-```
-[object Object]
-```
-
-### type-fest 0.13.1
-
-<https://github.com/sindresorhus/type-fest>
-
-Licence: (MIT OR CC0-1.0)
 
 ```
 [object Object]
@@ -4469,7 +3156,7 @@ Licence: MIT
 [object Object]
 ```
 
-### typebox 1.3.31
+### typebox 1.3.27
 
 <https://github.com/sinclairzx81/typebox>
 
@@ -4479,7 +3166,7 @@ Licence: MIT
 [object Object]
 ```
 
-### typebox 1.3.7
+### typebox 1.4.12
 
 <https://github.com/sinclairzx81/typebox>
 
@@ -4489,7 +3176,7 @@ Licence: MIT
 [object Object]
 ```
 
-### undici 8.9.0
+### undici 8.12.4
 
 <https://undici.nodejs.org>
 
@@ -4499,7 +3186,7 @@ Licence: MIT
 [object Object]
 ```
 
-### undici-types 6.21.0
+### undici-types 7.24.6
 
 <https://undici.nodejs.org>
 
@@ -4539,7 +3226,7 @@ Licence: MIT
 [object Object]
 ```
 
-### unist-util-visit 5.1.0
+### unist-util-visit 5.2.0
 
 <https://github.com/syntax-tree/unist-util-visit>
 
@@ -4549,7 +3236,7 @@ Licence: MIT
 [object Object]
 ```
 
-### unist-util-visit-parents 6.0.2
+### unist-util-visit-parents 6.1.0
 
 <https://github.com/syntax-tree/unist-util-visit-parents>
 
@@ -4559,7 +3246,7 @@ Licence: MIT
 [object Object]
 ```
 
-### unpdf 1.8.1
+### unpdf 3.1.0
 
 <https://github.com/unjs/unpdf#readme>
 
@@ -4589,16 +3276,6 @@ Licence: MIT
 [object Object]
 ```
 
-### uuid 14.0.1
-
-<https://github.com/uuidjs/uuid>
-
-Licence: MIT
-
-```
-[object Object]
-```
-
 ### vary 1.1.2
 
 <https://github.com/jshttp/vary>
@@ -4619,7 +3296,7 @@ Licence: MIT
 [object Object]
 ```
 
-### vfile-message 4.0.3
+### vfile-message 4.0.4
 
 <https://github.com/vfile/vfile-message>
 
@@ -4659,7 +3336,7 @@ Licence: ISC
 [object Object]
 ```
 
-### ws 8.21.0
+### ws 8.23.4
 
 <https://github.com/websockets/ws>
 
@@ -4668,15 +3345,6 @@ Licence: MIT
 ```
 [object Object]
 ```
-
-### xml-naming 0.1.0
-
-<https://github.com/NaturalIntelligence/xml-naming>
-
-Licence: MIT
-
-> No licence file is published in this package. The declared licence above is the whole
-> of what its author provided.
 
 ### yaml 2.9.0
 
@@ -4688,7 +3356,7 @@ Licence: ISC
 [object Object]
 ```
 
-### zod 4.4.3
+### zod 4.6.7
 
 <https://zod.dev>
 

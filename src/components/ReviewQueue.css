@@ -277,8 +277,6 @@
 .reviewq__prefix {
   margin: 0;
   font-size: var(--text-2xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 
@@ -399,11 +397,11 @@
 }
 
 .reviewq__added {
-  color: var(--accent-ink);
+  color: var(--good);
 }
 
 .reviewq__removed {
-  color: var(--text-muted);
+  color: var(--danger);
 }
 
 .reviewq__pick {

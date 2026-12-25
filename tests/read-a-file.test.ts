@@ -111,7 +111,7 @@ describe('taking the column', () => {
   });
 
   it('steps the panel aside, because there is not room for both', () => {
-    expect(app).toContain('!(readingWhole && reading !== null) &&');
+    expect(app).toContain('panelOpen && !(readingWhole && reading !== null)');
   });
 
   it('numbers the lines, and the numbers cannot be copied with the code', () => {

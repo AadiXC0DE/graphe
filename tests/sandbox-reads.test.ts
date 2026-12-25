@@ -11,7 +11,7 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdtemp, realpath } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { boundaryHere, hold } from '../src/agent/sandbox';
@@ -21,7 +21,7 @@ const made: string[] = [];
 const outside = join(homedir(), `.graphe-read-proof-${String(process.pid)}`);
 
 afterAll(() => {
-  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+  for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   rmSync(outside, { force: true });
 });
 
@@ -70,8 +70,8 @@ describe('what a bound command may read', () => {
     expect(elsewhere?.out).not.toContain('business');
 
     // Not even the names, one folder up from the work.
-    const listing = await bound(folder, '/bin/ls', [homedir()]);
-    expect(listing?.code).toBe(1);
+    const listing = await bound(folder, '/bin/ls', ['-a', homedir()]);
+    expect(listing?.out).not.toContain(basename(outside));
   }, 90_000);
 
   it('still lets ordinary work start', async () => {

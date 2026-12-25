@@ -155,7 +155,7 @@ export function emptyIndex(): WorkspaceIndex {
 export function canonical(path: string): string {
   const absolute = resolvePath(path);
   try {
-    return realpathSync(absolute);
+    return realpathSync.native(absolute);
   } catch {
     return absolute;
   }

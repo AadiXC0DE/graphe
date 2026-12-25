@@ -39,12 +39,13 @@ import { askWords, cannotAsk, saysAnswers, tidyQuestions } from '../src/agent/as
 import { applyEvent, askingYou, type Turn } from '../src/lib/thread';
 import type { AgentEvent, ToolCall } from '../src/agent/types';
 import type { GuardFacts } from '../src/agent/guard/policy';
+import { shellSource } from './helpers/shell-source';
 
 const source = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const adapter = source('src/agent/pi/adapter.ts');
-const shell = source('electron/main.ts');
+const shell = shellSource();
 const helper = source('src/agent/pi/subagent-runner.ts');
 
 const ROOT = '/Users/mira/Projects/portfolio';
@@ -114,8 +115,8 @@ describe('the tool exists only where somebody is watching', () => {
     // never be able to park. Without this line it would be given the tool.
     expect(shell).toContain('unattended: true,');
     const at = shell.indexOf('unattended: true,');
-    // Every session is opened by `openSession`, whichever process hosts it.
-    const started = shell.lastIndexOf('await openSession({', at);
+    // Every session is opened by `answering.open`, whichever process hosts it.
+    const started = shell.lastIndexOf('await answering.open({', at);
     expect(started).toBeGreaterThan(-1);
     expect(at - started).toBeLessThan(600);
   });
@@ -241,7 +242,7 @@ describe('the gate closes the moment work begins', () => {
     );
     screened.workBegan(call('browserclick', { selector: '#go' }));
     expect(screened.gate()).toBe('open');
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('is closed on every road a call takes to actually running', () => {
@@ -300,7 +301,7 @@ describe('the gate closes the moment work begins', () => {
     expect(events.some((one) => one.type === 'asked-first')).toBe(true);
     guard.asking.abandonAll();
     expect(await first).toBe(askWords.skipped);
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('reopens for a new request and never for a message landing mid-run', () => {
@@ -332,7 +333,7 @@ describe('the gate closes the moment work begins', () => {
     // And there is exactly one place the session opens it.
     const opens = adapter.split('\n').filter((line) => /reopenGate\(\);/.test(line));
     expect(opens).toHaveLength(1);
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 });
 
@@ -442,7 +443,7 @@ describe('every question has an ending', () => {
         'guard.releaseEverything()',
       );
     }
-    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(agentDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
 
   it('says out loud that the card has been taken away', () => {
@@ -578,12 +579,12 @@ describe('two conversations at once', () => {
 /**
  * `asAnswers` is private to the shell's handler and there is no export to reach
  * it by. Rather than reimplementing it — a copy passes while the original
- * rots — the real one is lifted out of `electron/main.ts` and run. The lift
+ * rots — the real one is lifted out of the shell and run. The lift
  * fails loudly if it is renamed or moved, which is the point.
  */
 function liftFromShell(opening: string): string {
   const at = shell.indexOf(opening);
-  if (at === -1) throw new Error(`${opening} is no longer in electron/main.ts`);
+  if (at === -1) throw new Error(`${opening} is no longer in the shell`);
   let depth = 0;
   for (let index = shell.indexOf('{', at); index < shell.length; index += 1) {
     const letter = shell[index];

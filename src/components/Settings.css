@@ -16,42 +16,32 @@
 
 .settings__top {
   flex: none;
-  padding: var(--space-7) var(--space-6) var(--space-4);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-6) 0 0;
+  -webkit-app-region: drag;
+}
+
+.settings__close {
+  -webkit-app-region: no-drag;
 }
 
 /* The head sits on the same measure as the bands below it, so the title and
    the first group share a left edge. */
 .settings__topinner {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   width: 100%;
-  max-width: 1360px;
+  max-width: 980px;
   margin: 0 auto;
-}
-
-.settings__eyebrow {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  padding: 0 var(--space-6);
 }
 
 .settings__top h1 {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--text-xl);
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-
-.settings__top p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: 1.45;
 }
 
 .settings__close {
@@ -114,15 +104,15 @@
   align-items: start;
   gap: var(--space-5);
   width: 100%;
-  max-width: 1360px;
+  max-width: 980px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-6) var(--space-7);
 }
 
 @container (min-width: 780px) {
   .settings__inner {
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: var(--space-6);
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: var(--space-7);
   }
 
   /* The page list is the map: it does not move at all.
@@ -199,8 +189,7 @@
 }
 
 .settings__page--on {
-  background: var(--bg-raised);
-  border-color: var(--border);
+  background: var(--bg-sunken);
   color: var(--text);
   font-weight: 500;
 }
@@ -382,7 +371,7 @@ button.settings__row {
 }
 
 /* ---------------------------------------------------------------------------
-   Theme — a base, five starting points, and the three colours under them
+   Theme: a base, the presets, and the three colours under them
    --------------------------------------------------------------------------- */
 
 .settings__theme-wrap {
@@ -661,8 +650,6 @@ button.settings__row {
   padding: var(--space-3) var(--space-4) var(--space-2);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 
@@ -990,4 +977,51 @@ button.settings__row {
 .settings__trashpicked {
   font-size: var(--text-2xs);
   color: var(--text-faint);
+}
+
+/* ---------------------------------------------------------------------------
+   Agents added by hand
+   --------------------------------------------------------------------------- */
+
+.ownagents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.ownagents__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ownagents__list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ownagents__list code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ownagents__add {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ownagents__line {
+  flex: 1;
+  font-family: var(--font-mono);
 }

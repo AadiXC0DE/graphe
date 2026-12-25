@@ -27,8 +27,9 @@ import { chooseFile, filesToTake, landsAsOneCommit, heldBack, queueFrom, waiting
 import { prBody, droppedFor } from '../src/components/ReviewQueue';
 import { parseDiff } from '../src/diff/hunks';
 import type { ReviewEntry } from '../src/lib/ipc';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const MAIN = shellSource();
 const APP = readFileSync(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
 const BRIDGE = readFileSync(fileURLToPath(new URL('../src/lib/bridge.ts', import.meta.url)), 'utf8');
 const PRELOAD = readFileSync(fileURLToPath(new URL('../electron/preload.ts', import.meta.url)), 'utf8');
@@ -153,7 +154,7 @@ describe('a decision per file', () => {
       // The file kept as yours is untouched, which is the whole promise.
       expect(await readFile(path.join(repo, 'two.txt'), 'utf8')).toBe('two\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 

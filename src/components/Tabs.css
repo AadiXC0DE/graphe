@@ -48,9 +48,10 @@
   align-items: center;
   /* A readable floor rather than a share of the space: with more tabs than fit,
      they scroll at this width instead of shrinking into unreadable slivers. */
-  flex: 1 1 168px;
+  flex: 0 1 auto;
+  width: 176px;
   min-width: 96px;
-  max-width: 168px;
+  max-width: 220px;
   overflow: hidden;
   border-radius: var(--radius-sm);
   transition: background-color var(--dur-micro) var(--ease-hover);

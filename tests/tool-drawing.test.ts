@@ -30,8 +30,10 @@ import {
 import Turnstile from '../src/components/Turnstile';
 import type { Turn } from '../src/lib/thread';
 
+/* Named first: written inline, Vite rewrites it into an address of its own. */
+const HERE = import.meta.url;
 const at = (which: string): string =>
-  fileURLToPath(new URL(`./fixtures/extensions/${which}/index.mjs`, import.meta.url));
+  fileURLToPath(new URL(`./fixtures/extensions/${which}/index.mjs`, HERE));
 
 /** The tools one fixture registers, by name, as the host's own loader would
  *  hand them over. A dynamic import because the fixture is a file. */

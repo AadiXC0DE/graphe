@@ -61,7 +61,7 @@ async function freshRepo(): Promise<string> {
  *  commits rather than intentions. */
 async function preCommitHook(repo: string, marker: string, answer = 0): Promise<void> {
   const hook = path.join(repo, '.git', 'hooks', 'pre-commit');
-  await writeFile(hook, `#!/bin/sh\necho ran >> ${marker}\nexit ${String(answer)}\n`);
+  await writeFile(hook, `#!/bin/sh\necho ran >> '${marker}'\nexit ${String(answer)}\n`);
   await chmod(hook, 0o755);
 }
 
@@ -113,7 +113,7 @@ describe('landing squashes by default', () => {
       expect(await raw(repo, 'log', '--pretty=%s')).not.toContain('Graphe 7');
       expect((await raw(repo, 'status', '--porcelain')).trim()).toBe('');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
       await rm(marker, { force: true });
     }
   });
@@ -130,7 +130,7 @@ describe('landing squashes by default', () => {
         landingWords.message('graphe/conversation-3'),
       );
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -147,7 +147,7 @@ describe('landing squashes by default', () => {
       expect((await versionCount(repo)) - before).toBe(12);
       expect(await raw(repo, 'log', '--pretty=%s')).toContain('Graphe 7');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -172,7 +172,7 @@ describe('landing squashes by default', () => {
       expect(await readFile(path.join(repo, 'a.txt'), 'utf8')).toBe('turn 12\n');
       expect(await raw(repo, 'worktree', 'list')).toContain(path.basename(folder));
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
       await rm(marker, { force: true });
     }
   });
@@ -197,7 +197,7 @@ describe('landing squashes by default', () => {
         'graphe/cleanup-fails',
       );
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -220,7 +220,7 @@ describe('landing squashes by default', () => {
       expect((await raw(repo, 'status', '--porcelain', '-uno')).trim()).toBe('');
       expect(await readFile(path.join(repo, 'a.txt'), 'utf8')).toBe('I decided this\n');
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 

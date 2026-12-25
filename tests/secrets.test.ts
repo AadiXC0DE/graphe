@@ -51,7 +51,7 @@ async function inATemporaryFolder<T>(run: (folder: string) => Promise<T>): Promi
   try {
     return await run(folder);
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   }
 }
 

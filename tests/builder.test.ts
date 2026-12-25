@@ -105,7 +105,7 @@ describe('B-02 its own copy of the project', () => {
       await copy.letGo();
       expect(existsSync(copy.folder)).toBe(false);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 
@@ -126,7 +126,7 @@ describe('B-02 its own copy of the project', () => {
 
       await copy.letGo();
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 
@@ -138,7 +138,7 @@ describe('B-02 its own copy of the project', () => {
       expect(await copy.changeMade()).toBe('It changed no files.');
       await copy.letGo();
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 
@@ -173,7 +173,7 @@ describe('B-02 its own copy of the project', () => {
       const copy = await makeBuilderCopy(join(notRepo, 'nowhere'), 'call-4');
       expect(copy).toBeNull();
     } finally {
-      await rm(notRepo, { recursive: true, force: true });
+      await rm(notRepo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   }, 30_000);
 });

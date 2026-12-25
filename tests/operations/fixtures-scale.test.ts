@@ -22,10 +22,7 @@
  *    which is what a real profile does — running nobody's code.
  *  - two previews served at once, each answering for its own folder only.
  *
- * The numbers are recorded rather than asserted where the plan asks for a
- * measurement, and asserted where it asks for a bound. Nothing here measures a
- * window: RSS, launch time and typing latency need a running app, and
- * `scripts/measure-runtime.mjs` is where those numbers come from.
+ * Nothing here measures a window: that needs a running app.
  */
 
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -37,7 +34,6 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { MOST, everythingIn, type Found, type LookInside } from '../../src/files/listing';
 import { MOST_PICTURES, applyEvent, type Turn } from '../../src/lib/thread';
-import { MOST_LINES, MOST_PER_LINE, scrollback } from '../../src/lib/scrollback';
 import { eventsFromEntries } from '../../src/agent/pi/history';
 import { foldEvents } from '../../src/lib/hydrate';
 import { PROBED_AT_ONCE, cardsFor } from '../../src/agent/pi/extension-probe';
@@ -52,7 +48,7 @@ const measured: string[] = [];
 const made: string[] = [];
 
 afterAll(() => {
-  for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true });
+  for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 function scratch(what: string): string {
@@ -67,7 +63,7 @@ const MiB = 1024 * 1024;
 /* A repository with a hundred thousand files in it                            */
 /* ========================================================================== */
 
-/** How the shell reads one folder — `electron/main.ts:5096`, `insideFolder`:
+/** How the shell reads one folder — `electron/shell/files.ts`, `insideFolder`:
  *  links are not followed, a folder is an entry and a name, a file carries its
  *  size. Read from the disk rather than through the app, so a walk that is
  *  bounded here is bounded for the shell too. */
@@ -288,28 +284,6 @@ describe('a five-megabyte tool output', () => {
     expect((did.detail ?? '').length).toBeLessThan(5_000);
     expect(did.real).toContain('entry:e-r1');
     expect((did.real ?? '').length).toBeLessThan(2_000);
-  });
-
-  it('keeps a terminal feed bounded by lines, not by what was printed', () => {
-    // The other place five megabytes arrives: a command that prints it. The
-    // ring is the whole answer to "does this grow with the output".
-    const feed = scrollback();
-    const lines = 100_000;
-    for (let at = 0; at < lines; at += 1) feed.push(`${'y'.repeat(50)}\n`);
-
-    expect(feed.count()).toBe(lines);
-    expect(feed.dropped()).toBe(lines - MOST_LINES);
-    expect(feed.bytes()).toBeLessThanOrEqual(MOST_LINES * 52);
-
-    // And one line that never ends — a progress bar, a minified bundle — is cut
-    // rather than held, so no single row can grow without a ceiling either.
-    const oneLong = scrollback();
-    oneLong.push('z'.repeat(5 * MiB));
-    expect(oneLong.bytes()).toBeLessThanOrEqual(MOST_PER_LINE + 1);
-
-    measured.push(
-      `5 MiB of terminal output: ${String(feed.bytes())} bytes held of ${(lines * 51 / MiB).toFixed(1)} MiB, ${String(feed.dropped())} lines dropped; one 5 MiB line held as ${String(oneLong.bytes())} bytes`,
-    );
   });
 });
 

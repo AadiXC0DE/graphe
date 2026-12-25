@@ -430,8 +430,14 @@ export async function detach(session: DebuggerSession): Promise<void> {
   session.channel.close();
 }
 
-/** The sentence a refused attach gets on a Mac: the one-time permission. */
+/** The sentence a refused attach gets. */
 export function permissionHint(): string {
+  if (process.platform === 'linux') {
+    return 'This system only lets a debugger attach to a program it started. Run the program under the debugger from the start instead, or have an administrator set kernel.yama.ptrace_scope to 0.';
+  }
+  if (process.platform === 'win32') {
+    return 'Windows refused the attach, which it does for a program started as an administrator. Run it under the debugger from the start instead.';
+  }
   return 'macOS let the attach be refused because this app has not been allowed to debug yet. Open System Settings → Privacy & Security → Developer Tools, let Graphe debug, and try again. A program that cannot be attached to for other reasons (a system one, for instance) needs a different approach: run it under the debugger from the start instead.';
 }
 

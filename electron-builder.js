@@ -37,7 +37,7 @@ import { join } from 'node:path';
 
 import adhocSign from './scripts/adhoc-sign.mjs';
 import { squeezeDiskImages } from './scripts/squeeze-dmg.mjs';
-import { leaveOut, leaveOutTheLanguages, unpackRules } from './scripts/what-ships.mjs';
+import { leaveOut, leaveOutOtherSystems, leaveOutTheLanguages, unpackRules } from './scripts/what-ships.mjs';
 
 /**
  * Keep this version's source maps where a stack trace can still be read.
@@ -91,6 +91,11 @@ export default async function config() {
       '!node_modules/@earendil-works/pi-coding-agent/{docs,examples}/**',
       '!node_modules/**/{test,tests,__tests__,example,examples}/**',
       '!node_modules/**/*.map',
+      '!node_modules/**/*.pdb',
+      '!node_modules/**/*.d.{ts,mts,cts}',
+      // Source published beside the build it was compiled into.
+      '!node_modules/{openai,@anthropic-ai/sdk}/src/**',
+      '!node_modules/node-pty/{deps,src,third_party}/**',
       // Everything already compiled into dist/ and dist-electron/. Worked out
       // from the tree on disk, because a written list goes stale silently.
       ...(await leaveOut()),
@@ -106,10 +111,8 @@ export default async function config() {
       'skills',
     ],
 
-    // Nothing in the tree compiles. The .node files that are in there are
-    // prebuilt binaries belonging to Pi's terminal interface, which this app
-    // never loads, and a rebuild against Electron's headers would be several
-    // minutes spent producing the same files.
+    // Nothing here needs rebuilding: node-pty is N-API, so the copy npm
+    // installed already loads in Electron.
     npmRebuild: false,
 
     asar: true,
@@ -123,18 +126,15 @@ export default async function config() {
        `node_modules` by walking up from its own real path, so it can never reach
        a dependency left inside the archive: unpacking Pi alone had the child
        runtime die on `partial-json`, a package that was in the bundle and simply
-       not reachable from there.
-
-       The child runtime joins them for the same reason and one better: it is an
-       ESM entry Node has to import, and an ESM entry inside the archive is not
-       reliably importable. `childProgram()` looks in `app.asar.unpacked` for it. */
-    asarUnpack: [...(await unpackRules()), 'dist-electron/runtime-child.mjs'],
+       not reachable from there. */
+    asarUnpack: await unpackRules(),
 
     // After packing, before the .dmg is built. The trim has to come first: it
     // changes bytes the signature covers.
     afterPack: async (context) => {
       await keepTheMaps(context.packager.appInfo.version);
       await leaveOutTheLanguages(context);
+      await leaveOutOtherSystems(context);
       await adhocSign(context);
     },
 
@@ -144,7 +144,6 @@ export default async function config() {
       // category describes what the app does to a machine, not who it is for.
       category: 'public.app-category.developer-tools',
       icon: 'build/icon.icns',
-      // Placeholder artwork — see build/README.md.
       darkModeSupport: true,
       identity: null,
       // Both of these are only meaningful with a real Developer ID, and leaving
@@ -170,7 +169,7 @@ export default async function config() {
         // nothing is sent anywhere — the words are turned into text by the
         // system and land in the box for editing.
         //
-        // Every other request is refused outright in electron/main.ts, so the
+        // Every other request is refused outright in electron/shell/window.ts, so the
         // reason this list was pinned in the first place still holds: no
         // dependency can quietly acquire anything, including the microphone this
         // string names.
@@ -179,6 +178,39 @@ export default async function config() {
         NSCameraUsageDescription: false,
       },
     },
+
+    win: {
+      icon: 'build/icon.ico',
+      artifactName: '${productName}-${version}-win-${arch}.${ext}',
+      target: [{ target: 'nsis' }, { target: 'zip' }],
+      // No certificate, so there is nothing to sign with; SmartScreen says so
+      // on first run and the README tells people what they will see.
+      signExecutable: false,
+    },
+
+    nsis: {
+      // One folder for this account, no administrator prompt.
+      oneClick: false,
+      perMachine: false,
+      allowToChangeInstallationDirectory: true,
+      artifactName: '${productName}-${version}-win-${arch}-setup.${ext}',
+    },
+
+    linux: {
+      icon: 'build/icons',
+      category: 'Development',
+      synopsis: 'Agentic coding platform for the desktop',
+      maintainer: 'Graphe contributors <noreply@usegraphe.com>',
+      syncDesktopName: true,
+      // The window asks for its own icon; the launcher's is not enough.
+      extraResources: [{ from: 'build/icons/512x512.png', to: 'icon.png' }],
+      executableName: 'graphe',
+      artifactName: '${productName}-${version}-linux-${arch}.${ext}',
+      target: [{ target: 'AppImage' }, { target: 'deb' }],
+    },
+
+    // What holds the agent's commands inside the project folder.
+    deb: { recommends: ['bubblewrap'] },
 
     dmg: {
       // Deliberately unconfigured. electron-builder's default disk image is

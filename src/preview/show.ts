@@ -24,9 +24,10 @@
 
 import { execFile } from 'node:child_process';
 import { readFile, readdir, stat } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
+import { searchPath } from '../platform/path';
+import { startable } from '../platform/program';
 import { showWords, type ShowProgress } from '../lib/ipc';
 import { COULD_NOT_FIND_IT, readTheFolder, type Look, type Manifest } from './detect';
 import type { Pointed } from './point';
@@ -72,28 +73,6 @@ export type ShowOptions = {
 
 const PATIENCE = 6 * 60_000;
 
-/**
- * The places a tool might live, added to whatever we inherited.
- *
- * An app opened from the dock inherits almost no path — macOS gives a GUI
- * process `/usr/bin:/bin:/usr/sbin:/sbin` and nothing else, so everything a
- * designer installed is invisible to us while being perfectly visible in their
- * terminal. That failure looks exactly like "the app is broken", so it is worth
- * the four lines.
- */
-function searchPath(): string {
-  const home = homedir();
-  const extra = [
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    join(home, '.volta', 'bin'),
-    join(home, '.local', 'bin'),
-    join(home, '.bun', 'bin'),
-  ];
-  const already = (process.env['PATH'] ?? '').split(delimiter).filter(Boolean);
-  return [...new Set([...already, ...extra])].join(delimiter);
-}
-
 /** Run one thing, in the project's folder, with no shell in the way. */
 async function run(
   tool: string,
@@ -103,10 +82,12 @@ async function run(
 ): Promise<void> {
   try {
     await new Promise<void>((finished, failed) => {
+      const start = startable(tool, args);
       execFile(
-        tool,
-        [...args],
+        start.command,
+        start.args,
         {
+          ...start.extra,
           cwd: folder,
           timeout: patience,
           maxBuffer: 32 * 1024 * 1024,

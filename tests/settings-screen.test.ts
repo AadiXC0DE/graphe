@@ -50,13 +50,11 @@ function open(props: Partial<Parameters<typeof Settings>[0]> = {}): HTMLElement 
         open: true,
         onClose: () => {},
         showMe: false,
-        showFiles: false,
         keepLogins: false,
         always: null,
         theme: 'system',
         onTheme: () => {},
         onToggleShowMe: () => {},
-        onToggleShowFiles: () => {},
         onToggleKeepLogins: () => {},
         onGo: () => {},
         ...props,
@@ -112,7 +110,7 @@ describe('the pages', () => {
   it('open on the page holding a row asked for by name', () => {
     const host = open({ startAt: 'keep-logins' });
     expect(host.querySelector('.settings__page--on')?.textContent).toBe(pageWords.privacy.name);
-    expect(names(host)).toContain('Stay signed in while I browse');
+    expect(names(host)).toContain('Keep browser sign-ins');
   });
 });
 
@@ -120,7 +118,7 @@ describe('searching', () => {
   it('finds a row on another page, and says which page it came from', () => {
     const host = open();
     type(host, 'cookies');
-    expect(names(host)).toContain('Stay signed in while I browse');
+    expect(names(host)).toContain('Keep browser sign-ins');
     expect(host.querySelector('.settings__from')?.textContent).toBe(settingsWords.on('privacy'));
     // The sidebar follows the answer rather than the last press.
     expect(host.querySelector('.settings__page--on')?.textContent).toBe(pageWords.privacy.name);
@@ -249,7 +247,7 @@ describe('the keys', () => {
       (one) => one.textContent ?? '',
     );
     expect(said).toHaveLength(ACTIONS.length);
-    expect(said.some((one) => one.startsWith('Ask for anything') && one.endsWith('⌘K'))).toBe(true);
+    expect(said.some((one) => one.startsWith('Find anything') && one.endsWith('⌘K'))).toBe(true);
     // An action with no key of its own says so rather than showing a gap.
     expect(said.some((one) => one.endsWith('No key'))).toBe(true);
   });
@@ -261,7 +259,7 @@ describe('the keys', () => {
       pageButton(host, pageWords.keys.name).click();
     });
     const row = ([...host.querySelectorAll('.settings__row')] as HTMLElement[]).find(
-      (one) => one.textContent?.startsWith('The command palette') === true,
+      (one) => one.textContent?.startsWith('Command palette') === true,
     ) as HTMLElement;
     act(() => row.click());
     expect(went).toEqual(['palette']);
@@ -405,7 +403,7 @@ describe('things this project always does', () => {
       pageButton(host, pageWords.advanced.name).click();
     });
     const row = ([...host.querySelectorAll('.settings__row')] as HTMLElement[]).find(
-      (one) => one.textContent?.startsWith('Things this project always does') === true,
+      (one) => one.textContent?.startsWith('Hooks') === true,
     ) as HTMLElement;
     act(() => row.click());
     return host;
@@ -502,7 +500,7 @@ describe('behaviour', () => {
     const got: string[] = [];
     const host = behaviour({ openTo: 'last', onOpenTo: (choice) => got.push(choice) });
     const choices = strip(host, 'When Graphe opens');
-    expect(choices.map((one) => one.textContent)).toEqual(['Last project', 'The project list']);
+    expect(choices.map((one) => one.textContent)).toEqual(['Last project', 'Project list']);
     expect(choices[0]?.getAttribute('aria-checked')).toBe('true');
     act(() => (choices[1] as HTMLElement).click());
     expect(got).toEqual(['list']);
@@ -515,7 +513,7 @@ describe('behaviour', () => {
       onShelfAtLaunch: (choice) => got.push(choice),
     });
     const choices = strip(host, 'Sidebar at launch');
-    expect(choices.map((one) => one.textContent)).toEqual(['As I left it', 'Open', 'Closed']);
+    expect(choices.map((one) => one.textContent)).toEqual(['As it was', 'Open', 'Closed']);
     expect(choices[2]?.getAttribute('aria-checked')).toBe('true');
     act(() => (choices[0] as HTMLElement).click());
     expect(got).toEqual(['remembered']);
@@ -549,7 +547,7 @@ describe('behaviour', () => {
         (one) => one.getAttribute('aria-label') === label,
       ) as HTMLElement;
     expect(at('Name conversations automatically').getAttribute('aria-checked')).toBe('true');
-    expect(at('Take a snapshot before work is brought into my folder').getAttribute('aria-checked')).toBe(
+    expect(at('Snapshot before landing').getAttribute('aria-checked')).toBe(
       'false',
     );
     act(() => at('Name conversations automatically').click());
@@ -595,17 +593,17 @@ describe('notifications', () => {
       onTelling: (which, told) => got.push([which, told]),
     });
     for (const label of [
-      'When a run finishes and the window is not in front',
-      'When something needs an answer',
+      'When a run finishes',
+      'When a run needs an answer',
     ]) {
       expect(strip(host, label).map((one) => one.textContent)).toEqual(
         TELLINGS.map((one) => one.says),
       );
     }
-    expect(strip(host, 'When a run finishes and the window is not in front')[1]?.getAttribute('aria-checked')).toBe(
+    expect(strip(host, 'When a run finishes')[1]?.getAttribute('aria-checked')).toBe(
       'true',
     );
-    act(() => (strip(host, 'When something needs an answer')[2] as HTMLElement).click());
+    act(() => (strip(host, 'When a run needs an answer')[2] as HTMLElement).click());
     expect(got).toEqual([['whenSomethingNeedsYou', 'nothing']]);
   });
 
@@ -617,7 +615,7 @@ describe('notifications', () => {
         (one) => one.getAttribute('aria-label') === label,
       ) as HTMLElement;
     expect(at('Play a sound').getAttribute('aria-checked')).toBe('false');
-    expect(at('Badge the Dock with what is waiting').getAttribute('aria-checked')).toBe('true');
+    expect(at('Count on the app icon').getAttribute('aria-checked')).toBe('true');
     act(() => at('Play a sound').click());
     expect(got).toEqual([['notifySound', true]]);
   });

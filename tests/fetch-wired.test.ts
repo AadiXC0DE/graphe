@@ -14,8 +14,9 @@ import { describe, expect, it } from 'vitest';
 
 import { saysFound, saysStanding } from '../src/components/Overview';
 import type { Fetched } from '../src/lib/ipc';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const MAIN = shellSource();
 const APP = readFileSync(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
 const BRIDGE = readFileSync(fileURLToPath(new URL('../src/lib/bridge.ts', import.meta.url)), 'utf8');
 const OVERVIEW = readFileSync(
@@ -50,7 +51,7 @@ describe('the panel says what the fetch found', () => {
   it('leaves a divergence to the person, in those words', () => {
     const said = saysStanding(stands({ state: 'diverged', ahead: 2, behind: 1 }));
     expect(said).toContain('Diverged from origin/main');
-    expect(said).toContain('merge or a rebase is yours to make');
+    expect(said).toContain('Merge or rebase to bring them together');
   });
 
   it('says why nothing moved when the tree is dirty', () => {
@@ -66,7 +67,7 @@ describe('the panel says what the fetch found', () => {
   it('treats no remote, no upstream and a detached HEAD as ordinary days', () => {
     expect(saysStanding(stands({ state: 'no-remote', upstream: null }))).toContain('No remote named origin');
     expect(saysStanding(stands({ state: 'no-upstream', upstream: null, branch: 'side' }))).toBe(
-      'side tracks nothing on origin.',
+      'No upstream branch.',
     );
     expect(saysStanding(stands({ state: 'detached', branch: null, upstream: null }))).toContain(
       'Detached HEAD',

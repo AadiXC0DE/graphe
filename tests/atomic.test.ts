@@ -13,13 +13,14 @@ import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { writeAtomically, writeAtomicallySync } from '../src/lib/atomic';
+import { windows } from './helpers/system';
 
 const madeFolders: string[] = [];
 
 afterAll(async () => {
   for (const folder of madeFolders) {
     await chmod(folder, 0o755).catch(() => undefined);
-    await rm(folder, { recursive: true, force: true });
+    await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   }
 });
 
@@ -38,7 +39,9 @@ async function scratchIn(folder: string): Promise<string[]> {
 /* A-01 a write that fails                                                     */
 /* ========================================================================== */
 
-describe('A-01 when the write cannot finish', () => {
+/* A folder made read-only is how a write is made to fail, and Windows lets it
+   through. */
+describe.skipIf(windows)('A-01 when the write cannot finish', () => {
   it('leaves the file that was already there exactly as it was', async () => {
     const folder = await newFolder();
     const file = path.join(folder, 'checklist.json');

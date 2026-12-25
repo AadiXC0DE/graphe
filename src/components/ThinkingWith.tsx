@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { useAnchored } from '../lib/anchored';
 import { advisorWords, worthHaving } from '../agent/advisor';
-import type { ConnectionState, ModelChoice, ThinkingLevel } from '../lib/ipc';
+import type { ConnectionState, ModelChoice, ProviderAuth, ThinkingLevel } from '../lib/ipc';
 import { byTier, tierNames } from '../lib/modeltiers';
 import { thinkingLevels } from '../lib/thinking';
 import './ThinkingWith.css';
@@ -51,11 +51,19 @@ type Offer = {
   /** Null when its catalogue entry does not say — not knowing and knowing it
    *  cannot are different claims. */
   takesImages: boolean | null;
+  /** An agent on this computer rather than an account: it answers with its own
+   *  tools, so it is not one that can advise. */
+  agent: NonNullable<ProviderAuth['agent']> | null;
 };
 
 /** The link at the foot of the advisor view. Named for where it lands, so the
  *  press is not a surprise. */
 export const MORE_ADVISOR = 'More advisor settings';
+
+export const AGENT_WORDS = {
+  here: 'Agents on this computer',
+  unasked: 'Changes files without asking',
+} as const;
 
 export const SWAP_WORDS = {
   losesPictures: 'Reads no pictures',
@@ -73,9 +81,9 @@ export const SWAP_WORDS = {
  */
 export function whatItGivesUp(
   now: { thinking: readonly ThinkingLevel[]; takesImages: boolean | null } | null,
-  offer: { thinking: readonly ThinkingLevel[]; takesImages: boolean | null },
+  offer: { thinking: readonly ThinkingLevel[]; takesImages: boolean | null; agent?: Offer['agent'] },
 ): string | null {
-  if (now === null) return null;
+  if (now === null || offer.agent != null) return null;
   const pictures = now.takesImages === true && offer.takesImages === false;
   const depth = now.thinking.length > 1 && offer.thinking.length <= 1;
   if (pictures && depth) return SWAP_WORDS.losesBoth;
@@ -139,6 +147,7 @@ export default function ThinkingWith({
           // declared is treated as one that only answers straight away.
           thinking: model.thinking ?? ['off'],
           takesImages: model.takesImages ?? null,
+          agent: provider.agent ?? null,
         });
       }
     }
@@ -176,7 +185,8 @@ export default function ThinkingWith({
     () =>
       offers.filter(
         (one) =>
-          doing === null || one.providerId !== doing.providerId || one.modelId !== doing.modelId,
+          one.agent === null &&
+          (doing === null || one.providerId !== doing.providerId || one.modelId !== doing.modelId),
       ),
     [offers, doing],
   );
@@ -205,7 +215,10 @@ export default function ThinkingWith({
 
   /* A single band of models is a choice between equals, so the section stays out
      of the way until the account has a step up in it. */
-  const offerAdvisor = onAdvisor !== undefined && (advisor !== null || worthHaving(advisable));
+  const offerAdvisor =
+    onAdvisor !== undefined &&
+    doing?.agent == null &&
+    (advisor !== null || worthHaving(advisable));
 
   /* Click away and escape both close it — people reach for both. */
   useEffect(() => {
@@ -368,9 +381,14 @@ export default function ThinkingWith({
                             <Tick on={isChosen} />
                             <span className="thinking__optiontext">
                               <span className="thinking__optionlabel">{one.label}</span>
-                              <span className="thinking__optionid">
-                                {one.providerName} · {one.modelId}
-                              </span>
+                              {one.agent === null ? (
+                                <span className="thinking__optionid">
+                                  {one.providerName} · {one.modelId}
+                                </span>
+                              ) : null}
+                              {one.agent !== null && !one.agent.asksFirst ? (
+                                <span className="thinking__optionloses">{AGENT_WORDS.unasked}</span>
+                              ) : null}
                               {givesUp === null ? null : (
                                 <span className="thinking__optionloses">{givesUp}</span>
                               )}
@@ -654,7 +672,24 @@ type Section = { key: string; name: string; note?: string; models: Offer[] };
  * How the list is broken up: by what a model is *for* when the prices say
  * something useful, and by provider when they do not.
  */
-function sections(offers: readonly Offer[]): Section[] {
+function sections(all: readonly Offer[]): Section[] {
+  const agents = all.filter((one) => one.agent !== null);
+  const accounts = accountSections(all.filter((one) => one.agent === null));
+  // One heading while each has a single row, and a heading each once an agent
+  // has said which models it has.
+  const several = agents.length > new Set(agents.map((one) => one.providerId)).size;
+  if (agents.length === 0) return accounts;
+  if (!several) return [...accounts, { key: 'agents', name: AGENT_WORDS.here, models: agents }];
+  const each = new Map<string, Offer[]>();
+  for (const one of agents) each.set(one.providerName, [...(each.get(one.providerName) ?? []), one]);
+  return [
+    ...accounts,
+    ...[...each].map(([name, models]) => ({ key: `agent:${name}`, name, note: 'on this computer', models })),
+  ];
+}
+
+function accountSections(offers: readonly Offer[]): Section[] {
+  if (offers.length === 0) return [];
   const tiers = byTier(offers);
   if (tiers !== null) {
     return tiers.map(([tier, models]) => ({

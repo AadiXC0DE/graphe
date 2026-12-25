@@ -10,9 +10,8 @@
 // Three builds rather than one, because the files load in different worlds and
 // the module format is not a style choice in either case:
 //
-//   boot    → ESM (.mjs). What Electron starts. Turns V8's compile cache on
-//             and then reaches the shell, which is the whole reason it is a
-//             separate file — see electron/boot.ts.
+//   boot    → ESM (.mjs). What Electron starts. Settles the profile, then
+//             loads the shell.
 //
 //   main    → ESM (.mjs). Pi is an ESM-only package and the adapter reaches it
 //             through a dynamic import. Emitting CommonJS turns that import into
@@ -52,7 +51,7 @@ const external = RUNTIME;
 const shared = {
   bundle: true,
   platform: 'node',
-  target: 'node20',
+  target: 'node24',
   external,
   sourcemap: true,
   logLevel: 'info',
@@ -118,18 +117,6 @@ const builds = [
       ].join('\n'),
     },
   },
-  {
-    ...shared,
-    entryPoints: [`${root}src/agent/pi/runtime-child.ts`],
-    outfile: `${root}dist-electron/runtime-child.mjs`,
-    format: 'esm',
-    banner: {
-      js: [
-        "import { createRequire as __createRequire } from 'node:module';",
-        'const require = __createRequire(import.meta.url);',
-      ].join('\n'),
-    },
-  },
 ];
 
 await rm(`${root}dist-electron`, { recursive: true, force: true });
@@ -141,6 +128,6 @@ if (watch) {
 } else {
   await Promise.all(builds.map((options) => build(options)));
   console.log(
-    'built dist-electron/boot.mjs, dist-electron/main.mjs, dist-electron/preload.cjs, dist-electron/pagepreload.cjs, dist-electron/subagent-runner.mjs, dist-electron/probe-runner.mjs and dist-electron/runtime-child.mjs',
+    'built dist-electron/boot.mjs, dist-electron/main.mjs, dist-electron/preload.cjs, dist-electron/pagepreload.cjs, dist-electron/subagent-runner.mjs and dist-electron/probe-runner.mjs',
   );
 }

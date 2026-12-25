@@ -35,7 +35,7 @@ async function profile(): Promise<string> {
 }
 
 afterAll(async () => {
-  for (const dir of made) await rm(dir, { recursive: true, force: true });
+  for (const dir of made) await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 function picture(name: string, said: string, thumb?: Uint8Array): Incoming {

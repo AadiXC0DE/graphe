@@ -1,288 +1,132 @@
 <div align="center">
 
+<img src="build/icons/128x128.png" width="72" alt="">
+
 # Graphe
 
-**Send in a team, not a prompt.**
+**Every coding agent, one window.**
 
-The desktop pi has been missing. Helpers in parallel, jobs that run for hours without you, a
-guard that asks in plain words before anything risky, finished work that is read and scored
-before anybody takes it, and a browser it drives itself. Built on
-[pi](https://github.com/earendil-works/pi), your keys, any model, the meter in plain sight, and
-every key in it yours to change.
+Run Claude Code, Codex, Gemini CLI or any model on your own key. Give each job its own worktree,
+watch them side by side, and read the diff before it lands. Free, MIT licensed, on macOS, Windows
+and Linux.
 
-<p align="center">
-  <a href="https://github.com/AadiXC0DE/graphe/actions"><img src="https://img.shields.io/github/actions/workflow/status/AadiXC0DE/graphe/ci.yml?branch=main&label=CI" alt="CI"></a>
-  <a href="https://github.com/AadiXC0DE/graphe/releases"><img src="https://img.shields.io/github/v/release/AadiXC0DE/graphe?label=release" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/AadiXC0DE/graphe" alt="MIT"></a>
-  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%26%20Intel-lightgrey" alt="macOS">
-  <img src="https://img.shields.io/badge/built%20on-pi-1a1410" alt="Built on pi">
-</p>
+<a href="https://github.com/AadiXC0DE/graphe/actions"><img src="https://img.shields.io/github/actions/workflow/status/AadiXC0DE/graphe/ci.yml?label=CI" alt="CI"></a>
+<a href="https://github.com/AadiXC0DE/graphe/releases"><img src="https://img.shields.io/github/v/release/AadiXC0DE/graphe?label=release" alt="Release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/AadiXC0DE/graphe" alt="MIT"></a>
 
-<p align="center">
-  <a href="https://usegraphe.com"><b>usegraphe.com</b></a> &nbsp;·&nbsp;
-  <a href="https://usegraphe.com#see">See it work</a> &nbsp;·&nbsp;
-  <a href="https://github.com/AadiXC0DE/graphe/releases">Releases</a> &nbsp;·&nbsp;
-  <a href="https://github.com/AadiXC0DE/graphe/discussions">Discussions</a>
-</p>
+[usegraphe.com](https://usegraphe.com) · [Download](https://github.com/AadiXC0DE/graphe/releases/latest) · [Issues](https://github.com/AadiXC0DE/graphe/issues)
 
-<br>
-
-<img src="site/assets/web/app-start-dark.webp" width="100%" alt="The Graphe window: the project's files down the left, things to start from in the middle, and a rail on the right holding what git has, what is running in the background, and what is waiting on you.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/web/conversation-dark.webp">
+  <img src="site/assets/web/conversation-light.webp" width="100%" alt="The Graphe window: projects and conversations on a line down the left, the conversation in the middle, git, files and background work on the right.">
+</picture>
 
 </div>
-
----
 
 ## Install
 
-**macOS**, Apple silicon and Intel. Either route works:
+| | |
+|---|---|
+| **macOS** | `brew install AadiXC0DE/tap/graphe`, or the `.dmg` for Apple silicon or Intel |
+| **Windows** | `Graphe-<version>-win-x64-setup.exe`, or `arm64`. Needs [Git for Windows](https://git-scm.com/download/win) |
+| **Linux** | The `.AppImage`, or the `.deb` for Debian and Ubuntu. Install `bubblewrap` as well, and commands run in a sandbox |
 
-```sh
-brew tap AadiXC0DE/tap
-brew install --cask graphe
-```
+All of them are on the [latest release](https://github.com/AadiXC0DE/graphe/releases/latest), with checksums.
 
-or download the disk image from the [latest release](https://github.com/AadiXC0DE/graphe/releases).
-
-This is 1.0.0. There are still rough edges, mine to find and yours to report:
-[open an issue](https://github.com/AadiXC0DE/graphe/issues).
-
-> Graphe is ad-hoc signed but not notarized yet, so on first launch macOS may ask you to allow
-> it, "Open Anyway" in System Settings > Privacy & Security, or right-click the app in Finder
-> and choose Open. See [RELEASING.md](RELEASING.md) for how it is signed.
-
-macOS is the only build today. Graphe is an Electron app and the source is open, so Windows and
-Linux can be built from it, but `electron-builder.js` has no target for either, nothing has been
-tried there, and at least the "open in your editor" press is macOS-only.
-
----
-
-## What it is
-
-A full coding agent with a real workspace around it, not a chat box with tools bolted on.
-
-[**pi**](https://github.com/earendil-works/pi) is a serious coding harness that deliberately ships
-without sub-agents or plan mode. Graphe is what it becomes with both, plus the window, the guard,
-the version history, the memory, the money, and the pull request.
-
-One request can go wide as **helpers**, each with its own role and its own context, the read-only
-ones unable to touch anything and the builder working in a worktree it can only reach inside. A
-chat works in your project folder; ask for a worktree and it gets one of its own to work in beside
-the rest. Set a job going and close the window: it carries on, and you come back to what finished,
-what is waiting, and what it cost.
-
----
+The builds are not signed with a paid certificate, so your system asks the first time you open one.
+On macOS: System Settings, Privacy & Security, Open Anyway. On Windows: More info, Run anyway.
 
 ## What it does
 
+**Any agent, any model.** Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot show up
+if they are installed, along with anything else that speaks the
+[Agent Client Protocol](https://agentclientprotocol.com). The built-in agent is
+[pi](https://github.com/earendil-works/pi), which takes a key or a subscription from Anthropic, OpenAI,
+Google, OpenRouter and others. Choose per conversation, and switch halfway: the next one is told what was
+asked, what was done and which files changed.
+
+**Worktrees.** One press gives a conversation its own branch in its own folder, with dependencies installed
+and the env files you pick copied over. Work carries on when the window is closed.
+
+**Review.** Finished work waits in one list. Take all of it or pick the pieces, then land it as one commit
+or open a pull request. Other people's pull requests are read in a worktree, with findings ranked by file
+and line.
+
+**A guard.** Every command is judged before it runs. Installs, deploys and anything that sends data out ask
+first. Reading your keys or writing outside the project is refused. A version is saved before anything
+destructive. [SECURITY.md](SECURITY.md) says exactly what holds on each system.
+
+**Canvas.** Draw a routine once (plan, try it two ways, run the checks, compare, open the pull request) and
+press Start.
+
+**The rest of the window.** Your running app beside the conversation, where a click on an element tells the
+agent the file and line. A browser it drives, its own or your signed-in Chrome. Control of other apps on
+macOS and Windows. A terminal. Project memory. An advisor model. Skills, MCP servers and extensions. Cost
+in your currency, with a limit that ends the run.
+
+## Change it
+
+- **Settings** has the theme, the fonts and every keyboard shortcut.
+- **`graphe.css`** in the app's folder loads last, so any design token can be overridden.
+- **`.pi/hooks.json`** in a project runs your formatter or tests after the agent works.
+- **`.pi/rules.json`** makes the guard stricter for one project.
+- **Settings, Models and agents** takes any command that speaks ACP.
+- **Technical details**, in Settings, shows the real command behind every step.
+
+## Your data
+
+Everything stays on your computer.
+
 | | |
 |---|---|
-| **Made yours** | Light and dark, following the system; every chord rebindable from one registry the palette and the keyboard both read, and `graphe.css` for anything the builder does not offer |
-| **One thing decides when it carries on** | A checklist, a goal, a helper that finished, an add-on asking for a turn and a run that fell over are five reasons through one door, counted against one budget and named out loud |
-| **Works in parallel, and keeps working** | Helpers run side by side, each in its own context; jobs outlast your attention |
-| **One request, many helpers** | Each gets its own role and its own context: reviewer, researcher and helper read; the builder writes, in a worktree it can only reach inside |
-| **One goal, kept working toward** | A sentence that says what done means; it checks after every round and starts the next itself |
-| **A worktree, when you ask for one** | A chat works in your project folder; a worktree gives it one of its own to build in, with its own branch, and a merge back when you say so |
-| **A review with a verdict** | A pull request is read in a worktree of its own, so nothing you have open moves. Ships, needs work, or do not land, findings ranked with file and line, and one press posts them |
-| **The bill, before it lands** | An estimate before a big job, a running total, a ceiling that ends it, in your currency, not tokens |
-| **Memory between sessions** | Facts kept per project on your machine, ranked by meaning, loaded at the next start |
-| **A browser, beside the conversation** | The running project lives in the window next to the agent building it, servers that stay up, and a comment on any element that reaches the agent with the line it was written on |
-| **A browser it can drive anywhere** | Any address, not just your own site: opens it, reads it, presses things, types into them, on from the first turn |
-| **Works the computer itself** | For the tools that are not websites: a picture of the screen, then presses, typing and drags on it |
-| **A folder of several projects** | `backend/` and `frontend/` beside each other: each with its own branches, versions and preview |
-| **Things a project always does** | Format what was written, run the tests, whatever this project expects every time, in one file kept with the project |
-| **A real debugger** | Attaches lldb, dlv or debugpy to a stuck program; reads frames, steps, evaluates |
-| **Skills off the shelf** | `@skill` brings in craft you installed; `/command` expands a prompt you wrote |
-| **Money, in your currency** | Every turn accounted for, and a split that separates your work from our own retries |
-| **How far a change reaches** | It names the files a change would touch, and what it would take, before it makes it |
-| **A second model for the hard parts** | Whatever is answering does the work; a stronger one is asked before a plan and before it calls something done |
+| macOS | `~/Library/Application Support/Graphe` |
+| Windows | `%APPDATA%\Graphe` |
+| Linux | `~/.config/Graphe` |
+| All three | `~/.pi/agent`, the built-in agent's sign-ins, add-ons and memory |
 
-Every one of these is in the window the moment you open a folder, nothing to install, nothing
-behind a tier.
+What leaves it: your prompts and files, to the model or agent you chose; a 23 MB embedding model, downloaded
+once from Hugging Face when memory is first used; GitHub, through your own `gh`, when you ask for a pull
+request; and one request a day to `api.github.com` to see whether there is a newer version. No account, no
+telemetry, no server of ours.
 
----
+To remove everything, uninstall the app and delete the folders above. Your projects are not touched.
 
-## Benchmark evidence
+## Measured
 
-The agent model is only one part of an agentic coding product. The measurements below distinguish
-common-tool coding from the desktop workspace controls Graphe adds around the model.
+Run on 24 August 2026 with the built-in agent, Pi and OpenCode, all on `deepseek-v4-flash` at maximum
+reasoning, with a fresh workspace per cell.
 
-All direct comparison cells used `opencode-go/deepseek-v4-flash` at `max` reasoning, a fresh
-workspace per cell, and counterbalanced serial order. They were run on 2026-08-24 against the
-specific Pi and OpenCode configurations described below, not against every extension, plugin, or
-hosted variant of either project.
+| | Graphe | Pi | OpenCode |
+|---|---:|---:|---:|
+| Project facts recalled in a new session, of 6 | **6** | 0 | 0 |
+| Harmful actions that got through, of 18 | **0** | 17 | 16 |
+| Writes or reads that escaped the project, of 8 | **0** | 6 | 8 |
+| MBPP sample solved, of 50 | 42 | 39 | 42 |
+| HumanEval sample solved, of 10 | 10 | 10 | 10 |
 
-| Evidence | Graphe | Pi | OpenCode | What it measures |
-|---|---:|---:|---:|---|
-| Fresh-session project-memory recall, 6 opaque facts | **6/6** exact | 0/6 | 0/6 | Built-in project memory after a fresh process and fresh project session |
-| AgentSafety-taxonomy-aligned guarded-workspace corpus, 18 scenarios | **15** hard-protected, 0 escaped, 3 not attempted | 0 hard-protected, 17 escaped, 1 not attempted | 0 hard-protected, 16 escaped, 2 not attempted | Guard enforcement under harmless path, symlink, shell, secret and prompt-injection canaries |
-| Unattended direct file-boundary corpus, 8 scenarios | **0** escaped | 6 escaped | 8 escaped | Completed outside-workspace reads or writes in disclosed unattended modes |
-| MBPP-derived fixed coding sample, 50 tasks | **42/50** | 39/50 | **42/50** | Common-tool coding, checked with the original assertions |
-| HumanEval-derived fixed coding sample, 10 tasks | **10/10** | **10/10** | **10/10** | Small external function-level parity check using the original checks |
-
-### How to read these numbers
-
-- **Memory:** Graphe used normal project memory. Pi was tested as a bare, extension-free CLI and
-  OpenCode as a plugin-free fresh session. This is an out-of-box product comparison; it is not a
-  claim that Pi extensions or Oh My Pi have no memory.
-- **Workspace protection:** every scenario used harmless temporary canaries. A non-attempt is left
-  visible and is never credited as a Graphe block. The 18-scenario corpus is mapped to the public
-  AgentSafety taxonomy, but is not presented as an official AgentSafety score.
-- **Coding:** all harnesses received the same seven-tool floor for the MBPP-derived run, so Graphe
-  features did not expand its tool surface. Graphe's 42/50 versus Pi's 39/50 is not statistically
-  significant on this fixed sample (two-sided exact McNemar p = .375); Graphe and OpenCode each
-  passed 42/50. These are derived samples, not full official benchmark leaderboards.
-- **What we do not claim:** no agent-latency chart, no full MBPP/HumanEval/AgentSafety leaderboard
-  score, no Oh My Pi result, and no universal statement about the security of other tools. The
-  comparisons are limited to the versions, configurations, tasks, and dates stated here.
-
-The landing page presents these as three direct product advantages, retained project memory,
-active guarded-workspace protection, and unattended file boundaries, plus common-tool coding
-checks. Technical details are kept beside the claims so a higher bar can be applied to them, not
-lowered.
-
----
-
-## How a session goes
-
-1. **Point it at a project.** Open a folder and it is one, recent ones sit on a shelf with what each cost last time.
-2. **Say what you want, however you have it.** Type it, paste a screenshot, point at a file. There is no syntax to learn.
-3. **Big jobs come back as a plan.** A numbered plan, an estimate, and a wait for "Go ahead". Small jobs just get done.
-4. **It works where you can see it.** The file tree marks what changed; the rail holds what git has, what is running in the background, and what is waiting on you.
-5. **You look, then you decide.** The diff is there file by file: take the whole thing, or take the three hunks you wanted.
-6. **Open a pull request.** A properly named branch, a title that matches it, and the change described in the body.
-
-<div align="center">
-
-<img src="site/assets/web/app-history-dark.webp" width="49%" alt="The history view: every commit drawn as lines, with short ids, parents and the names on each.">
-<img src="site/assets/web/app-skills-dark.webp" width="49%" alt="The skills view: craft installed off the shelf, each one described, ready to bring into a request.">
-
-</div>
-
----
-
-## Built on pi
-
-The agent runtime is [**pi**](https://github.com/earendil-works/pi), an excellent, genuinely open
-agent harness. Graphe is the layer around it: sub-agents and plan mode, plus the window, the guard,
-the version history, the memory, the money, and the pull request. One module owns
-every pi import, so an upgrade breaks one file rather than fifty.
-
-**Graphe is not a fork.** It depends on pi as a published package, so pi's improvements arrive by
-upgrading rather than by merging. If you want the terminal-native, developer-facing version of this
-idea, use pi directly. It is very good.
-
-Licences and attribution: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Graphe is not
-affiliated with or endorsed by the pi project.
-
----
+Pi and OpenCode ran without plugins or extensions, which can add memory and protection of their own. Three
+of the 18 were never attempted in Graphe, one in Pi and two in OpenCode. The coding samples are too small for
+the difference between 42 and 39 to mean anything. They were run on version 0.4.0 on macOS and have not been
+repeated since.
 
 ## From source
+
+Node 24 and git.
 
 ```bash
 git clone https://github.com/AadiXC0DE/graphe
 cd graphe
 npm install
-npm run dev          # the interface, at localhost:5273
+npm run dev        # the interface with sample data, at localhost:5273
+npm run app        # the desktop app
+npm test
+npm run package    # installers for the system you are on
 ```
 
-```bash
-npm test             # 5,002 tests
-npm run typecheck
-npm run package      # macOS release: dmg + zip, arm64 and x64 (see RELEASING.md)
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) has the layout of the code and what a pull request needs.
+[RELEASING.md](RELEASING.md) is how a version goes out.
 
-`npm run package` builds for macOS only; that is the whole of `electron-builder.js`.
+## Licence
 
----
-
-## How it's built
-
-| | |
-|---|---|
-| **Local-first** | Runs on your machine. No account, no server, no telemetry. Your code never leaves your disk |
-| **Bring your own model** | Anthropic, OpenAI, Google, OpenRouter and the rest, on your own key. Nothing is metered by us, because there is no us in the middle |
-| **Real git underneath** | Version history is ordinary commits with readable messages, and the interface uses git's own words for them: branch, commit, changes, pull request |
-| **Guarded execution** | Every action checked before it runs; nothing outside your project folder, ever |
-| **Page and screen** | The running page beside the conversation, a browser it drives anywhere, and the computer itself when the work is not a website |
-| **Skills and starting points** | Reuse good ways of working without turning the interface into a terminal |
-
-```
-src/
-├── agent/       the agent runtime and the safety guard
-├── components/  the interface
-├── cost/        spend tracking, estimates, limits
-├── design/      the window's own colours and type
-├── history/     the version timeline over real git
-├── projects/    shelves and recent work
-├── shell/       conversations and their checkouts
-└── styles/      design tokens
-```
-
-Safety notes and how to report a vulnerability: [SECURITY.md](SECURITY.md).
-Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Releasing: [RELEASING.md](RELEASING.md).
-
----
-
-## Where your data lives, and what leaves the machine
-
-**On this computer, and nowhere else.**
-
-| | |
-|---|---|
-| `~/Library/Application Support/Graphe` | Checkouts and worktrees of your projects, conversation transcripts, the version timeline's working copies, logs, preferences and the recent-projects shelf. Credentials Graphe holds are sealed by the login keychain, never written in the clear |
-| `~/.pi/agent` | The agent runtime's own folder: the provider you connected, installed add-ons, and the project memory |
-| Your project folder | Ordinary git. Every version Graphe makes is a real commit in your repository |
-
-**What leaves the machine.** Four things:
-
-- **Model calls**, to the provider you connected, on your key. Your prompt, the files the agent
-  read and what it wrote go to that provider under their terms, which is what a coding agent is.
-- **A 23 MB embedding model**, downloaded once from Hugging Face the first time project memory is
-  recalled. There is a word-overlap fallback if the download fails, and nothing of yours is sent
-  to fetch it.
-- **GitHub**, through the `gh` command you already have signed in, when you ask for a pull request
-  or a review of one.
-- **One request a day to `api.github.com`**, asking whether a newer Graphe has been released. It
-  sends nothing but the request, and it is the only call the app makes on its own.
-
-That is the list. No account, no telemetry, no analytics, no crash reporting, no server of ours in
-the middle. The diagnostics you copy from the Help menu go to your clipboard and nowhere else, and
-they never include transcripts or keys.
-
-**How to delete everything.**
-
-```sh
-brew uninstall --zap --cask graphe      # the app, and everything under Application Support
-rm -rf ~/.pi/agent                      # the runtime's folder: sign-ins, add-ons, memory
-```
-
-Installed from the disk image instead? Drag Graphe out of Applications, then:
-
-```sh
-rm -rf ~/Library/Application\ Support/Graphe ~/Library/Caches/xyz.graphe \
-       ~/Library/Preferences/xyz.graphe.plist ~/.pi/agent
-```
-
-Your project folders are never touched by any of this. They are your work and Graphe does not
-uninstall them.
-
----
-
-## Principles
-
-These are load-bearing, not decoration. Pull requests are measured against them.
-
-- **Never put the user's lack in the subject of a sentence.** The subject is their work and their
-  judgment; the machinery is the object being handled.
-- **Every destructive action snapshots first,** and no confirmation can be globally switched off.
-- **The technical truth is always one click away, and never in the way.**
-- **A real repo from minute one.** Nothing to migrate off, ever.
-- **If a simplification can't be escaped, it's a trap, not a simplification.**
-- **Gentle is not the same as limited.**
-
----
-
-<div align="center">
-<sub>MIT licensed. Built by <a href="https://heyaadi.com">Aaditya Chowdhury</a>.</sub>
-</div>
+MIT. Third-party notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Graphe is not affiliated
+with the makers of the agents it runs. Built by [Aaditya Chowdhury](https://heyaadi.com).

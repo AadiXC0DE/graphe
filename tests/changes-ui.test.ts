@@ -34,6 +34,7 @@ import {
   withHunk,
 } from '../src/components/Changes';
 import { countsOf, parseDiff } from '../src/diff/hunks';
+import { shellSource } from './helpers/shell-source';
 
 /** A real `git diff`: a picture, a new file, a move, three pieces in one file
  *  and one in another. Kept as it came off the command, byte for byte. */
@@ -376,7 +377,7 @@ describe('CH-07 asking for more of the file', () => {
     fileURLToPath(new URL('../electron/preload.ts', import.meta.url)),
     'utf8',
   );
-  const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+  const main = shellSource();
   const bridge = readFileSync(
     fileURLToPath(new URL('../src/lib/bridge.ts', import.meta.url)),
     'utf8',

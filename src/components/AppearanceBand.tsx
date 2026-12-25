@@ -72,7 +72,6 @@ export default function AppearanceBand({ appearance, onChange, on }: Props) {
   return (
     <section className="appearance" aria-label={appearanceWords.name}>
       <style>{cssFor(showing, on, '.appearance__preview')}</style>
-      <p className="appearance__note">{appearanceWords.note}</p>
 
       {row(
         appearanceWords.tone.name,

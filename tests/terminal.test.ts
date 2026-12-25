@@ -10,6 +10,10 @@ import { describe, expect, it } from 'vitest';
 
 import { Terminals, saysWorkspace, type TerminalChunk } from '../electron/services/terminal';
 import { tmpdir } from 'node:os';
+import { SH, windows } from './helpers/system';
+
+/** What is typed below is written for a POSIX shell, so one is asked for. */
+const SHELL = windows ? { ...process.env, SHELL: SH.shell } : process.env;
 
 function harness() {
   const chunks: TerminalChunk[] = [];
@@ -23,7 +27,7 @@ function harness() {
 
 /** Wait for the output to contain something, or give up. Real processes, so
  *  this is a wait rather than a sleep. */
-async function until(what: () => boolean, ms = 8000): Promise<boolean> {
+async function until(what: () => boolean, ms = 20_000): Promise<boolean> {
   const started = Date.now();
   while (Date.now() - started < ms) {
     if (what()) return true;
@@ -42,7 +46,7 @@ describe('a terminal', () => {
 
   it('starts in the folder it was given, and echoes what is typed', async () => {
     const { terminals, out } = harness();
-    const made = terminals.open({ workspace: tmpdir(), kind: 'shell' });
+    const made = terminals.open({ workspace: tmpdir(), kind: 'shell', env: SHELL });
     if (!made.ok) {
       // A build without the native helper: the honest path is that it said so.
       expect(made.because).not.toBe('');
@@ -61,7 +65,7 @@ describe('a terminal', () => {
 
   it('keeps what it printed, so a window opened late still sees the session', async () => {
     const { terminals, out } = harness();
-    const made = terminals.open({ workspace: tmpdir(), kind: 'shell' });
+    const made = terminals.open({ workspace: tmpdir(), kind: 'shell', env: SHELL });
     if (!made.ok) return;
     try {
       terminals.write(made.session.id, 'echo remembered\n');
@@ -74,7 +78,7 @@ describe('a terminal', () => {
 
   it('reports the exit, once, and refuses more input afterwards', async () => {
     const { terminals, exits } = harness();
-    const made = terminals.open({ workspace: tmpdir(), kind: 'agent' });
+    const made = terminals.open({ workspace: tmpdir(), kind: 'agent', env: SHELL });
     if (!made.ok) return;
     try {
       terminals.write(made.session.id, 'exit\n');
@@ -88,7 +92,7 @@ describe('a terminal', () => {
 
   it('takes a resize, and refuses one for a terminal that has gone', () => {
     const { terminals } = harness();
-    const made = terminals.open({ workspace: tmpdir(), kind: 'server' });
+    const made = terminals.open({ workspace: tmpdir(), kind: 'server', env: SHELL });
     if (!made.ok) return;
     expect(terminals.resize(made.session.id, 120, 40)).toBe(true);
     terminals.close(made.session.id);
@@ -100,13 +104,14 @@ describe('a terminal', () => {
   it('writes into no folder but the one it was given, whatever the payload is', async () => {
     const { terminals, out } = harness();
     const folder = tmpdir();
-    const made = terminals.open({ workspace: folder, kind: 'shell' });
+    const made = terminals.open({ workspace: folder, kind: 'shell', env: SHELL });
     if (!made.ok) return;
     try {
       // Typed text is text: there is no path here that turns a payload into a
       // different working directory, because only keystrokes reach the pty.
-      terminals.write(made.session.id, 'pwd\n');
-      expect(await until(() => out().includes(folder.replace(/^\/private/, '')))).toBe(true);
+      terminals.write(made.session.id, windows ? 'pwd -W\n' : 'pwd\n');
+      const said = folder.replace(/^\/private/, '').replaceAll('\\', '/');
+      expect(await until(() => out().includes(said))).toBe(true);
     } finally {
       terminals.close(made.session.id);
     }

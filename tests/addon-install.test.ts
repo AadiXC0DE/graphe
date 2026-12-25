@@ -24,11 +24,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { installAddon, routeFor, type RunInstall } from '../src/agent/pi/packages';
 import { runHelper } from '../src/share/run';
+import { SH } from './helpers/system';
 
 const made: string[] = [];
 
 afterEach(async () => {
-  for (const folder of made.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const folder of made.splice(0)) await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** A package on this disk, so nothing here reaches a registry. */
@@ -108,22 +109,18 @@ describe('stopping an install half way', () => {
   it('leaves nothing writing, and what was already installed is still there', async () => {
     const root = await installRoot();
     const source = await packageOnDisk('pi-slow-addon', '1.0.0');
-    const marker = join(root, 'written-after-the-stop.txt');
+    const ticks = join(root, 'ticks.txt');
 
     const controller = new AbortController();
-    /* A child that has done its first step and is waiting to do the rest: a
-       real process, so this is a real kill rather than a rejected promise. It
-       copies the package, says it has, then writes again a second later. The
-       claim is that the second write never lands. */
+    // A real process that copies the package and then never stops writing, so
+    // a stop that answers before it has ended is caught.
     const copied = join(root, 'node_modules-late/package.json');
     const slow: RunInstall = (_command, _args, options) => {
       const script = [
         `cp -R ${JSON.stringify(source)} ${JSON.stringify(join(options.folder, 'node_modules-late'))}`,
-        `sleep 1`,
-        `echo late > ${JSON.stringify(marker)}`,
-        `sleep 5`,
+        `while true; do echo tick >> ${JSON.stringify(ticks)}; sleep 0.1; done`,
       ].join('; ');
-      return runHelper('sh', ['-c', script], {
+      return runHelper(SH.shell, ['-c', script], {
         folder: options.folder,
         patience: options.patience,
         signal: options.signal,
@@ -138,15 +135,10 @@ describe('stopping an install half way', () => {
     controller.abort();
 
     expect(await installing).toEqual({ ok: false, ended: true });
-    /* The child is killed by signal, so the write it was going to make is not
-       made at all — checked by waiting past the moment it would have happened
-       and finding the file absent. This one delay is unavoidable: the thing
-       being asserted is the absence of a late write, which an event cannot
-       announce. */
+    const written = await readFile(ticks, 'utf8').catch(() => '');
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
-    // The write it was going to make next.
-    await expect(readFile(marker, 'utf8')).rejects.toThrow();
+    expect(await readFile(ticks, 'utf8').catch(() => '')).toBe(written);
     // And what it had already done is still on disk, which is what the shelf
     // reads to say what a stopped install left.
     const left = JSON.parse(await readFile(copied, 'utf8')) as { version: string };

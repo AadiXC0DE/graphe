@@ -59,7 +59,7 @@ function spoke(id: string, content: Assistant['content'], how: Assistant['stopRe
   });
 }
 
-function callOn(id: string, name: string, input: Record<string, unknown>): Call {
+function callOn(id: string, name: string, input: Call['arguments']): Call {
   return { type: 'toolCall', id, name, arguments: input };
 }
 

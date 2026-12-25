@@ -34,7 +34,10 @@
  * font, which is the thing we are not building.
  */
 
+import { SYSTEM } from './here';
 import type { ToolCall } from '../agent/types';
+
+const ON_WINDOWS = SYSTEM === 'windows';
 
 /** Long enough for a real command; short enough that one line of it cannot
  *  swallow the conversation. Commands beyond this are truncated with a
@@ -154,18 +157,19 @@ export function realWords(call: ToolCall): string {
       return 'agent-browser network har stop';
 
     case 'desktop_picture':
-      return 'screencapture -x -t jpg';
+      return ON_WINDOWS ? 'PowerShell · Graphics.CopyFromScreen' : 'screencapture -x -t jpg';
     case 'desktop_read': {
       const app = textField(input, ['app']);
-      return `osascript · System Events: named elements of ${app === null ? 'the app in front' : trimmed(app)}`;
+      return `${ON_WINDOWS ? 'PowerShell · UI Automation' : 'osascript · System Events'}: named elements of ${app === null ? 'the app in front' : trimmed(app)}`;
     }
     case 'desktop_apps':
-      return 'osascript · System Events: name of every application process';
+      return ON_WINDOWS ? 'PowerShell · Get-Process' : 'osascript · System Events: name of every application process';
     case 'desktop_do':
-      return 'osascript · System Events: click / keystroke / key code';
+      return ON_WINDOWS ? 'PowerShell · SendInput' : 'osascript · System Events: click / keystroke / key code';
     case 'desktop_open': {
       const app = textField(input, ['app']);
-      return app === null ? 'open -a' : `open -a ${trimmed(app)}`;
+      const opens = ON_WINDOWS ? 'Start-Process' : 'open -a';
+      return app === null ? opens : `${opens} ${trimmed(app)}`;
     }
 
     default: {
@@ -178,18 +182,6 @@ export function realWords(call: ToolCall): string {
       return anything === undefined ? name : `${name} · ${trimmed(String(anything[1]))}`;
     }
   }
-}
-
-/**
- * The real steps behind work leaving this computer.
- *
- * Under the same exemption as `realWords`, and here for the same reason: the
- * boundary of the exemption is this file. Somebody who has switched "Show me"
- * on and just handed work to a developer is asking exactly one question — what
- * would I have typed — and a paraphrase of a command is no answer to it.
- */
-export function realSteps(steps: readonly string[]): string[] {
-  return steps.map(trimmed).filter((step) => step !== '');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -227,23 +219,6 @@ export const behind = {
   /** When a long conversation is tidied. */
   tidying:
     'I shortened my own notes on the earlier part of this conversation so it stays quick. Every word either of us said is still above, to scroll back through.',
-} as const;
-
-/**
- * What the three things at the foot of the panel actually run.
- *
- * The exemption in this file's header, used as intended: these name the real
- * tool and the real artefact, because "puts the work where your team picks it
- * up" is true and still leaves a developer with no idea whether that means a
- * branch, an email or a zip file. One quiet line each, under the plain sentence
- * rather than instead of it.
- */
-export const reallyRuns = {
-  handOver:
-    'Runs gh: makes a branch off your work, pushes it, and opens a pull request with the write-up and the pictures in it.',
-  online:
-    'Runs vercel (fetched with npx if this computer has not got it) and gives you back the address it returns.',
-  page: 'Writes one .html file wherever you choose. Nothing is uploaded and nothing is installed.',
 } as const;
 
 /** The switch itself, and what it promises. */

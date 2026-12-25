@@ -7,17 +7,17 @@
  *  Source text, not behaviour: the shell reading the chosen editor at the press, and answering appsHere and setOpensIn; no behavioural test can reach it — electron/main.ts is not importable here, and nothing else covers that wiring.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
 import { chosenFrom, findEditors, findTerminals, type Editor } from '../src/shell/editors';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 
 /** A machine with exactly these bundles on it. */
 const machine = (...bundles: readonly string[]) => ({
+  platform: 'darwin',
   folders: ['/Applications'],
   exists: (path: string) => Promise.resolve(bundles.some((one) => path.endsWith(one))),
 });
@@ -30,6 +30,7 @@ describe('what is installed', () => {
 
   it('finds each one once, however many folders hold it', async () => {
     const found = await findEditors({
+      platform: 'darwin',
       folders: ['/Applications', '/Users/me/Applications'],
       exists: () => Promise.resolve(true),
     });

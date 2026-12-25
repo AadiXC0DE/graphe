@@ -16,13 +16,13 @@
  * decision nobody here made.
  */
 
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { promisify } from 'node:util';
+import { dirname, join } from 'node:path';
 
-const run = promisify(execFile);
+import { isWithin } from '../../platform/path';
+import { unzip } from './documents';
+
 
 /** One file to fetch, and the only version of it we mean. */
 export type Helper = {
@@ -73,17 +73,20 @@ export async function fetchHelper(under: string, helper: Helper): Promise<string
 
   await rm(folder, { recursive: true, force: true });
   await mkdir(folder, { recursive: true });
-  const zip = join(folder, 'downloaded.zip');
-  await writeFile(zip, bytes);
   try {
-    // The system's own, rather than a dependency that would travel in every
-    // build for the sake of one press.
-    await run('/usr/bin/unzip', ['-o', '-q', zip, '-d', folder]);
+    const held = unzip(bytes);
+    if (held.size === 0) throw new Error('nothing in it');
+    for (const [name, content] of held) {
+      const at = join(folder, name);
+      if (!isWithin(folder, at)) throw new Error('a name that climbs out');
+      if (/[\\/]$/.test(name)) continue;
+      await mkdir(dirname(at), { recursive: true });
+      await writeFile(at, content);
+    }
   } catch {
     await rm(folder, { recursive: true, force: true });
     throw new Error(HELPER_WORDS.cannotUnpack);
   }
-  await rm(zip, { force: true });
 
   if (!(await readFile(points).then(() => true, () => false))) {
     await rm(folder, { recursive: true, force: true });

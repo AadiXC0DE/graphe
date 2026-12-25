@@ -26,11 +26,12 @@ import {
   writeProviderAuth,
   type Cipher,
 } from '../../src/projects/secrets';
+import { windows } from '../helpers/system';
 
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function scratch(): Promise<string> {
@@ -61,7 +62,7 @@ const mode = async (file: string): Promise<string> =>
 /* ========================================================================== */
 
 describe('the files a credential lives in', () => {
-  it('are readable by this login only', async () => {
+  it.skipIf(windows)('are readable by this login only', async () => {
     const folder = await scratch();
     const file = join(folder, 'signins.json');
     const store = await SecretFile.open(file, keychain('one'));
@@ -77,7 +78,7 @@ describe('the files a credential lives in', () => {
 
     const path = await writeProviderAuth(folder, store);
     expect(path).toBe(authPathIn(folder));
-    expect(await mode(path!)).toBe('600');
+    if (!windows) expect(await mode(path!)).toBe('600');
     expect(JSON.parse(await readFile(path!, 'utf8'))).toEqual({
       anthropic: { key: 'sk-ant-abcdefghijklmnop' },
     });
@@ -102,7 +103,7 @@ describe('a read that comes back empty', () => {
     expect(await readFile(path, 'utf8')).toBe('{"anthropic":{"key":"still-here"}}\n');
   });
 
-  it('leaves the account alone when the file cannot be written', async () => {
+  it.skipIf(windows)('leaves the account alone when the file cannot be written', async () => {
     const folder = await scratch();
     const path = authPathIn(folder);
     await mkdir(dirname(path), { recursive: true });

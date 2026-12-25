@@ -8,8 +8,6 @@
  *  Source text, not behaviour: where a conversation's scratch folder lives, and that the shell sweeps it; no behavioural test can reach it — both are private to main.ts and read electron's app.getPath.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -20,8 +18,9 @@ import {
   scratchUnder,
 } from '../src/agent/pi/childenv';
 import { standingBlock, standingWords } from '../src/agent/pi/standing';
+import { shellSource } from './helpers/shell-source';
 
-const main = readFileSync(fileURLToPath(new URL('../electron/main.ts', import.meta.url)), 'utf8');
+const main = shellSource();
 
 afterEach(() => {
   for (const one of ['/work/site', '/work/site/copy', '/elsewhere']) forgetScratch(one);

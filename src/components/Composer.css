@@ -245,10 +245,8 @@
   transform: scale(0.97);
 }
 
-@media (max-width: 720px) {
-  .composer__canvas > span {
-    display: none;
-  }
+.composer__canvas > span {
+  display: none;
 }
 
 .composer__attach:focus-visible {
@@ -380,6 +378,7 @@
 
 .composer__send {
   position: relative;
+  margin-left: auto;
   display: grid;
   place-items: center;
   width: 30px;

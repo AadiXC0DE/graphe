@@ -19,16 +19,15 @@
  * no test can import, so that half is asserted on the source it is written in.
  */
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { openingFor } from '../src/agent/pi/conversations';
 import { addConversation, addWorkspace, emptyIndex, ensureProject } from '../electron/services/workspace-registry';
 import { addressed, Workspaces } from '../src/projects/workspaces';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(join(process.cwd(), 'electron', 'main.ts'), 'utf8');
+const MAIN = shellSource();
 const NOW = 1_700_000_000_000;
 
 /** The two pieces of shell state a fresh press has to pass through: the index

@@ -16,8 +16,6 @@
  *  imported here; the registry half beneath it is behavioural.
  */
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -31,9 +29,10 @@ import {
   updateConversation,
   workspaceForConversation,
 } from '../electron/services/workspace-registry';
+import { shellSource } from './helpers/shell-source';
 
 const NOW = 1_700_000_000_000;
-const MAIN = readFileSync(join(process.cwd(), 'electron', 'main.ts'), 'utf8');
+const MAIN = shellSource();
 
 /** A project with one workspace, which is all any of this needs. */
 function project() {

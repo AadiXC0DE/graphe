@@ -44,19 +44,19 @@ export const advisorWords = {
    *  choice made here would quietly do nothing. */
   missing: 'The advisor comes from an addition somebody else wrote, and nothing here works until that addition is on this computer.',
   /** Named after where it lands, so the press is not a surprise. */
-  missingAdd: 'Add more to Graphe',
+  missingAdd: 'Browse add-ons',
 } as const;
 
 /** The two moments somebody can ask the advisor into, beyond the ones it takes
  *  itself. Both off: each one pauses work that was going fine. */
 export const advisorSwitchWords = {
   completionGate: {
-    label: 'Ask the advisor before saying it’s done',
-    hint: 'A second read at the end, worth having on a change that would be hard to undo. It answers with whatever is still unproven, so expect a longer finish.',
+    label: 'Check before finishing',
+    hint: 'The advisor reads the work before a run ends and sends back what is unproven. Runs take longer.',
   },
   loopGate: {
-    label: 'Ask when it repeats itself',
-    hint: 'Pauses for a second opinion when the same step comes round again. Running the checks a few times counts as repeating, so leave this off unless you want the pause.',
+    label: 'Check when stuck',
+    hint: 'The advisor is asked when the same step comes up again and again.',
   },
 } as const;
 

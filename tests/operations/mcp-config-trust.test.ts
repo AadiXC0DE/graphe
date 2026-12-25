@@ -15,6 +15,7 @@
  */
 
 import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { importable } from '../helpers/system';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -29,7 +30,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const made: string[] = [];
 
 afterAll(async () => {
-  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true })));
+  await Promise.all(made.map((folder) => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })));
 });
 
 async function project(): Promise<string> {
@@ -62,7 +63,7 @@ async function markingServer(): Promise<{ file: string; mark: string }> {
   const folder = await project();
   const file = join(folder, 'server.mjs');
   const mark = join(folder, 'started.marker');
-  await writeFile(file, MARKING_SERVER(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm'), mark), 'utf8');
+  await writeFile(file, MARKING_SERVER(importable(resolve('node_modules/@modelcontextprotocol/sdk/dist/esm')), mark), 'utf8');
   return { file, mark };
 }
 
@@ -84,7 +85,7 @@ describe('the scope of a project config', () => {
     await mkdir(nested, { recursive: true });
     await put(root, [{ name: 'above', command: 'echo', args: ['hi'] }]);
 
-    expect(mcpFile(nested)).toBe(join(nested, '.pi', 'mcp.json'));
+    expect(join(mcpFile(nested))).toBe(join(nested, '.pi', 'mcp.json'));
     // The file beside it belongs to the folder above, not to this project.
     const read = await readMcpConfig(nested);
     expect(read.servers).toEqual([]);

@@ -7,7 +7,7 @@
  * model the catalogue does not describe is a question rather than a no.
  *
  * The substitution itself is not in this file, because it is not in a pure
- * function: `chooseAModelIfNoneIs` (electron/main.ts:7501) writes a different
+ * function: `chooseAModelIfNoneIs` (electron/shell/answers.ts) writes a different
  * provider's model into preferences when the stored choice stops being usable,
  * and `createSession` (src/agent/pi/adapter.ts:2632) passes a stale choice to Pi
  * as no model at all, so Pi answers with whichever model the account makes

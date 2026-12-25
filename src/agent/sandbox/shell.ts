@@ -36,6 +36,8 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { endTree } from '../../platform/processes';
+import { seenOut } from '../../platform/program';
 import { developmentServerCommand } from './servers';
 export { developmentServerCommand } from './servers';
 
@@ -109,15 +111,23 @@ export type HeldShellOptions = {
  * high-autonomy choice — ordinary commands keep their contained runner.
  */
 export function loginShell(shell: string, fallback: RunShell): RunShell {
+  const ordinary = watchedShell(shell, fallback);
   return async (command, cwd, run) => {
     const developmentServer = developmentServerCommand(command);
-    if (developmentServer !== null) {
-      return runDevelopmentServer(shell, developmentServer, cwd, run, fallback);
-    }
+    return developmentServer === null
+      ? ordinary(command, cwd, run)
+      : runDevelopmentServer(shell, developmentServer, cwd, run, fallback);
+  };
+}
+
+/** One command, waited on, and stopped with everything it started. */
+export function watchedShell(shell: string, fallback: RunShell): RunShell {
+  return async (command, cwd, run) => {
     return new Promise<{ exitCode: number | null }>((resolve, reject) => {
       let finished = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const child = spawn(shell, ['-lic', command], {
+      const since = Date.now();
+      const child = spawn(shell, [...PERSONAL_ARGS, seenOut(shell, command)], {
         cwd,
         env: { ...process.env, ...run.env },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -137,7 +147,7 @@ export function loginShell(shell: string, fallback: RunShell): RunShell {
         run.signal?.removeEventListener('abort', stop);
         resolve(result);
       };
-      const stop = () => stopProcessGroup(child);
+      const stop = () => stopProcessGroup(child, since);
 
       child.stdout?.on('data', run.onData);
       child.stderr?.on('data', run.onData);
@@ -288,27 +298,22 @@ export type KeepInstead = (command: string, cwd: string) => Promise<string | nul
 export const CANNOT_LISTEN =
   'I did not run that here. A command run this way is waited on until it finishes, and this kind never does, and what I run has no port of its own to be reached on. Start it with the keep_running tool instead: it stays up after this turn, several can run at once, and it comes back with the address it is reachable at. Ask it about them again with running(), and end one with stop_running(id).';
 
-/** End a detached shell's entire process group. Killing its shell alone leaves
- * Vite/npm behind; killing the group is what makes the chat Stop button real. */
-function stopProcessGroup(child: ReturnType<typeof spawn>): void {
-  if (process.platform !== 'win32' && child.pid !== undefined) {
-    try {
-      process.kill(-child.pid, 'SIGTERM');
-      setTimeout(() => {
-        try {
-          process.kill(-child.pid!, 'SIGKILL');
-        } catch {
-          // It stopped in the polite window, which is the ordinary outcome.
-        }
-      }, 3000).unref();
-      return;
-    } catch {
-      // It may have stopped between the check and the signal. The ordinary
-      // child kill below is still useful on platforms without process groups.
-    }
-  }
-  if (!child.killed) child.kill('SIGTERM');
+/** End a shell and everything it launched. Killing the shell alone leaves
+ *  Vite and npm behind, and Stop has to be real. */
+function stopProcessGroup(child: ReturnType<typeof spawn>, since: number): void {
+  const pid = child.pid;
+  if (pid === undefined) return;
+  // By then the id is somebody else's, and Windows was not asked politely.
+  if (process.platform === 'win32' && child.exitCode !== null) return;
+  endTree({ pid, since }, 'SIGTERM');
+  if (process.platform === 'win32') return;
+  const hard = setTimeout(() => endTree({ pid, since }, 'SIGKILL'), 3000);
+  hard.unref();
 }
+
+/** Login and interactive, so version managers load. Git's bash on Windows is
+ *  handed the environment whole and would only warn about having no terminal. */
+const PERSONAL_ARGS = process.platform === 'win32' ? ['-c'] : ['-lic'];
 
 /**
  * Start a development server in its own process group and give the agent its
@@ -326,7 +331,8 @@ function runDevelopmentServer(
   return new Promise((resolve, reject) => {
     let returned = false;
     let finished = false;
-    const child = spawn(shell, ['-lic', command], {
+    const since = Date.now();
+    const child = spawn(shell, [...PERSONAL_ARGS, seenOut(shell, command)], {
       cwd,
       env: { ...process.env, ...run.env },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -340,7 +346,7 @@ function runDevelopmentServer(
       returned = true;
       resolve(result);
     };
-    const stop = () => stopProcessGroup(child);
+    const stop = () => stopProcessGroup(child, since);
     const grace = setTimeout(() => returnToAgent({ exitCode: 0 }), 1000);
     const data = (chunk: Buffer) => {
       // Keep draining after return so a chatty server cannot block on its pipe,

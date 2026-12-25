@@ -130,14 +130,6 @@ export function byLine(
   return out;
 }
 
-/** Which pull requests carry review comments, for the mark on their row. */
-export function hasComments(
-  counts: ReadonlyMap<number, number>,
-  number: number,
-): boolean {
-  return (counts.get(number) ?? 0) > 0;
-}
-
 /** Where the keyboard lands after a move. Wraps at both ends, because a list
  *  that stops moving under the finger reads as a list that stopped working. */
 export function moveBy(count: number, at: number, step: number): number {

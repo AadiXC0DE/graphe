@@ -23,7 +23,7 @@ function scratch(): string {
 }
 
 afterAll(() => {
-  for (const dir of folders) rmSync(dir, { recursive: true, force: true });
+  for (const dir of folders) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 const CARD: CapabilityCard = {

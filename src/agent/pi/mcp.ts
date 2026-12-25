@@ -130,11 +130,6 @@ export function signInThrough(how: SignsIn): void {
   howToSignIn = how;
 }
 
-/** Whether signing in is possible at all here — the panel asks before offering. */
-export function canSignIn(): boolean {
-  return howToSignIn !== null && howToSignIn.keeps.canKeep();
-}
-
 const MAX_RESULT_CHARACTERS = 20_000;
 
 /** How long one call to a server's tool may take before the caller is told it

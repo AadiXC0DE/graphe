@@ -3,6 +3,7 @@ import { useCopying } from '../lib/copying';
 import { canHighlight, highlight } from '../lib/highlight';
 import { languageLabel, languageOf } from '../lib/markdown';
 import './FileView.css';
+import { keyed } from '../lib/here';
 
 type Props = {
   /** The file's own path, exactly as it is. */
@@ -161,7 +162,7 @@ export default function FileView({ path, text, trouble, onClose, whole = false, 
               type="button"
               className="fileview__act"
               onClick={() => onWhole(!whole)}
-              title={whole ? 'Back to the conversation' : 'Read it in full ⌘⇧E'}
+              title={whole ? 'Back to the conversation' : `Read it in full ${keyed('mod+shift+e')}`}
             >
               {whole ? 'Back' : 'Expand'}
             </button>

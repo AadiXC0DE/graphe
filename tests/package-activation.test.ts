@@ -27,7 +27,7 @@ function scratch(what: string): string {
 }
 
 afterAll(() => {
-  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /** An exchange to reopen on. Pi writes the file when an answer arrives rather

@@ -59,11 +59,12 @@ import type { HowFar } from '../guard/policy';
 import { PLAN_WORDS, parseProposal, withheldWhilePlanning } from '../plan';
 import type { AgentEvent, ImageCard, SettledHow, ToolCall, Verdict } from '../types';
 import type { Timeline } from '../../history/timeline';
-import type { VerdictForCall } from './rpc-protocol';
 import { EventRelay } from './events';
 import { RepairCoordinator, repairPrompt } from './repair';
 import { checksAfterChange, saysFailed, sourceAmong } from './verify';
-import { notHere, runHelper } from '../../share/run';
+import { onWindows } from '../../platform/path';
+import { personalShell } from '../../platform/program';
+import { notHere, runHelper, runLine } from '../../share/run';
 import { readdir, realpath } from 'node:fs/promises';
 import {
   NOTES_CARRIED,
@@ -77,7 +78,7 @@ import {
 } from './history';
 import { namedAs, readConversations, type Conversation } from './conversations';
 import { PORTS_HELD as PORTS } from '../../work/ports';
-import { browserFolder, closeBrowser } from './computer';
+import { browserHome, closeBrowser } from './computer';
 import { grapheTools, memoryTools, readDiffTool, debugTools, newDebugRegistry, runningTools, type ChecksNoted, type PutOnBoard, type StepMoved, type CancelBuild, type MakeChecklist, type HelperModel, type HelperPace } from './tools';
 import { searchSymbolsTextTool } from './search-symbols-text';
 import { whatWasChecked } from './checks';
@@ -147,7 +148,7 @@ const LIFECYCLE_HOOKS: readonly string[] = [
 const ADDON_BLOCKED = 'An add-on has stopped every step of this run.';
 
 import { defaultEmbedder, memoryFileName, memoryWords, openMemory, type MemoryStore } from '../memory';
-import { heldShell, loginShell, shellBounds } from '../sandbox/shell';
+import { heldShell, loginShell, shellBounds, watchedShell, type RunShell } from '../sandbox/shell';
 import { Running, type RunningPiece } from '../running';
 import {
   collectAccounts,
@@ -680,6 +681,10 @@ export type GuardHooks = {
 
 /** Everything shell-side the Guard is made of, so a caller can hand the whole
  *  thing to whichever process is hosting the agent. */
+export type VerdictForCall = (
+  call: ToolCall,
+) => Promise<{ block: false } | { block: true; reason: string }>;
+
 export type Guarded = {
   relay: EventRelay;
   /** One call, judged. `undefined` is "let it run". */
@@ -871,9 +876,8 @@ export async function guardFor(options: CreateSessionOptions, hooks: GuardHooks)
     return saysAnswers(questions, answers);
   };
 
-  /** The verdict, in the two words a child can hear. Everything the Guard asks,
-   *  parks and withdraws stays on this side of the boundary; the child is told
-   *  only whether the call may run. */
+  /** The verdict in two words, for whoever only needs to know whether the call
+   *  may run. */
   const judge: VerdictForCall = async (call) => {
     const decided = await review(call);
     return decided === undefined ? { block: false } : { block: true, reason: decided.reason };
@@ -995,7 +999,7 @@ export type CreateSessionOptions = {
    * though somebody agreed is the failure this exists to prevent.
    */
   ask?: AskTheWindow;
-  /** Cancel one outstanding add-on dialog when its child runtime exits. */
+  /** Cancel one outstanding add-on dialog. */
   cancelAsk?: (requestId: string) => void;
   /**
    * Graphe's own standing block, asked for at the top of every model call.
@@ -1032,9 +1036,9 @@ export type CreateSessionOptions = {
   cancelBuild?: CancelBuild;
   /** Write that checklist in the first place. */
   makeChecklist?: MakeChecklist;
-  /** Whether this project's browser keeps what it is signed in to between
-   *  sittings. Asked each time, so turning it off takes effect at once. */
-  keepsBrowserLogins?: () => boolean;
+  /** Which browser this project drives: a clean one, one that keeps its
+   *  sign-ins, or the person's own. Asked each time. */
+  whichBrowser?: () => { logins: boolean; mine: boolean };
   /** Sites the driven browser may reach at all. Asked each time, so the list
    *  in Settings takes effect at once. Left out, the environment decides. */
   browserSites?: () => readonly string[];
@@ -1053,14 +1057,8 @@ export type CreateSessionOptions = {
   /** How long the advisor takes before answering. Left out, whatever is in the
    *  package's settings file stands. */
   advisorThinking?: ThinkingLevel | null;
-  /** Which process hosts this conversation's agent. Left out, the environment
-   *  decides and then `in-process`, which is what every copy of the app has
-   *  always done — see `runtimeChoice` in `./child-session`. */
-  runtime?: 'child' | 'in-process';
-  /** This conversation's process was given back because nothing was being
-   *  asked of it. The runtime is gone until the next prompt starts another
-   *  one, which the shell says on the shelf. Only ever called on the child
-   *  path, where a conversation really does have a process to give back. */
+  /** An agent's process was given back because nothing was being asked of it.
+   *  The next message starts it again. */
   onRuntimeUnloaded?: () => void;
 };
 
@@ -1279,10 +1277,6 @@ export type GrapheSession = {
    *  made it — an earlier sitting read back so the window can show it again
    *  (BACKLOG B1.1). Empty when this is a brand-new conversation. */
   readonly history: readonly AgentEvent[];
-  /** Refresh a hosted runtime's transcript before handing an already-live
-   *  conversation back to a newly loaded renderer. In-process sessions read
-   *  history live; child sessions keep a replay cache and implement this seam. */
-  refreshHistory?(): Promise<void>;
   /** Where this session is being written, so the window can mark which row in
    *  the shelf is the one on screen. Null when nothing is being kept. */
   readonly conversation: string | null;
@@ -2667,7 +2661,7 @@ const MOST_AFTER_SAYINGS = 3;
         }
         continue;
       }
-      const ran = await runHelper('/bin/sh', ['-c', command], {
+      const ran = await runLine(command, {
         folder: root,
         patience: VERIFY_PATIENCE,
       }).catch(() => null);
@@ -3337,7 +3331,7 @@ const MOST_AFTER_SAYINGS = 3;
         options.stepMoved,
         options.cancelBuild,
         options.makeChecklist,
-        options.keepsBrowserLogins,
+        options.whichBrowser,
         options.browserSites,
       );
 
@@ -3412,7 +3406,9 @@ const MOST_AFTER_SAYINGS = 3;
         folder: options.projectRoot,
         parts: () => {
           const config = pi.getShellConfig(settings.shell);
-          return { shell: config.shell, args: config.args };
+          // Pi hands Git's bash its command in a variable of its own. We put it on
+      // the line, so the arguments have to be the ones that expect it there.
+      return { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args };
         },
         writable: shellBounds(options.projectRoot, options.projectRoot).writable,
         // Only where nobody is watching. A conversation sets nothing, so the
@@ -3475,8 +3471,16 @@ const MOST_AFTER_SAYINGS = 3;
     }
   })();
   const localShell = pi.createLocalBashOperations({ shellPath: settings.shell }).exec;
+  // The runtime ends a Windows command by its first process alone.
+  const windowsShell = ((): RunShell | null => {
+    try {
+      return onWindows ? watchedShell(pi.getShellConfig(settings.shell).shell, localShell) : null;
+    } catch {
+      return null;
+    }
+  })();
   const fullAccessShell = loginShell(
-    process.env['SHELL'] ?? settings.shell ?? (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash'),
+    settings.shell !== undefined && onWindows ? settings.shell : personalShell(),
     localShell,
   );
   const shell = heldShell({
@@ -3490,9 +3494,11 @@ const MOST_AFTER_SAYINGS = 3;
       // A shell fed its command down a pipe is not one we can name on a command
       // line, so it runs unheld rather than wrongly.
       if (config.commandTransport === 'stdin') throw new Error('nothing to name');
-      return { shell: config.shell, args: config.args };
+      // Pi hands Git's bash its command in a variable of its own. We put it on
+      // the line, so the arguments have to be the ones that expect it there.
+      return { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args };
     },
-    plain: localShell,
+    plain: windowsShell ?? localShell,
     unrestrictedPlain: fullAccessShell,
     // Full access still starts it for real; the register is what knows it is
     // there, will not start a second copy of it, and can stop it afterwards.
@@ -3504,7 +3510,7 @@ const MOST_AFTER_SAYINGS = 3;
         const piece = await keptRunning.start({
           command,
           folder: cwd,
-          parts: { shell: config.shell, args: config.args },
+          parts: { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args },
           writable: shellBounds(options.projectRoot, options.projectRoot).writable,
           ...(options.noteServers === undefined ? {} : { noted: options.noteServers }),
           onChange: () => say({ type: 'running', pieces: keptRunning.list() }),
@@ -3572,7 +3578,7 @@ const MOST_AFTER_SAYINGS = 3;
           : options.fresh === true
             ? pi.SessionManager.create(options.projectRoot, options.sessionDir)
             : pi.SessionManager.continueRecent(options.projectRoot, options.sessionDir)
-        : pi.SessionManager.open(options.sessionPath);
+        : pi.SessionManager.open(options.sessionPath, dirname(options.sessionPath));
 
   let session;
   try {
@@ -3618,14 +3624,16 @@ const MOST_AFTER_SAYINGS = 3;
    *
    * The paths are resolved first, because a stack never names a symlink: Node
    * reports the real file it loaded, and on this platform `/tmp` and `/var` are
-   * both links. Compared unresolved, an add-on under one of them is an add-on
-   * nothing can name. */
-  const addonsKnown = await Promise.all(
-    discovered.map(async (one) => ({
-      where: await realpath(one.where).catch(() => one.where),
-      name: whoAt(one.where),
-    })),
-  );
+   * both links. Both spellings are kept: a loader given a Windows short name
+   * reports it back as it got it. */
+  const addonsKnown = (
+    await Promise.all(
+      discovered.map(async (one) => {
+        const real = await realpath(one.where).catch(() => one.where);
+        return [...new Set([real, one.where])].map((where) => ({ where, name: whoAt(one.where) }));
+      }),
+    )
+  ).flat();
   const whoNow = (): string | null => whoCalled(new Error().stack, addonsKnown);
 
   /**
@@ -4202,9 +4210,9 @@ const MOST_AFTER_SAYINGS = 3;
         void closeBrowser(
           options.projectRoot,
           undefined,
-          options.keepsBrowserLogins?.() === true && options.projectRoot !== undefined
-            ? browserFolder(agentDir, options.projectRoot)
-            : null,
+          options.whichBrowser === undefined || options.projectRoot === undefined
+            ? null
+            : browserHome(agentDir, options.projectRoot, options.whichBrowser()),
         );
       }
       // A standalone/in-memory session owns its servers. Desktop project

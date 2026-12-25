@@ -35,6 +35,10 @@
    of the window — so it starts at the glass with only its own breathing room. */
 .overview { padding-top: 0; }
 
+.overview__files {
+  padding: var(--space-3) var(--space-2) var(--space-4);
+}
+
 .overview__block {
   padding: var(--space-3) var(--space-4) var(--space-4);
   border-bottom: 1px solid var(--border);
@@ -62,7 +66,6 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.04em;
   color: var(--text-faint);
   transition:
     color var(--dur-micro) var(--ease-hover),
@@ -98,8 +101,6 @@
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 

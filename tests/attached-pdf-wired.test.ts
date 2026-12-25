@@ -23,10 +23,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import Composer from '../src/components/Composer';
 import { checkFile } from '../src/lib/attachments';
+import { shellSource } from './helpers/shell-source';
 
 const APP = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
 const PRELOAD = readFileSync(join(process.cwd(), 'electron/preload.ts'), 'utf8');
-const MAIN = readFileSync(join(process.cwd(), 'electron/main.ts'), 'utf8');
+const MAIN = shellSource();
 
 beforeAll(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

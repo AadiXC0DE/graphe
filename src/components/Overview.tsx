@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactElement, useEffect, useRef, useState } from 'react';
-import Away from './Away';
+import { lazy, Suspense, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import Away, { hasAway } from './Away';
 import Waiting from './Waiting';
 import CostMeter from './CostMeter';
 import History from './History';
@@ -110,17 +110,17 @@ export function saysStanding(found: Fetched): string {
   const upstream = found.upstream ?? 'origin';
   switch (found.state) {
     case 'no-remote':
-      return 'No remote named origin. This project is only here.';
+      return 'No remote named origin.';
     case 'detached':
-      return 'Detached HEAD, so there is no branch to fetch onto.';
+      return 'Detached HEAD, so there is nothing to fetch onto.';
     case 'no-upstream':
-      return `${found.branch ?? 'This branch'} tracks nothing on origin.`;
+      return 'No upstream branch.';
     case 'ahead':
       return `${commits(found.ahead)} ahead of ${upstream}, none behind.`;
     case 'behind':
       return `${commits(found.behind)} behind ${upstream}.`;
     case 'diverged':
-      return `Diverged from ${upstream}: ${commits(found.ahead)} ahead, ${String(found.behind)} behind. A merge or a rebase is yours to make.`;
+      return `Diverged from ${upstream}: ${commits(found.ahead)} ahead, ${String(found.behind)} behind. Merge or rebase to bring them together.`;
     case 'up-to-date':
       return `Up to date with ${upstream}.`;
   }
@@ -226,6 +226,12 @@ export type OverviewView = {
 };
 
 type Props = {
+  /** The project as a tree, drawn in a tab of its own. Left out, there is no
+   *  such tab. */
+  files?: ReactNode;
+  /** Which reading is in front, when whoever draws this wants to say. */
+  tab?: PanelTab;
+  onTab?: (tab: PanelTab) => void;
   view: OverviewView;
   /** Every one of these takes the project it is about, by folder name, when
    *  this folder holds several. Left out means the folder itself, which is
@@ -324,12 +330,13 @@ const MADE_ICONS: Readonly<Record<Artifact['kind'], ReactElement>> = {
  *  of what the work looked like; the thread is the archive. */
 const WINDOW = 6;
 
-type TabId = 'work' | 'history';
+export type PanelTab = 'work' | 'files' | 'history';
 
-/** Two questions, in the order they get asked: what is happening, and what can
- *  I go back to. */
-const TABS: readonly { id: TabId; name: string }[] = [
+/** Three questions, in the order they get asked: what is happening, what is in
+ *  here, and what can I go back to. */
+const EVERY_TAB: readonly { id: PanelTab; name: string }[] = [
   { id: 'work', name: 'Work' },
+  { id: 'files', name: 'Files' },
   { id: 'history', name: 'History' },
 ];
 
@@ -343,6 +350,9 @@ const TABS: readonly { id: TabId; name: string }[] = [
  * furniture that moves every time you look at it is furniture in the way.
  */
 export default function Overview({
+  files,
+  tab: askedTab,
+  onTab,
   view,
   onPutBack,
   onName,
@@ -426,7 +436,10 @@ export default function Overview({
 
   /* Which band of the panel is in front. Bands used to stack into one column
      that only got longer; now each has a home and nothing is buried. */
-  const [tab, setTab] = useState<TabId>('work');
+  const [ownTab, setOwnTab] = useState<PanelTab>('work');
+  const TABS = files === undefined ? EVERY_TAB.filter((one) => one.id !== 'files') : EVERY_TAB;
+  const tab = askedTab ?? ownTab;
+  const setTab = onTab ?? setOwnTab;
   /* Kept per machine: what somebody folded away stays folded. */
   const [lookedUpOpen, setLookedUpOpen] = useState(() => {
     try {
@@ -802,19 +815,33 @@ export default function Overview({
         </section>
       )}
 
-      <section className="overview__block">
-        <Away
-          away={view.away}
-          now={view.clock}
-          busy={busy}
-          onKeep={onKeepAway}
-          onDrop={onDropAway}
-          onAnswer={onAnswerAway}
-          onSay={onSayToAway}
-        />
-      </section>
+      {hasAway(view.away) ? (
+        <section className="overview__block">
+          <Away
+            away={view.away}
+            now={view.clock}
+            busy={busy}
+            onKeep={onKeepAway}
+            onDrop={onDropAway}
+            onAnswer={onAnswerAway}
+            onSay={onSayToAway}
+          />
+        </section>
+      ) : null}
 
       </div>
+
+      {files === undefined ? null : (
+        <div
+          role="tabpanel"
+          id="overview-panel-files"
+          className="overview__files"
+          aria-labelledby="overview-tab-files"
+          hidden={tab !== 'files'}
+        >
+          {files}
+        </div>
+      )}
 
       <div role="tabpanel" id="overview-panel-history" aria-labelledby="overview-tab-history" hidden={tab !== 'history'}>
       <div className="overview__timeline">

@@ -41,7 +41,7 @@ import * as noted from '../../share/spawned';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 // One line on purpose: the boundary test in tests/adapter.test.ts reads the
@@ -73,7 +73,7 @@ import {
   type CheckVerdict,
   type ProjectCheck,
 } from './checks';
-import { browserFolder, browserTools } from './computer';
+import { browserHome, browserTools } from './computer';
 import { desktopHere, desktopTools } from './desktop';
 import { SEARCH_PROVIDERS, chainSearch, formatSearch } from './search';
 import { ceilingWords, fleet, MOST_AT_ONCE } from '../../cost/fleet';
@@ -1091,12 +1091,14 @@ export function boundaryNote(facts: BoundaryFacts): string | null {
 function helperBounds(
   cwd: string,
   agentDir: string,
+  runner: string,
   through?: number,
-): { writable: string[]; reach: 'secure'; through?: number } {
+): { writable: string[]; readable: string[]; reach: 'secure'; through?: number } {
   const writable = agentDir === '' ? [cwd] : [cwd, agentDir];
+  const readable = [dirname(runner)];
   return through === undefined
-    ? { writable, reach: 'secure' }
-    : { writable, reach: 'secure', through };
+    ? { writable, readable, reach: 'secure' }
+    : { writable, readable, reach: 'secure', through };
 }
 
 /**
@@ -1209,7 +1211,7 @@ async function runSubagent(
   const through = gate !== null && gate.open ? gate.port : undefined;
 
   const runner = subagentRunner();
-  const bound = await hold(process.execPath, [runner], helperBounds(cwd, job.agentDir, through));
+  const bound = await hold(process.execPath, [runner], helperBounds(cwd, job.agentDir, runner, through));
   boundary.asked = bound.held;
   if (!bound.held) boundary.because = bound.sentence;
   if (signal?.aborted || watching?.stopped?.()) {
@@ -2501,9 +2503,9 @@ export const grapheTools = (
   stepMoved?: StepMoved | null,
   cancelBuild?: CancelBuild | null,
   makeChecklist?: MakeChecklist | null,
-  /** Whether this project's browser keeps what it is signed in to. Asked each
-   *  time rather than read once, so turning it off takes effect at once. */
-  keepsBrowserLogins?: () => boolean,
+  /** Which browser this project drives. Asked each time rather than read once,
+   *  so changing it takes effect at once. */
+  whichBrowser?: () => { logins: boolean; mine: boolean },
   /** Sites the driven browser may reach at all. Asked each time, so the list
    *  in Settings takes effect at once. Left out, the environment decides. */
   browserSites?: () => readonly string[],
@@ -2520,7 +2522,7 @@ export const grapheTools = (
     ...browserTools(
       projectRoot,
       undefined,
-      () => (keepsBrowserLogins?.() === true ? browserFolder(agentDir, projectRoot) : null),
+      () => (whichBrowser === undefined ? null : browserHome(agentDir, projectRoot, whichBrowser())),
       browserSites,
     ),
   ];

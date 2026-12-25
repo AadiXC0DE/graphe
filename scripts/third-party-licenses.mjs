@@ -44,6 +44,8 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './tools.mjs';
+import { NEVER_LOADED } from './what-ships.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outFile = join(root, 'THIRD-PARTY-LICENSES.md');
@@ -167,6 +169,8 @@ export async function collect(rootDir = root) {
 
   while (queue.length > 0) {
     const wanted = queue.shift();
+    // Left out of the bundle, and a different binary on every system.
+    if (NEVER_LOADED.some((dead) => wanted.name === dead || wanted.name.startsWith(dead))) continue;
     const resolved = await resolvePackageDir(wanted.name, wanted.from);
     if (resolved === null) {
       // Legitimate for an optional dependency built for another platform.
@@ -285,7 +289,7 @@ export function render(collected, at = new Date(), lock = 'unknown') {
 
 /* -------------------------------------------------------------------------- */
 
-if (process.argv[1] !== undefined && import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const lock = await lockFingerprint();
   const existing = await readFile(outFile, 'utf8').catch(() => '');
   const sameTree = fingerprintIn(existing) === lock;

@@ -36,7 +36,7 @@ async function scratch(): Promise<string> {
 }
 
 afterAll(async () => {
-  for (const dir of made) await rm(dir, { recursive: true, force: true });
+  for (const dir of made) await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 describe('a listing says what it was read from', () => {

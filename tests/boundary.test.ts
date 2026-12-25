@@ -42,7 +42,7 @@ async function newFolder(): Promise<string> {
 }
 
 afterAll(() => {
-  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+  for (const folder of made) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 function run(command: string, args: readonly string[]): Promise<number> {
@@ -186,8 +186,12 @@ describe('what the rules say', () => {
 });
 
 describe('the same rules on Linux', () => {
-  it('reads the whole disk, writes only its folder, and drops the network', () => {
-    const args = bubblewrapArgs(bounds(), '/bin/echo', ['hello']);
+  it('reads the system, writes only its folder, and drops the network', () => {
+    const args = bubblewrapArgs(bounds(), '/bin/echo', ['hello'], {
+      home: '/Users/mira',
+      at: () => 'folder',
+      keysIn: () => [],
+    });
     expect(args.join(' ')).toContain('--ro-bind / /');
     expect(args.join(' ')).toContain(`--bind ${PROJECT} ${PROJECT}`);
     expect(args).toContain('--unshare-net');
@@ -264,7 +268,7 @@ describe('when it cannot be applied', () => {
     }
   });
 
-  it('refuses to pretend when there is nowhere to bind', async () => {
+  it.skipIf(process.platform === 'win32')('refuses to pretend when there is nowhere to bind', async () => {
     const bound = await hold('/bin/sh', [], { writable: ['/no/such/folder/anywhere'], reach: 'nothing' });
     expect(bound.held).toBe(false);
     if (bound.held) return;

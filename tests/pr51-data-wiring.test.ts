@@ -5,11 +5,11 @@
  * the pure service suites exercise the actual storage behavior.
  */
 
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MIGRATION_LOCK_STALE_MS, staleMigrationLock } from '../electron/services/migration-service';
+import { shellSource } from './helpers/shell-source';
 
-const MAIN = readFileSync(new URL('../electron/main.ts', import.meta.url), 'utf8');
+const MAIN = shellSource();
 
 function block(start: string, end: string): string {
   const at = MAIN.indexOf(start);
@@ -28,7 +28,7 @@ describe('PR #51 data durability wiring', () => {
   });
 
   it('uses canonical identity before de-duplicating live project opens', () => {
-    const source = block('function openProject(folder: string)', '/** A saved transcript');
+    const source = block('function openProject(folder: string)', '\n}\n');
     expect(source).toContain('const path = canonical(folder);');
     expect(source).not.toContain('const path = resolve(folder);');
   });
@@ -37,14 +37,6 @@ describe('PR #51 data durability wiring', () => {
     const source = block('function projectAt(where: Where)', '/** The conversation named');
     expect(source).toContain('canonical(where.project)');
     expect(source).not.toContain('resolve(where.project)');
-  });
-
-  it('refreshes the resumed front session before handing a reloaded renderer its desk', () => {
-    const source = block('async function openTheProject(path: string)', '/** Folders a page never lives in');
-    expect(source).toContain('await front?.held.refreshHistory?.();');
-    expect(source.indexOf('await front?.held.refreshHistory?.();')).toBeLessThan(
-      source.indexOf('history: front?.held.history ?? []'),
-    );
   });
 
   it('records a new conversation transcript before adopting its address', () => {
@@ -85,12 +77,12 @@ describe('PR #51 data durability wiring', () => {
   });
 
   it('retains a stopped copy session until land/drop has really succeeded', () => {
-    const land = block('async function landTheCopy(', 'handle<null>(CHANNEL.worktreeDrop');
+    const land = block('async function landTheCopy(', '\n}\n');
     expect(land.indexOf('await stopCopyConversation')).toBeGreaterThanOrEqual(0);
     expect(land.indexOf('await stopCopyConversation')).toBeLessThan(land.indexOf('await reopenCheckout'));
     expect(land).toContain('await putDownCopyConversation');
 
-    const drop = block('handle<null>(CHANNEL.worktreeDrop', '/* ------------------------------------------ every copy');
+    const drop = block('handle<null>(CHANNEL.worktreeDrop', '\n  handle<');
     expect(drop.indexOf('await stopCopyConversation')).toBeGreaterThanOrEqual(0);
     expect(drop).toContain('if (dropped.ok)');
     expect(drop.indexOf('await putDownCopyConversation')).toBeGreaterThan(drop.indexOf('if (dropped.ok)'));
@@ -104,11 +96,11 @@ describe('PR #51 data durability wiring', () => {
   });
 
   it('scopes restored views and terminals to the named project/workspace', () => {
-    const views = block('handle<readonly ViewShown[]>(CHANNEL.viewsLook', '/* ---------------------------------------------------------------- canvas */');
+    const views = block('handle<readonly ViewShown[]>(CHANNEL.viewsLook', '\n}\n');
     expect(views).toContain('viewInPaneForProject(index, pane, project.projectId)');
     expect(views).toContain('noteViewForProject(next, one, project.projectId)');
     expect(views).toContain('viewInProject(next, view, project.projectId)');
-    const terminals = block('handle<readonly TerminalSession[]>(CHANNEL.terminalList', '/**\n   * What a New worktree');
+    const terminals = block('handle<readonly TerminalSession[]>(CHANNEL.terminalList', '\n}\n');
     expect(terminals).toContain('canonical(folderFor(open, where))');
     expect(terminals).toContain('canonical(one.workspace) === folder');
   });

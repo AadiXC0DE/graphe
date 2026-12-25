@@ -62,7 +62,7 @@ describe('the hint for a large project', () => {
     try {
       expect(await hintForLargeRepo(repo, realGit)).toBeNull();
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -87,7 +87,7 @@ describe('the hint for a large project', () => {
     try {
       expect(await hintForLargeRepo(folder, realGit)).toBeNull();
     } finally {
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 
@@ -98,7 +98,7 @@ describe('the hint for a large project', () => {
       await hintForLargeRepo(repo, realGit);
       expect((await realGit(['config', '--local', '--list'], repo)).stdout).toBe(before);
     } finally {
-      await rm(repo, { recursive: true, force: true });
+      await rm(repo, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
     }
   });
 });

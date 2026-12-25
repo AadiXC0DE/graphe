@@ -80,6 +80,18 @@ export function ago(at: number, now: number = Date.now()): string {
     : `${then.getDate()} ${month} ${then.getFullYear()}`;
 }
 
+/** The same moment in the fewest characters, for a column that has a name to
+ *  show beside it: "now", "4m", "2h", "3d", then the date. */
+export function agoBriefly(at: number, now: number = Date.now()): string {
+  const since = now - at;
+  if (since < MINUTE) return 'now';
+  if (since < HOUR) return `${Math.floor(since / MINUTE)}m`;
+  if (since < DAY) return `${Math.floor(since / HOUR)}h`;
+  if (since < 7 * DAY) return `${Math.floor(since / DAY)}d`;
+  const then = new Date(at);
+  return `${then.getDate()} ${MONTHS[then.getMonth()] ?? ''}`;
+}
+
 /** The same thing, for a sentence that already has a preposition in front of it:
  *  "Put back to 2 minutes ago". */
 export function agoInSentence(at: number, now: number = Date.now()): string {

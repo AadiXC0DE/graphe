@@ -29,7 +29,7 @@ function startedHere(): boolean {
   const at = process.argv[1];
   if (at === undefined) return false;
   try {
-    return realpathSync(at) === realpathSync(fileURLToPath(import.meta.url));
+    return realpathSync.native(at) === realpathSync.native(fileURLToPath(import.meta.url));
   } catch {
     return false;
   }

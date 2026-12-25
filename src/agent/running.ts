@@ -28,6 +28,9 @@
 import * as noted from '../share/spawned';
 import { spawn, type ChildProcess } from 'node:child_process';
 
+import { endTree, endTreeNow, listeningPort } from '../platform/processes';
+import { onWindows } from '../platform/path';
+import { seenOut } from '../platform/program';
 import { portEnv } from '../work/ports';
 import { capsNow } from '../work/capacity';
 import { worthShowing, type Answered } from '../lib/showable';
@@ -35,7 +38,7 @@ import { hold } from './sandbox';
 import type { Bounds } from './sandbox/profile';
 import type { RunningPiece } from './types';
 
-export type { RunningPiece, RunState } from './types';
+export type { RunningPiece } from './types';
 
 /** How much of a server's talking to keep. Enough to see why it would not
  *  start; far short of a log file. */
@@ -79,39 +82,6 @@ export function addressIn(output: string): string | null {
     found = `http://${where}:${port}${path === '/' ? '' : path}`;
   }
   return found;
-}
-
-/**
- * The port a process is actually listening on, asked of the computer.
- *
- * Reading the address out of what a server prints is a guess about somebody
- * else's banner, and it fails in a way nobody can see: Python buffers its one
- * line when it is not attached to a terminal, so the address never arrives at
- * all and the piece sits there with no way to open it. Others print a path, a
- * proxy, or nothing.
- *
- * So this asks the operating system instead. It answers for anything that
- * listens — a Rails server, a Go binary, something nobody has thought of —
- * without knowing what any of them print.
- *
- * Null when nothing is listening yet, which is the ordinary answer for a
- * worker or a watcher and not a failure.
- */
-export async function listeningPort(pid: number): Promise<number | null> {
-  const { execFile } = await import('node:child_process');
-  return new Promise((resolve) => {
-    // The child is a shell that started the real thing, so the whole group is
-    // asked about rather than the one process we happen to hold.
-    execFile(
-      'lsof',
-      ['-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-g', String(pid), '-Fn'],
-      { timeout: 4000 },
-      (_error, out) => {
-        const ports = [...String(out).matchAll(/^n.*:(\d{2,5})$/gm)].map((one) => Number(one[1]));
-        resolve(ports.length === 0 ? null : (ports[0] as number));
-      },
-    );
-  });
 }
 
 /**
@@ -304,7 +274,7 @@ export class Running {
 
     const [program, ...args] = bound.held
       ? [bound.command, ...bound.args]
-      : [options.parts.shell, ...options.parts.args, options.command];
+      : [options.parts.shell, ...options.parts.args, seenOut(options.parts.shell, options.command)];
     if (!bound.held) {
       entry.said = `${bound.sentence}\n`;
     }
@@ -329,7 +299,7 @@ export class Running {
     noted.started({ pid: child.pid, what: options.command, kind: 'server' });
     child.once('exit', () => noted.ended(child.pid));
     if (child.pid !== undefined) options.noted?.began(child.pid, options.command);
-    const abort = (): void => end(child, entry.ended);
+    const abort = (): void => end(child, entry.piece.since, entry.ended);
     if (wasAborted()) abort();
     else options.signal?.addEventListener('abort', abort, { once: true });
 
@@ -407,7 +377,7 @@ export class Running {
     const entry = this.#entries.get(id);
     if (entry === undefined) return false;
     if (entry.piece.state === 'stopped' || entry.child === null) return true;
-    end(entry.child, entry.ended);
+    end(entry.child, entry.piece.since, entry.ended);
     await Promise.race([
       entry.ended,
       new Promise<void>((resolve) => setTimeout(resolve, STOP_WAIT_MS)),
@@ -418,6 +388,7 @@ export class Running {
     if (latest !== undefined && latest.piece.state !== 'stopped') {
       latest.piece.state = 'stopped';
       latest.piece.exitCode = null;
+      if (onWindows) latest.child?.kill();
       latest.child = null;
       latest.resolveEnded();
     }
@@ -426,6 +397,8 @@ export class Running {
 
   /** Stop everything and forget it. The project is closing. */
   stopAll(): void {
+    // Windows has no polite way, and one request for all of them is quicker.
+    if (onWindows) return this.stopAllNow();
     this.#closed = true;
     for (const id of [...this.#entries.keys()]) void this.stop(id);
     this.#entries.clear();
@@ -442,8 +415,12 @@ export class Running {
    */
   stopAllNow(): void {
     this.#closed = true;
+    endTreeNow(
+      ...[...this.#entries.values()].flatMap((entry) =>
+        entry.child?.pid === undefined ? [] : [{ pid: entry.child.pid, since: entry.piece.since }],
+      ),
+    );
     for (const entry of this.#entries.values()) {
-      endNow(entry.child);
       entry.child = null;
       entry.piece.state = 'stopped';
       entry.resolveEnded();
@@ -481,54 +458,19 @@ function settled(entry: Entry, patience: number): Promise<void> {
 /** A polite server should be gone almost immediately. Half a second still gives
  * cleanup hooks time to run, while keeping Stop perceptibly instant. */
 const FORCE_AFTER_MS = 500;
-const STOP_WAIT_MS = 1500;
+/** Only ever waited out by something that will not go. Windows has to be asked
+ *  what a server started before any of it can be ended. */
+const STOP_WAIT_MS = onWindows ? 10_000 : 1500;
 
-/** End a process group now, with no grace period and no timer to depend on.
- *  For quit, where there is no later. */
-function endNow(child: ChildProcess | null): void {
-  if (child === null || child.pid === undefined) return;
-  const group = process.platform !== 'win32';
-  for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
-    try {
-      if (group) process.kill(-child.pid, signal);
-      else child.kill(signal);
-    } catch {
-      try {
-        child.kill(signal);
-      } catch {
-        // Already gone, which is the result asked for.
-      }
-    }
-  }
-}
-
-/** End a process group, politely and then not. Killing the shell alone leaves
- * the server it started behind, which is how a port stays busy after a stop. */
-function end(child: ChildProcess | null, ended?: Promise<void>): void {
-  if (child === null || child.pid === undefined) return;
-  const hardStop = (): void => {
-    try {
-      if (process.platform !== 'win32') process.kill(-child.pid!, 'SIGKILL');
-      else child.kill('SIGKILL');
-    } catch {
-      try {
-        child.kill('SIGKILL');
-      } catch {
-        // It already went, which is the result Stop wanted.
-      }
-    }
-  };
-  try {
-    if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
-    else child.kill('SIGTERM');
-  } catch {
-    try {
-      child.kill('SIGTERM');
-    } catch {
-      // It may have gone between the check and the signal.
-    }
-  }
-  const hard = setTimeout(hardStop, FORCE_AFTER_MS);
+/** End it and everything it started, politely and then not. Killing the shell
+ *  alone leaves the server behind, which is how a port stays busy. */
+function end(child: ChildProcess | null, since: number, ended?: Promise<void>): void {
+  const pid = child?.pid;
+  if (pid === undefined) return;
+  endTree({ pid, since }, 'SIGTERM');
+  // There is no polite way on Windows, so the first was already the last.
+  if (onWindows) return;
+  const hard = setTimeout(() => endTree({ pid, since }, 'SIGKILL'), FORCE_AFTER_MS);
   hard.unref?.();
   void ended?.then(() => clearTimeout(hard));
 }

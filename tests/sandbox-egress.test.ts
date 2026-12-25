@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { boundaryHere, hold } from '../src/agent/sandbox';
 import { doorwayEnvironment, hostAllowed, hostsFor, openDoorway, reachableHosts } from '../src/agent/sandbox/egress';
-import { bubblewrapArgs, privatePlaces, seatbeltProfile, type Bounds } from '../src/agent/sandbox/profile';
+import { bubblewrapArgs, privatePlaces, seatbeltProfile, type Bounds, type Disk } from '../src/agent/sandbox/profile';
 import { heldShell } from '../src/agent/sandbox/shell';
 
 const closing: (() => Promise<void> | void)[] = [];
@@ -306,14 +306,23 @@ describe('addresses read off the connected providers', () => {
 /* The Linux boundary, asserted where there is no Linux                        */
 /* ========================================================================== */
 
-/* The four tests that actually spawn the boundary only run on macOS, which is
-   where the product ships. These read the arguments instead, so a change that
-   would leave a Linux build with no boundary at all fails on any machine. */
+/* These read the arguments, so a change that would leave a Linux build with no
+   boundary at all fails on any machine. */
 describe('the arguments that put a command inside bubblewrap', () => {
   const home = '/home/mira';
   const folder = '/home/mira/project';
+  const disk = (at: (path: string) => 'folder' | 'file' | null = () => 'folder', keys: readonly string[] = []): Disk => ({
+    home,
+    at,
+    keysIn: () => keys,
+  });
   const args = (bounds: Partial<Bounds> = {}): string[] =>
-    bubblewrapArgs({ writable: [folder], reach: 'secure', private: privatePlaces(home), ...bounds }, '/bin/sh', ['-c', 'ls']);
+    bubblewrapArgs(
+      { writable: [folder], reach: 'secure', private: privatePlaces(home), ...bounds },
+      '/bin/sh',
+      ['-c', 'ls'],
+      disk(),
+    );
 
   it('binds the folder for writing and the rest of the disk read-only', () => {
     const said = args();
@@ -328,6 +337,29 @@ describe('the arguments that put a command inside bubblewrap', () => {
     }
     // Keys kept inside the project are covered on this boundary too.
     expect(said).toContain(`--tmpfs ${folder}/.ssh`);
+  });
+
+  it('covers only what is there, because a missing one stops the command starting', () => {
+    const said = bubblewrapArgs(
+      { writable: [folder], reach: 'secure', private: [`${home}/.ssh`, `${home}/.netrc`, `${home}/.aws`] },
+      '/bin/sh',
+      [],
+      disk((path) => (path === `${home}/.ssh` ? 'folder' : /\.(?:netrc|pem)$/.test(path) ? 'file' : null), [`${folder}/server.pem`]),
+    ).join(' ');
+    expect(said).toContain(`--tmpfs ${home}/.ssh`);
+    expect(said).toContain(`--ro-bind /dev/null ${home}/.netrc`);
+    expect(said).toContain(`--ro-bind /dev/null ${folder}/server.pem`);
+    expect(said).not.toContain('.aws');
+    expect(said).not.toContain(`${folder}/.ssh`);
+  });
+
+  it('empties the home folder, puts the runtimes back, and will not pretend to keep a write there', () => {
+    const said = bubblewrapArgs({ writable: [folder], reach: 'secure' }, '/bin/sh', [], disk()).join(' ');
+    expect(said).toContain(`--tmpfs ${home} `);
+    expect(said).toContain(`--ro-bind ${home}/.nvm ${home}/.nvm`);
+    expect(said.indexOf(`--tmpfs ${home} `)).toBeLessThan(said.indexOf(`--bind ${folder}`));
+    expect(said).toContain(`--remount-ro ${home}`);
+    expect(said).toContain('--unshare-pid');
   });
 
   it('takes the network away only when nothing at all may be reached', () => {
@@ -348,7 +380,7 @@ describe('the arguments that put a command inside bubblewrap', () => {
   });
 
   it('names a folder once, however many times it was handed in', () => {
-    const said = bubblewrapArgs({ writable: [folder, `${folder}/`, folder], reach: 'secure' }, '/bin/sh', []);
+    const said = bubblewrapArgs({ writable: [folder, `${folder}/`, folder], reach: 'secure' }, '/bin/sh', [], disk());
     expect(said.filter((one) => one === folder)).toHaveLength(2);
   });
 });

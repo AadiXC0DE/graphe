@@ -3,6 +3,7 @@ import type { RecentProject } from '../lib/ipc';
 import { formatMoney } from '../cost/money';
 import { ago } from '../lib/when';
 import './ProjectPicker.css';
+import { keyed } from '../lib/here';
 
 type Props = {
   projects: readonly RecentProject[];
@@ -162,22 +163,15 @@ export default function ProjectPicker({
           <div className="picker__mark" aria-hidden="true">
             <svg width="48" height="48" viewBox="0 0 40 40" fill="none">
               <rect width="40" height="40" rx="12" className="picker__markfill" />
-              {/* Node + edge: a G that is also a small graph. */}
-              <circle cx="14" cy="20" r="3.2" className="picker__markink" />
-              <circle cx="26" cy="13" r="2.4" className="picker__markink" />
-              <circle cx="26" cy="27" r="2.4" className="picker__markink" />
               <path
-                d="M16.6 18.4 23.8 14.2M16.6 21.6 23.8 25.8"
+                d="M27.1 12.4A10.4 10.4 0 1 0 30.4 20h-4.3"
                 className="picker__markline"
-                strokeWidth="1.6"
+                strokeWidth="2.9"
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <path
-                d="M20.5 20h6.2"
-                className="picker__markline"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
+              <circle cx="27.1" cy="12.4" r="2.7" className="picker__markink" />
+              <circle cx="20.9" cy="20" r="2.9" className="picker__marknow" />
             </svg>
           </div>
           <p className="picker__product">Graphe</p>
@@ -248,7 +242,7 @@ export default function ProjectPicker({
       >
         <span>{firstRun ? SAYS.browseFirst : SAYS.browse}</span>
         <kbd className="picker__key" aria-hidden="true">
-          ⌘O
+          {keyed('mod+o')}
         </kbd>
       </button>
 

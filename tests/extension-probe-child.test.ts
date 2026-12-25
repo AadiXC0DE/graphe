@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-  for (const dir of made.splice(0)) await rm(dir, { recursive: true, force: true });
+  for (const dir of made.splice(0)) await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 async function scratch(): Promise<string> {

@@ -30,7 +30,7 @@ function scratch(what: string): string {
 }
 
 afterAll(() => {
-  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -128,6 +128,9 @@ describe('names nobody wants twice', () => {
 
 type OurTool = { name: string; label: string; description: string };
 
+/** Pi will not register a tool that does not say what it takes. */
+const TAKES_NOTHING = { type: 'object', properties: {} } as const;
+
 /** One add-on, as the loader reads one: a factory handed Pi's own API, and what
  *  that add-on is called on screen. Two of them can be called the same — a
  *  global `~/.pi/extensions/lsp` and a project-local one both read as `lsp` —
@@ -139,7 +142,7 @@ function bridgeAdding(addon: Addon): { name: string; factory: (api: unknown) => 
     name: addon.where,
     factory: (api) => {
       const register = (api as { registerTool?: (tool: unknown) => void }).registerTool;
-      for (const tool of addon.tools) register?.call(api, tool);
+      for (const tool of addon.tools) register?.call(api, { ...tool, parameters: TAKES_NOTHING });
     },
   };
 }

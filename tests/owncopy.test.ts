@@ -24,13 +24,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { keepAsking, offersOwnCopy, OWN_COPY_WORDS, ownCopyWhere } from '../src/lib/owncopy';
+import { shellSource } from './helpers/shell-source';
 
 const HERE = '/one/conversation';
 const OTHER = '/another/conversation';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-const MAIN = read('../electron/main.ts');
+const MAIN = shellSource();
 const SIDEBAR = read('../src/components/Sidebar.tsx');
 
 /**

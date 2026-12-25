@@ -184,6 +184,14 @@ describe('the answer, read', () => {
     expect(advice(ADVISOR_ANSWERED, 'Advisor (x/y)\n\nA queue.')?.long).toBe(false);
   });
 
+  it('takes the decision out of the prose, so blocked never reads like proceed', () => {
+    const said = advice(ADVISOR_ANSWERED, 'Advisor (x/y)\n\n**Decision: blocked**\nThe tests were never run.');
+    expect(said?.verdict).toBe('blocked');
+    expect(said?.answer).toBe('The tests were never run.');
+    expect(advice(ADVISOR_ANSWERED, 'Decision: proceed. Ship it.')?.verdict).toBe('proceed');
+    expect(advice(ADVISOR_ANSWERED, 'The decision: proceed later.')?.verdict).toBeNull();
+  });
+
   it('reads nothing into the line while the question is still out', () => {
     expect(advice(ADVISOR_LABEL, 'Worker or queue?')).toBeNull();
     expect(advice(ADVISOR_ANSWERED, undefined)).toBeNull();
@@ -193,6 +201,7 @@ describe('the answer, read', () => {
   it('survives a reply that never named who gave it', () => {
     expect(advice(ADVISOR_ANSWERED, 'A queue.')).toEqual({
       model: null,
+      verdict: null,
       answer: 'A queue.',
       long: false,
     });

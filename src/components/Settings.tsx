@@ -71,6 +71,9 @@ type Props = {
   showMe: boolean;
   /** The browser this project drives keeps what it is signed in to. */
   keepLogins: boolean;
+  /** The agent works in the person's own Chrome instead of that one. */
+  myChrome?: boolean;
+  onToggleMyChrome?: () => void;
   /** What this project does without being asked, or null before it is read. */
   always: AlwaysDoes | null;
   /** The whole list, written back. Left off, the page is read only. */
@@ -293,6 +296,8 @@ export default function Settings({
   onToggleShowMe,
   keepLogins,
   onToggleKeepLogins,
+  myChrome = false,
+  onToggleMyChrome,
   always,
   onAlwaysWrite,
   editors = [],
@@ -672,6 +677,13 @@ export default function Settings({
         return (
           <li key={row.id} className={at}>
             {flip(row, keepLogins, onToggleKeepLogins)}
+          </li>
+        );
+
+      case 'my-chrome':
+        return (
+          <li key={row.id} className={at}>
+            {flip(row, myChrome, () => onToggleMyChrome?.(), onToggleMyChrome === undefined)}
           </li>
         );
 

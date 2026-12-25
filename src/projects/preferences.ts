@@ -57,6 +57,7 @@ export const defaultPreferences: Preferences = {
   kept: {},
   trusted: {},
   keptLogins: {},
+  myChrome: {},
   ceiling: null,
   theme: 'system',
   nameConversations: true,
@@ -118,6 +119,7 @@ function asPreferences(value: unknown): Preferences {
     kept: asKept(record['kept']),
     trusted: asTrusted(record['trusted']),
     keptLogins: asHeldBack(record['keptLogins']),
+    myChrome: asHeldBack(record['myChrome']),
     ceiling: asCeiling(record['ceiling']),
     theme: appearance.base,
     nameConversations: record['nameConversations'] !== false,
@@ -171,7 +173,7 @@ function asCeiling(value: unknown): Money | null {
  *  the next launch. Anything that is not a folder-name/boolean pair is dropped
  *  rather than refused — a preference that will not load is worse than one that
  *  loads short. */
-function asHeldBack(value: unknown): Readonly<Record<string, boolean>> {
+export function asHeldBack(value: unknown): Readonly<Record<string, boolean>> {
   const out: Record<string, boolean> = {};
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
     for (const [path, on] of Object.entries(value)) {

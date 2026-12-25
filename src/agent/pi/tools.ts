@@ -73,7 +73,7 @@ import {
   type CheckVerdict,
   type ProjectCheck,
 } from './checks';
-import { browserFolder, browserTools } from './computer';
+import { browserHome, browserTools } from './computer';
 import { desktopHere, desktopTools } from './desktop';
 import { SEARCH_PROVIDERS, chainSearch, formatSearch } from './search';
 import { ceilingWords, fleet, MOST_AT_ONCE } from '../../cost/fleet';
@@ -2501,9 +2501,9 @@ export const grapheTools = (
   stepMoved?: StepMoved | null,
   cancelBuild?: CancelBuild | null,
   makeChecklist?: MakeChecklist | null,
-  /** Whether this project's browser keeps what it is signed in to. Asked each
-   *  time rather than read once, so turning it off takes effect at once. */
-  keepsBrowserLogins?: () => boolean,
+  /** Which browser this project drives. Asked each time rather than read once,
+   *  so changing it takes effect at once. */
+  whichBrowser?: () => { logins: boolean; mine: boolean },
   /** Sites the driven browser may reach at all. Asked each time, so the list
    *  in Settings takes effect at once. Left out, the environment decides. */
   browserSites?: () => readonly string[],
@@ -2520,7 +2520,7 @@ export const grapheTools = (
     ...browserTools(
       projectRoot,
       undefined,
-      () => (keepsBrowserLogins?.() === true ? browserFolder(agentDir, projectRoot) : null),
+      () => (whichBrowser === undefined ? null : browserHome(agentDir, projectRoot, whichBrowser())),
       browserSites,
     ),
   ];

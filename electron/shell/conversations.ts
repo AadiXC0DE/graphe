@@ -25,7 +25,6 @@ import type {
   ThinkingLevel,
   WorkspaceTrouble,
 } from '../../src/lib/ipc';
-import { keepsLogins } from '../../src/projects/logins';
 import { dependenciesNotStarted } from '../../src/projects/setup';
 import type { Workspace } from '../../src/projects/workspaces';
 import {
@@ -60,7 +59,7 @@ import { continuations } from './continuations';
 import { forwardTo, type Speaking } from './forwarding';
 import { childRepoNotes, gitRunHereFor, headSha } from './git';
 import { cancelThePlan, layOutThePlan, stepMoved } from './plans';
-import { computerUseFacts, preferences, preferencesNow, trustsIn } from './preferences';
+import { computerUseFacts, preferences, preferencesNow, whichBrowser, trustsIn } from './preferences';
 import {
   conversationAt,
   type Held,
@@ -521,7 +520,7 @@ async function startConversationUnlocked(
       // The housekeeping at the end of a turn belongs to the end of the job,
       // not to the end of every round of a loop working a list down.
       jobAtRest: () => continuations.resting(open.path, from.address ?? ''),
-      keepsBrowserLogins: () => keepsLogins(preferencesNow?.all().keptLogins ?? {}, open.path),
+      whichBrowser: () => whichBrowser(open.path),
       browserSites: () => preferencesNow?.all().computerUse.browserSites ?? [],
       planMode: held.planMode,
       // One folder of transcripts for all projects, under the app's own data

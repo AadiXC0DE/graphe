@@ -14,7 +14,7 @@ import { PLAN_WORDS, decidedMessage, mayApproveWithoutAsking, type PlanDecision 
 import { NOTHING_WATCHED, watching, type Watched } from "./preview/watching";
 import { liveFrames } from "./preview/live";
 import { whenHidden } from "./lib/onscreen";
-import { keepsLogins } from "./projects/logins";
+import { keepsLogins, usesMyChrome } from "./projects/logins";
 import { defaultComputerUse } from "./work/computeruse";
 import { actionAt, chordFor, readActions, type Bindings, type Chord } from "./lib/actions";
 import { saysChord } from "./lib/keys";
@@ -741,6 +741,7 @@ function Conversation() {
     thinking: {},
     kept: {},
     keptLogins: {},
+    myChrome: {},
     ceiling: null,
     theme: 'system',
     nameConversations: true,
@@ -6147,6 +6148,16 @@ function Conversation() {
           terminals={appsHere.terminals}
           opensIn={{ editor: preferences.editor, terminal: preferences.terminal }}
           onOpensIn={changeOpensIn}
+          myChrome={usesMyChrome(preferences.myChrome, desk?.path)}
+          onToggleMyChrome={() => {
+            const path = desk?.path;
+            if (path === undefined) return;
+            const next = { ...preferences.myChrome, [path]: !usesMyChrome(preferences.myChrome, path) };
+            setPreferences((was) => ({ ...was, myChrome: next }));
+            void bridge.setPreference('myChrome', next).then((answer) => {
+              if (answer.ok) setPreferences(answer.value);
+            });
+          }}
           keepLogins={keepsLogins(preferences.keptLogins, desk?.path)}
           onToggleKeepLogins={() =>
             changeKeepLogins(!keepsLogins(preferences.keptLogins, desk?.path))

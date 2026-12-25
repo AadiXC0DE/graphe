@@ -320,10 +320,21 @@ export function isAdvisor(label: string): boolean {
 /** More than a feed line holds, so the row offers the rest. */
 const ADVICE_AT_A_GLANCE = 180;
 
+/** The three words the advisor's gate has to open with. */
+export type Verdict = 'proceed' | 'revise' | 'blocked';
+
+export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = {
+  proceed: 'Proceed',
+  revise: 'Revise',
+  blocked: 'Blocked',
+};
+
 export type Advice = {
   /** Which model answered, as its own account spells it, or null when the
    *  reply did not say. */
   model: string | null;
+  /** What it decided, when it was asked to decide. */
+  verdict: Verdict | null;
   answer: string;
   /** Whether there is more of it than the row shows at rest. */
   long: boolean;
@@ -340,10 +351,14 @@ export function advice(label: string, said: string | undefined): Advice | null {
   if (label !== ADVISOR_ANSWERED || said === undefined) return null;
   const [first = '', ...rest] = said.split('\n');
   const who = /^Advisor \(([^)]+)\)$/.exec(first.trim());
-  const answer = unmarked((who === null ? said : rest.join('\n')).trim());
-  if (answer === '') return null;
+  const whole = unmarked((who === null ? said : rest.join('\n')).trim());
+  if (whole === '') return null;
+  const decided = /^Decision:\s*(proceed|revise|blocked)\b[.:]?\s*/i.exec(whole);
+  const verdict = (decided?.[1]?.toLowerCase() as Verdict | undefined) ?? null;
+  const answer = decided === null ? whole : whole.slice(decided[0].length);
   return {
     model: who?.[1] ?? null,
+    verdict,
     answer,
     long: answer.length > ADVICE_AT_A_GLANCE || answer.includes('\n'),
   };

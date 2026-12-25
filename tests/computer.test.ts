@@ -19,6 +19,8 @@ import {
   browserFolder,
   browserTools,
   keepingLogins,
+  MY_CHROME,
+  browserHome,
   fillArgs,
   isHandle,
   pressArgs,
@@ -138,6 +140,36 @@ describe('the words that go out to the program', () => {
     const args = browserArgs(['open'], both);
     expect(args).not.toContain('--profile');
     expect(args).toContain('--allowed-domains');
+  });
+
+  it('works in the person’s own Chrome only where they asked, in a tab of its own', () => {
+    expect(browserHome('/agent', ROOT, { logins: true, mine: false })).toContain('browsers');
+    expect(browserHome('/agent', ROOT, { logins: false, mine: false })).toBeNull();
+    const mine = browserHome('/agent', ROOT, { logins: true, mine: true });
+    expect(mine).toBe(MY_CHROME);
+    const args = browserArgs(['open'], setupFrom({}, ROOT, mine));
+    expect(args).toContain('--auto-connect');
+    expect(args).toContain('--pin-tab');
+    expect(args).not.toContain('--profile');
+    // A list of sites needs a clean browser, so it wins.
+    const held = setupFrom({ GRAPHE_BROWSER_HOSTS: 'example.com' }, ROOT, mine);
+    expect(browserArgs(['open'], held)).not.toContain('--auto-connect');
+  });
+
+  it('says how to let it in when Chrome is not accepting anybody, and fetches nothing', async () => {
+    const asked: string[] = [];
+    const host: BrowserHost = (_tool, args) => {
+      asked.push(args.join(' '));
+      if (args.includes('--version')) return Promise.resolve({ code: 0, out: '1', errors: '', said: '1' });
+      const out = JSON.stringify({ success: false, error: 'Could not find a running Chrome with remote debugging' });
+      return Promise.resolve({ code: 1, out, errors: '', said: out });
+    };
+    const open = browserTools(ROOT, host, () => MY_CHROME).find((one) => one.name === 'browser_open');
+    const said = await open
+      ?.execute('call-1', { url: 'https://example.com' }, undefined, undefined, undefined as never)
+      .then((one) => JSON.stringify(one.content), (cause: unknown) => String(cause));
+    expect(said).toContain('chrome://inspect');
+    expect(asked.some((one) => one.endsWith('install'))).toBe(false);
   });
 
   it('shows the window only when somebody asked to watch', () => {

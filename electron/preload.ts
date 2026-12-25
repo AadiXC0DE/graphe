@@ -51,6 +51,7 @@ import {
   type Page,
   type Pointed,
   type PlainPreference,
+  type PreferenceValue,
   type Preferences,
   type PromptAttachment,
   type PromptOptions,
@@ -619,7 +620,7 @@ const api: GrapheApi = {
     return ipcRenderer.invoke(CHANNEL.setOpensIn, which, name) as Promise<Result<Preferences>>;
   },
 
-  setPreference(which: PlainPreference, value: string | boolean | Preferences['customAgents']): Promise<Result<Preferences>> {
+  setPreference(which: PlainPreference, value: PreferenceValue): Promise<Result<Preferences>> {
     return ipcRenderer.invoke(CHANNEL.setPreference, which, value) as Promise<Result<Preferences>>;
   },
 

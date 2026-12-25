@@ -8,7 +8,7 @@ import ts from 'typescript'
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 
-const shipped = ['site', 'src', 'electron', 'notes/releases', 'README.md']
+const shipped = ['site', 'src', 'electron', 'skills', 'notes/releases', 'README.md']
 const skipDirs = new Set(['node_modules', '.git', 'dist', 'dist-electron', 'release', 'tests'])
 
 const EM = '—'

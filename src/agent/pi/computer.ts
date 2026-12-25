@@ -29,7 +29,7 @@ import { notHere, runHelper, type Ran } from '../../share/run';
 type ToolResult = Promise<AgentToolResult<unknown>>;
 
 /** Pinned: a version nobody chose is a change nobody reviewed. */
-export const BROWSER_PACKAGE = 'agent-browser@0.35.0';
+export const BROWSER_PACKAGE = 'agent-browser@0.45.1';
 
 /** Long enough for a cold start, short enough that a wedged one does not hold
  *  up a turn all afternoon. */
@@ -60,6 +60,10 @@ export const BROWSER_WORDS = {
     'This browser is held to a few named sites, and one held that way has to start clean every time, so it is not keeping what it is signed in to. Take the list of sites away if staying signed in matters more.',
   keeping:
     'This browser keeps what it is signed in to between sittings, so a site you have signed into once stays signed in.',
+  myChrome:
+    'This is the person’s own Chrome, with their own sign-ins. Work in the tab you opened and leave the others alone.',
+  cannotReach:
+    'Your Chrome is not accepting connections. Open chrome://inspect/#remote-debugging in it, turn on remote debugging and ask me again, or turn off “Use my Chrome” in Settings, Privacy.',
   nothingWrong:
     'Nothing since the page loaded: it has printed no messages, thrown no errors and every request came back.',
   notTheWeb:
@@ -151,6 +155,22 @@ export function keepingLogins(setup: Setup): { keeps: string | null; because: st
   return { keeps: setup.keeps, because: null };
 }
 
+/** Kept by nobody: the browser is the one the person already has open. Stands
+ *  where a folder would, because the two are the same choice. */
+export const MY_CHROME = 'my-chrome';
+
+const isMine = (setup: Setup): boolean => keepingLogins(setup).keeps === MY_CHROME;
+
+/** Which browser a project drives, from the two switches that decide it. */
+export function browserHome(
+  agentDir: string,
+  root: string | undefined,
+  which: { logins: boolean; mine: boolean },
+): string | null {
+  if (which.mine) return MY_CHROME;
+  return which.logins ? browserFolder(agentDir, root) : null;
+}
+
 /** One browser per project, named so it cannot be mistaken for somebody's own. */
 export function sessionFor(root?: string): string {
   const where = (root ?? '').trim();
@@ -173,7 +193,9 @@ export function browserArgs(command: readonly string[], setup: Setup): string[] 
   ];
   if (setup.hosts.length > 0) args.push('--allowed-domains', setup.hosts.join(','));
   const keeping = keepingLogins(setup).keeps;
-  if (keeping !== null) args.push('--profile', keeping, '--restore');
+  // Held to its own tab, so nothing it does lands on one of theirs.
+  if (keeping === MY_CHROME) args.push('--auto-connect', '--pin-tab');
+  else if (keeping !== null) args.push('--profile', keeping, '--restore');
   if (setup.watch) args.push('--headed');
   return [...args, ...command];
 }
@@ -421,6 +443,7 @@ function noted(text: string, note: string | null): AgentToolResult<unknown> {
 function said(setup: Setup): string | null {
   const keeping = keepingLogins(setup);
   if (keeping.because !== null) return keeping.because;
+  if (keeping.keeps === MY_CHROME) return BROWSER_WORDS.myChrome;
   return keeping.keeps === null ? null : BROWSER_WORDS.keeping;
 }
 
@@ -429,6 +452,11 @@ function said(setup: Setup): string | null {
  *  not fetching it at all costs the feature. */
 function wantsABrowser(text: string): boolean {
   return /chrome|chromium|browser.*(not|missing|find)|executable|agent-browser install/i.test(text);
+}
+
+/** Chrome is shut, or has not been told to accept anybody. */
+function cannotAttach(text: string): boolean {
+  return /auto-?connect|no running chrome|could not (?:find|connect)|failed to connect|connection refused|remote.debugging/i.test(text);
 }
 
 /**
@@ -489,7 +517,10 @@ export function browserTools(
     });
     if (options.signal?.aborted === true) throw new Error(BROWSER_WORDS.stopped);
     const answer = readAnswer(ran);
-    if (answer.ok || fetched || !wantsABrowser(answer.text)) return answer;
+    if (!answer.ok && isMine(setup()) && cannotAttach(answer.text)) {
+      return { ok: false, text: BROWSER_WORDS.cannotReach, data: null };
+    }
+    if (answer.ok || isMine(setup()) || fetched || !wantsABrowser(answer.text)) return answer;
     // No browser on this computer yet. Fetch one, once, and try the same thing
     // again — a person who asked for a page should get the page, not homework.
     fetched = true;
@@ -849,6 +880,10 @@ export async function closeBrowser(
   const run = host ?? defaultHost(tmpdir());
   const found = await findWay(run).catch(() => null);
   if (found === null) return;
+  // Leaving somebody's own browser means closing the tab opened in it first.
+  if (isMine(setup)) {
+    await run(found.tool, [...found.lead, ...browserArgs(['tab', 'close'], setup)], { patience: 30_000 }).catch(() => undefined);
+  }
   await run(found.tool, [...found.lead, ...browserArgs(['close'], setup)], {
     patience: 30_000,
   }).catch(() => undefined);

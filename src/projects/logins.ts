@@ -18,3 +18,12 @@ export function keepsLogins(
     ? false
     : kept[project] === true;
 }
+
+/** Whether this project's agent works in the person's own Chrome. Off until
+ *  somebody turns it on: it acts as them, with everything they are signed in to. */
+export function usesMyChrome(
+  mine: Readonly<Record<string, boolean>>,
+  project: string | null | undefined,
+): boolean {
+  return keepsLogins(mine, project);
+}

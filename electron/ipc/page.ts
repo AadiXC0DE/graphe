@@ -2,10 +2,9 @@
 
 import { shell } from 'electron';
 import { defaultAgentDir } from '../../src/agent/pi/adapter';
-import { browserFolder } from '../../src/agent/pi/computer';
+import { browserHome } from '../../src/agent/pi/computer';
 import { CHANNEL, whereIn } from '../../src/lib/ipc';
 import { asAddress, type Said, saidFrom } from '../../src/preview/tabs';
-import { keepsLogins } from '../../src/projects/logins';
 import { previewOf, stopWatching, watchTheBrowser } from '../shell/browser';
 import { folderFor } from '../shell/checkouts';
 import {
@@ -16,7 +15,7 @@ import {
   pageView,
   setPageProject,
 } from '../shell/page';
-import { preferencesNow } from '../shell/preferences';
+import { whichBrowser } from '../shell/preferences';
 import { projectAt } from '../shell/projects';
 import { done, fail, NOT_THIS_PAGE } from '../shell/words';
 import type { Handle } from './handle';
@@ -42,9 +41,7 @@ export function registerPage(handle: Handle): void {
     const folder = folderFor(open, where);
     stopWatching(folder);
     if (!on) return done(false);
-    const keeps = keepsLogins(preferencesNow?.all().keptLogins ?? {}, open.path)
-      ? browserFolder(await defaultAgentDir(), folder)
-      : null;
+    const keeps = browserHome(await defaultAgentDir(), folder, whichBrowser(open.path));
     watchTheBrowser(open.path, folder, keeps, previewOf(folder));
     return done(true);
   });

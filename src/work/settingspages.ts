@@ -475,6 +475,14 @@ export const ROWS: readonly Row[] = [
     also: ['cookies', 'session', 'browser', 'sign in'],
   },
   {
+    id: 'my-chrome',
+    page: 'privacy',
+    name: 'Use my Chrome',
+    note: 'The agent works in the Chrome you have open, in a tab of its own, signed in as you. Turn on remote debugging at chrome://inspect/#remote-debugging first.',
+    kind: 'switch',
+    also: ['chrome', 'browser', 'signed in', 'session', 'cdp', 'attach'],
+  },
+  {
     id: 'diagnostics',
     page: 'privacy',
     name: 'Copy diagnostics',

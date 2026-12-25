@@ -732,6 +732,8 @@ export type Preferences = {
   /** Whether each project's browser keeps its logins between sittings, keyed by
    *  its path. Absent is off — read it through `keepsLogins`. */
   keptLogins: Readonly<Record<string, boolean>>;
+  /** Whether each project's agent works in the person's own Chrome. */
+  myChrome: Readonly<Record<string, boolean>>;
   /** The ceiling somebody set on spending, or null when they have not set one.
    *  Remembered across launches: a ceiling that forgets itself is not one. */
   ceiling: Money | null;
@@ -763,6 +765,9 @@ export type ComputerStatus = {
   excelInstalled: boolean;
 };
 
+/** What one of them can hold. */
+export type PreferenceValue = string | boolean | Preferences['customAgents'] | Preferences['myChrome'];
+
 /** The preferences a settings row writes by name. */
 export type PlainPreference =
   | 'nameConversations'
@@ -772,7 +777,8 @@ export type PlainPreference =
   | 'whenSomethingNeedsYou'
   | 'notifySound'
   | 'badgeDock'
-  | 'customAgents';
+  | 'customAgents'
+  | 'myChrome';
 
 /* -------------------------------------------------------------------------- */
 /* Work that carries on without you                                            */
@@ -2006,7 +2012,7 @@ export type GrapheApi = {
   setOpensIn(which: 'editor' | 'terminal', name: string | null): Promise<Result<Preferences>>;
   /** One preference on Behaviour or Notifications. Whatever is handed back is
    *  what was actually kept, so a refused write shows as the old answer. */
-  setPreference(which: PlainPreference, value: string | boolean | Preferences['customAgents']): Promise<Result<Preferences>>;
+  setPreference(which: PlainPreference, value: PreferenceValue): Promise<Result<Preferences>>;
   /** A goal per project, kept on disk. Null when none. */
   goalLoad(where?: Where): Promise<Result<Goal | null>>;
   goalSave(goal: Goal, where?: Where): Promise<Result<null>>;

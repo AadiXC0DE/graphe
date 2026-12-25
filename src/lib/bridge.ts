@@ -81,6 +81,7 @@ import {
   type Overview,
   type Pack,
   type PlainPreference,
+  type PreferenceValue,
   type Preferences,
   type PromptAttachment,
   type ProviderMethod,
@@ -836,6 +837,7 @@ let previewPlanMode = false;
     thinking: {},
     kept: {},
     keptLogins: {},
+    myChrome: {},
     ceiling: null,
     // There is no preferences file in a browser tab, so the choice lives where
     // it always did — local storage. Seeding from it here means the first
@@ -1637,7 +1639,7 @@ let previewPlanMode = false;
       return Promise.resolve(done({ ...preferred }));
     },
 
-    setPreference(which: PlainPreference, value: string | boolean | Preferences['customAgents']): Promise<Result<Preferences>> {
+    setPreference(which: PlainPreference, value: PreferenceValue): Promise<Result<Preferences>> {
       preferred = { ...preferred, [which]: value };
       return Promise.resolve(done({ ...preferred }));
     },

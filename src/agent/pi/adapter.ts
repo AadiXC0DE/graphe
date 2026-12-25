@@ -78,7 +78,7 @@ import {
 } from './history';
 import { namedAs, readConversations, type Conversation } from './conversations';
 import { PORTS_HELD as PORTS } from '../../work/ports';
-import { browserFolder, closeBrowser } from './computer';
+import { browserHome, closeBrowser } from './computer';
 import { grapheTools, memoryTools, readDiffTool, debugTools, newDebugRegistry, runningTools, type ChecksNoted, type PutOnBoard, type StepMoved, type CancelBuild, type MakeChecklist, type HelperModel, type HelperPace } from './tools';
 import { searchSymbolsTextTool } from './search-symbols-text';
 import { whatWasChecked } from './checks';
@@ -1036,9 +1036,9 @@ export type CreateSessionOptions = {
   cancelBuild?: CancelBuild;
   /** Write that checklist in the first place. */
   makeChecklist?: MakeChecklist;
-  /** Whether this project's browser keeps what it is signed in to between
-   *  sittings. Asked each time, so turning it off takes effect at once. */
-  keepsBrowserLogins?: () => boolean;
+  /** Which browser this project drives: a clean one, one that keeps its
+   *  sign-ins, or the person's own. Asked each time. */
+  whichBrowser?: () => { logins: boolean; mine: boolean };
   /** Sites the driven browser may reach at all. Asked each time, so the list
    *  in Settings takes effect at once. Left out, the environment decides. */
   browserSites?: () => readonly string[];
@@ -3331,7 +3331,7 @@ const MOST_AFTER_SAYINGS = 3;
         options.stepMoved,
         options.cancelBuild,
         options.makeChecklist,
-        options.keepsBrowserLogins,
+        options.whichBrowser,
         options.browserSites,
       );
 
@@ -4200,9 +4200,9 @@ const MOST_AFTER_SAYINGS = 3;
         void closeBrowser(
           options.projectRoot,
           undefined,
-          options.keepsBrowserLogins?.() === true && options.projectRoot !== undefined
-            ? browserFolder(agentDir, options.projectRoot)
-            : null,
+          options.whichBrowser === undefined || options.projectRoot === undefined
+            ? null
+            : browserHome(agentDir, options.projectRoot, options.whichBrowser()),
         );
       }
       // A standalone/in-memory session owns its servers. Desktop project

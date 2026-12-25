@@ -221,7 +221,11 @@ export async function noteForReview(
   const arriving: Arriving = {
     id: address,
     from,
-    title: named === undefined || named.trim() === '' ? checkout.branch.replace(/^graphe\//, '') : named,
+    // A conversation nobody has named is recorded under its transcript.
+    title:
+      named === undefined || named.trim() === '' || named.endsWith('.jsonl')
+        ? checkout.branch.replace(/^graphe\//, '')
+        : named,
     address,
     files,
     at: Date.now(),

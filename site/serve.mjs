@@ -1,11 +1,11 @@
-// A tiny static server for the landing page, because this repo's sandbox will
-// not let python's http.server bind a port. `node site/serve.mjs` serves
+// A tiny static server for the landing page. `node site/serve.mjs` serves
 // site/ on http://localhost:4321 — nothing to compile, nothing to install.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('./', import.meta.url).pathname;
+const root = fileURLToPath(new URL('./', import.meta.url));
 const types = {
   '.html': 'text/html',
   '.css': 'text/css',

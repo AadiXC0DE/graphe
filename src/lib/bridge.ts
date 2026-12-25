@@ -264,15 +264,15 @@ const PREVIEW_REVIEW: readonly ReviewEntry[] = [
   {
     id: 'r1',
     from: 'conversation',
-    title: '/Users/you/Library/Application Support/graphe/sessions/2026-09-04T08-19-16-936Z.jsonl',
+    title: 'Rebuild the hero from the Figma frame',
     address: 'conversation-71',
-    branch: 'feat/computer-use-settings',
+    branch: 'feat/hero',
     at: Date.now() - 7 * MINUTE,
     read: false,
     files: [
-      { path: 'src/agent/guard/policy.ts', added: 130, removed: 11 },
-      { path: 'src/work/computeruse.ts', added: 246, removed: 0 },
-      { path: 'src/components/ComputerUse.tsx', added: 306, removed: 0 },
+      { path: 'src/components/Hero.tsx', added: 10, removed: 5 },
+      { path: 'src/styles/tokens.css', added: 2, removed: 1 },
+      { path: 'src/components/Hero.test.tsx', added: 9, removed: 0 },
     ],
   },
 ] as unknown as readonly ReviewEntry[];
@@ -291,51 +291,56 @@ const PREVIEW_SETUP: SetupHere = {
  *  write a view record into, and this is what the split press reads. */
 const previewViews: ViewShown[] = [];
 
-const PREVIEW_DIFF = [
-  'diff --git a/src/agent/guard/policy.ts b/src/agent/guard/policy.ts',
-  '--- a/src/agent/guard/policy.ts',
-  '+++ b/src/agent/guard/policy.ts',
-  '@@ -140,7 +140,18 @@ export type GuardFacts = GuardContext & {',
-  '   rowCounts?: Readonly<Record<string, number>>;',
-  '   knownSecretValues?: readonly string[];',
-  '+  /** Computer-use enrolment, from Settings > Computer use. */',
-  '+  computerUse?: {',
-  '+    anyApp: boolean;',
-  '+    browser: boolean;',
-  '+    excel: boolean;',
-  '+    lockedUse: boolean;',
-  '+    allowedApps: readonly string[];',
-  '+    browserSites: readonly string[];',
-  '+  };',
-  '+  /** Nobody is sitting in front of this one: a board piece, a helper. */',
-  '+  unattended?: boolean;',
-  ' };',
-  ' ',
-  ' /** Five files changed at once stops being an edit and starts being a sweep. */',
-  ' const A_SWEEP = 5;',
-  '@@ -280,6 +291,9 @@ const SAY = {',
-  '   computerSites:',
-  "     'This browser is held to a few named sites, and that address is not one of them.',",
-  '+  lockedOff:',
-  "+    'This is running in the background with nobody in front of it, and working the computer unattended is switched off.',",
-  ' } as const;',
-  ' ',
-  ' function computerOff(ctx: GuardFacts): string | null {',
-  'diff --git a/src/work/computeruse.ts b/src/work/computeruse.ts',
-  'new file mode 100644',
-  '--- /dev/null',
-  '+++ b/src/work/computeruse.ts',
-  '@@ -0,0 +1,9 @@',
-  '+/** Whether a site is reachable under the held list. Empty is the open web. */',
-  '+export function siteReachable(host: string, use: Pick<ComputerUse, sites>): boolean {',
-  '+  if (use.browserSites.length === 0) return true;',
-  '+  const cleaned = cleanSite(host);',
-  '+  if (cleaned === null) return false;',
-  '+  return use.browserSites.some(',
-  '+    (held) => cleaned === held || cleaned.endsWith(dotted(held)),',
-  '+  );',
-  '+}',
-].join('\n');
+const PREVIEW_DIFF = `diff --git a/src/components/Hero.tsx b/src/components/Hero.tsx
+--- a/src/components/Hero.tsx
++++ b/src/components/Hero.tsx
+@@ -4,20 +4,24 @@ import { Button } from './Button';
+
+ export function Hero({ title, lead, href }: HeroProps) {
+   return (
+-    <section className="hero hero--centred">
+-      <h1 style={{ fontSize: 48 }}>{title}</h1>
+-      <p className="hero__lead">{lead}</p>
+-      <Button href={href}>Read the first issue</Button>
+-      <img src="/hero.png" alt="" />
++    <section className="hero" aria-labelledby="hero-title">
++      <div className="hero__words">
++        <h1 id="hero-title" className="hero__title">{title}</h1>
++        <p className="hero__lead">{lead}</p>
++        <Button href={href} size="large">Read the first issue</Button>
++      </div>
++      <picture className="hero__plate">
++        <source srcSet="/hero.avif" type="image/avif" />
++        <img src="/hero.jpg" alt="The first issue, open on a table" width={1280} height={960} />
++      </picture>
+     </section>
+   );
+ }
+diff --git a/src/styles/tokens.css b/src/styles/tokens.css
+--- a/src/styles/tokens.css
++++ b/src/styles/tokens.css
+@@ -12,6 +12,7 @@
+   --space-5: 24px;
+   --space-6: 40px;
+
+-  --hero-title: 48px;
++  --hero-title: clamp(2.25rem, 6vw, 4rem);
++  --hero-gap: var(--space-6);
+ }
+diff --git a/src/components/Hero.test.tsx b/src/components/Hero.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/components/Hero.test.tsx
+@@ -0,0 +1,9 @@
++import { render, screen } from '@testing-library/react';
++import { Hero } from './Hero';
++
++describe('Hero', () => {
++  it('names its section after the title', () => {
++    render(<Hero title="Paper Street" lead="A quarterly." href="/1" />);
++    expect(screen.getByRole('region', { name: 'Paper Street' })).toBeVisible();
++  });
++});`;
 
 
 const PREVIEW_SKILLS: readonly Skill[] = [
@@ -2147,7 +2152,7 @@ let previewPlanMode = false;
       const now = Date.now();
       const DAY = 24 * 60 * 60 * 1000;
       const shape = [0, 41_200, 0, 128_900, 64_300, 0, 12_400, 88_100, 0, 0, 152_700, 45_600, 9_800, 0];
-      const models = ['sonnet-4-6', 'gpt-5.6-terra', 'haiku-4-5'];
+      const models = ['claude-sonnet-5-5', 'gpt-5.6-terra', 'claude-haiku-5-5'];
       const talks = [
         { id: 'one', title: 'Tighten the review screen', path: '/preview/one.jsonl' },
         { id: 'two', title: 'Colour and type pass', path: '/preview/two.jsonl' },
@@ -2514,9 +2519,9 @@ const PREVIEW_CONNECTION: ConnectionState = {
       available: true,
       subscription: false,
       models: [
-        { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', available: true, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
-        { id: 'claude-opus-4-5', label: 'Claude Opus 4.5', available: true, rates: { input: 5, output: 25 }, contextWindow: 200000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
-        { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', available: true, rates: { input: 1, output: 5 }, contextWindow: 200000, thinking: ['off'] },
+        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', available: true, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
+        { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', available: true, rates: { input: 5, output: 25 }, contextWindow: 200000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
+        { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', available: true, rates: { input: 1, output: 5 }, contextWindow: 200000, thinking: ['off'] },
       ],
     },
     {
@@ -2543,7 +2548,7 @@ const PREVIEW_CONNECTION: ConnectionState = {
       available: false,
       subscription: false,
       models: [
-        { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', available: false, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
+        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', available: false, rates: { input: 3, output: 15 }, contextWindow: 1000000, thinking: ['off', 'minimal', 'low', 'medium', 'high'] },
         { id: 'deepseek-v3.1', label: 'DeepSeek V3.1', available: false, rates: { input: 0.435, output: 0.87 }, contextWindow: 1000000, thinking: ['off'] },
         { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', available: false, rates: { input: 1.25, output: 10 }, contextWindow: 1048576, thinking: ['off', 'low', 'high'] },
       ],
@@ -2553,7 +2558,7 @@ const PREVIEW_CONNECTION: ConnectionState = {
     previewAgent('opencode', 'OpenCode', true, false),
     previewAgent('gemini', 'Gemini CLI', false, true),
   ],
-  chosen: { providerId: 'anthropic', modelId: 'claude-sonnet-4-5' },
+  chosen: { providerId: 'anthropic', modelId: 'claude-sonnet-5-5' },
   chosenThinking: 'medium',
 };
 

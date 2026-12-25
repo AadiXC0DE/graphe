@@ -582,13 +582,19 @@
   white-space: pre;
 }
 
-/* What actually changed inside a changed pair. An underline rather than a
-   second tint: the row already carries one, and two tints in a row is a row
-   nobody can read. */
+/* What actually changed inside a changed pair: the row's own colour, twice as
+   strong, so the eye reads one colour a side. */
 .diffview__mark {
   border-radius: 2px;
   background: color-mix(in srgb, var(--accent) 22%, transparent);
-  box-shadow: inset 0 -1px 0 var(--accent);
+}
+
+:is(.diffview__side--in, .diffview__line--in) .diffview__mark {
+  background: color-mix(in srgb, var(--good) 26%, transparent);
+}
+
+:is(.diffview__side--out, .diffview__line--out) .diffview__mark {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
 }
 
 .diffview__note {

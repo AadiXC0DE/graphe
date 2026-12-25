@@ -397,11 +397,11 @@
 }
 
 .reviewq__added {
-  color: var(--accent-ink);
+  color: var(--good);
 }
 
 .reviewq__removed {
-  color: var(--text-muted);
+  color: var(--danger);
 }
 
 .reviewq__pick {

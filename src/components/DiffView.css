@@ -589,11 +589,11 @@
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-:is(.diffview__side--in, .diffview__line--in) .diffview__mark {
+:is(.diffview__side--in, .diffview__row--in) .diffview__mark {
   background: color-mix(in srgb, var(--good) 26%, transparent);
 }
 
-:is(.diffview__side--out, .diffview__line--out) .diffview__mark {
+:is(.diffview__side--out, .diffview__row--out) .diffview__mark {
   background: color-mix(in srgb, var(--bad) 22%, transparent);
 }
 

@@ -1,353 +1,160 @@
-// The product shots on the landing page, captured from the real interface.
+// Every picture on the landing page, captured from the app's own interface.
 //
-//   node site/scripts/shots.mjs
+//   node site/scripts/shots.mjs            all of them
+//   node site/scripts/shots.mjs review     the ones whose name starts with that
 //
-// Every picture on the site is the app itself, taken at 2x against the dev
-// server, so a shot can never drift from what the app actually looks like.
-// Run it again after an interface change and the site is up to date.
+// Both themes, at 2x, written as WebP where the page loads them. The share cards
+// are drawn from the page's own words and one of the captures.
 
-import { spawn } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { createConnection } from 'node:net';
-import { fileURLToPath } from 'node:url';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
 import { chromium } from 'playwright';
+import { createServer } from 'vite';
 
-const PORT = 5273;
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const VITE = join(ROOT, 'node_modules/vite/bin/vite.js');
-const OUT = join(ROOT, 'site/assets/shots');
-const HOME = `http://localhost:${PORT}`;
+import { root } from '../../scripts/tools.mjs';
 
-/** The fixture project the mock bridge always carries. Naming it in the
- *  address opens it, so a capture never walks the recent list. */
-const PROJECT = 'paper-street';
+const OUT = join(root, 'site/assets/web');
+const only = process.argv[2] ?? '';
 
-/** Where the dev server's pid is kept. A run that is killed rather than
- *  finished leaves its server holding the port for ever, and every run after
- *  it reads that port as somebody else's and leaves it alone. This file is
- *  what tells ours apart from one somebody else started. */
-const PIDFILE = join(ROOT, 'site/.shots-server.pid');
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const foot = (page, name) => page.locator('.shelf__foot button', { hasText: name }).click();
 
-/** Both loopback addresses — on macOS `localhost` resolves to ::1, and a check
- *  that only tries 127.0.0.1 reports a busy port free. */
-const LOOPBACK = ['::1', '127.0.0.1'];
-
-function listening(host, port) {
-  return new Promise((resolve) => {
-    const socket = createConnection({ port, host });
-    const answer = (result) => {
-      socket.destroy();
-      resolve(result);
-    };
-    socket.once('connect', () => answer(true));
-    socket.once('error', () => answer(false));
-    socket.setTimeout(600, () => answer(false));
-  });
-}
-
-async function serving() {
-  return (await Promise.all(LOOPBACK.map((host) => listening(host, PORT)))).includes(true);
-}
-
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-let ours = null;
-
-/** The pid a previous run wrote down, or null when none did. */
-async function leftBehind() {
-  try {
-    const pid = Number.parseInt(await readFile(PIDFILE, 'utf8'), 10);
-    return Number.isNaN(pid) ? null : pid;
-  } catch {
-    return null;
-  }
-}
-
-function alive(pid) {
-  if (pid === null) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function forgetPid() {
-  try {
-    await rm(PIDFILE, { force: true });
-  } catch {
-    /* nothing to clear */
-  }
-}
-
-/** Take back the server a killed run stranded. Only ever the pid we wrote
- *  down, and only while our port is actually held — a pidfile naming a process
- *  that has since been cleaned up, or a port somebody else's server took over,
- *  is left alone. */
-async function reclaim() {
-  const pid = await leftBehind();
-  await forgetPid();
-  if (!alive(pid)) return;
-  if (!(await serving())) return;
-  try {
-    process.kill(pid, 'SIGTERM');
-  } catch {
-    return;
-  }
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    if (!(await serving())) return;
-    await pause(250);
-  }
-}
-
-async function ensureServer() {
-  await reclaim();
-  if (await serving()) return false;
-  /* Not detached: this way a Ctrl-C reaches vite along with this script, and
-     the pidfile covers the kill that no signal can reach. */
-  const child = spawn(process.execPath, [VITE, '--port', String(PORT), '--strictPort'], {
-    cwd: ROOT,
-    stdio: 'ignore',
-  });
-  child.unref();
-  ours = child.pid;
-  await writeFile(PIDFILE, String(child.pid));
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (await serving()) return true;
-    await pause(250);
-  }
-  // This exit is above the caller's `finally`, so the server it just started
-  // is put down here rather than left holding the port.
-  await letGo();
-  throw new Error('the dev server never came up');
-}
-
-/** What `ensureServer` started, in the one place both exits can reach it. */
-async function letGo() {
-  if (ours === null) return;
-  try {
-    process.kill(ours, 'SIGTERM');
-  } catch {
-    /* already gone */
-  }
-  ours = null;
-  await forgetPid();
-}
-
-/** The pieces of the interface the page shows, by the heading they sit under in
- *  the gallery. Each becomes one picture per theme. */
-const PIECES = [
-  ['versions', 'Version timeline'],
-  ['background-work', 'Background work'],
-  ['canvas', 'Canvas'],
-  ['cost', 'Cost'],
-  ['helpers', 'Who else is working'],
-  ['show-me', 'Show me'],
-  ['history-lines', 'History, as lines'],
-  ['doing', 'What it is doing, while it does it'],
+/** Name, and how to get there. `clip` is what to keep, in the window's own
+ *  pixels; without one it is the whole window. */
+const SHOTS = [
+  {
+    name: 'conversation',
+    go: async (page) => {
+      await page.locator('.shelf__row', { hasText: 'pricing page' }).first().click();
+    },
+  },
+  {
+    name: 'models',
+    // Tall enough to hold the models and the agents at once.
+    style: '.thinking__menu, .thinking__list { max-height: none !important; }',
+    go: async (page) => {
+      await page.locator('.shelf__row', { hasText: 'pricing page' }).first().click();
+      await page.locator('.thinking__chip').first().click();
+    },
+    clip: async (page) => {
+      const menu = await page.locator('.thinking__menu').boundingBox();
+      return { x: menu.x - 32, y: menu.y - 32, width: menu.width + 64, height: menu.height + 96 };
+    },
+  },
+  {
+    name: 'line',
+    // Wider than anybody keeps it, so the names can be read at this size.
+    style: ':root { --shelf-width: 380px !important; }',
+    go: async (page) => {
+      await page.locator('.shelf__row', { hasText: 'pricing page' }).first().click();
+    },
+    clip: () => ({ x: 0, y: 0, width: 379, height: 480 }),
+  },
+  {
+    name: 'review',
+    go: (page) => foot(page, 'Review'),
+  },
+  {
+    name: 'ask',
+    go: async (page) => {
+      await page.locator('.away__asked').first().evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    },
+    clip: async (page) => {
+      const box = await page.locator('.away__asked').first().boundingBox();
+      return { x: box.x - 10, y: box.y - 10, width: box.width + 20, height: box.height + 20 };
+    },
+  },
+  {
+    name: 'canvas',
+    go: async (page) => {
+      await foot(page, 'Canvas');
+      await pause(400);
+      await page.getByText('Two ways').last().click();
+    },
+  },
 ];
 
-async function shootGallery(browser, theme) {
-  const page = await browser.newPage({
-    viewport: { width: 1180, height: 900 },
-    deviceScaleFactor: 2,
-    colorScheme: theme,
-  });
-  await page.goto(`${HOME}?gallery`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(700);
-
-  for (const [slug, heading] of PIECES) {
-    const section = page
-      .locator('.gsection')
-      .filter({ has: page.locator('.gsection__title', { hasText: heading }) })
-      .first();
-    const body = section.locator('.gsection__body');
-    if ((await body.count()) === 0) {
-      console.warn(`no section called "${heading}" — skipped`);
-      continue;
-    }
-    await body.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(220);
-    const file = join(OUT, `${slug}-${theme}.png`);
-    await body.screenshot({ path: file });
-    console.log(`captured ${file}`);
-  }
-  await page.close();
-}
-
-/** A whole window with the fixture project already open. `?open=` is the app's
- *  own way in, and it does not depend on what happened to be in somebody's
- *  recent list, which a press on the picker would. */
-async function opened(browser, theme) {
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 2,
-    colorScheme: theme,
-  });
-  await page.goto(`${HOME}?open=${PROJECT}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1600);
-  return page;
-}
-
-/** The whole window, mid-session: something asked, something made, a version
- *  saved beside it. The one picture the top of the page is built around, and
- *  the one `og.mjs` draws the share card from — so it is captured under the
- *  name the page and the card both read. */
-async function shootWindow(browser, theme) {
-  const page = await opened(browser, theme);
-
-  const composer = page.getByRole('textbox', { name: 'What do you want to make?' });
-  if ((await composer.count()) === 0) throw new Error('no composer — the project never opened');
-  await composer.first().click();
-  await composer.first().fill('Rebuild the hero from our Figma frame, using our own tokens');
-  await page.keyboard.press('Enter');
-  // The mock bridge streams its answer the way the desktop app does.
-  await page.waitForTimeout(6000);
-  await page.mouse.move(0, 0);
-  const file = join(OUT, `app-start-${theme}.png`);
-  await page.screenshot({ path: file });
-  console.log(`captured ${file}`);
-  await page.close();
-}
-
-/** The band under "Send it away", which the page shows full width. One light
- *  window, wider than the rest, because the picture is about the rail's
- *  columns and a narrow one would cut two of them off. */
-async function shootBand(browser) {
-  const page = await browser.newPage({
-    viewport: { width: 1600, height: 950 },
-    deviceScaleFactor: 2,
-    colorScheme: 'light',
-  });
-  await page.goto(`${HOME}?open=${PROJECT}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1800);
-  await page.mouse.move(0, 0);
-  const file = join(OUT, 'band-start.png');
-  await page.screenshot({ path: file });
-  console.log(`captured ${file}`);
-  await page.close();
-}
-
-/** A place in the rail, or false and a word when this build has no way in.
- *  Half of these are drawn only once a project is open, and a capture that
- *  stopped at the first absent control would never reach the rest. */
-async function pressPlace(page, name) {
-  const place = page.getByRole('button', { name, exact: true }).first();
-  if ((await place.count()) === 0) {
-    console.warn(`no way in to "${name}" — skipped`);
-    return false;
-  }
-  await place.click();
-  await page.waitForTimeout(1500);
-  return true;
-}
-
-/** The views somebody opens on purpose, and how each is reached. Every one is
- *  a whole window, because the point of all of them is that it is the same
- *  window. `shot` is the whole stem, so the ones the page names exactly —
- *  `commands-terminal`, not `commands-terminal-view` — come out as asked.
- *
- *  Each reach says whether it got there. A view that could not be opened is
- *  skipped rather than photographed anyway, because a picture filed under the
- *  wrong name is worse than a missing one. */
-const VIEWS = [
-  /* The hero's History and Skills tabs read these two by name, and the masters
-     under `shots/` are kept only as `app-*` or `crop-*`, so a view the page
-     itself shows is captured under the page's own name rather than a second
-     one that only the encoder would ever see. */
-  ['app-history', (page) => pressPlace(page, 'History')],
-  ['app-skills', (page) => pressPlace(page, 'Skills')],
-  ['files-view', (page) => pressPlace(page, 'Project files')],
-  ['review-view', (page) => pressPlace(page, 'Review')],
-  ['canvas-view', (page) => pressPlace(page, 'Canvas')],
-  [
-    'split-view',
-    async (page) => {
-      /* The picture the page asks for is a chat beside the canvas, so the
-         canvas goes in first when there is one; a window with two of the same
-         chat is the fallback, not the subject. */
-      await pressPlace(page, 'Canvas');
-      const split = page.getByRole('button', { name: 'Split', exact: true }).first();
-      if ((await split.count()) === 0) {
-        console.warn('no way in to "Split" — skipped');
-        return false;
-      }
-      await split.click();
-      await page.waitForTimeout(1500);
-      return true;
-    },
-  ],
-  [
-    'commands-terminal',
-    async (page) => {
-      /* The drawer even without a pty: the pane says there is no terminal in
-       * this build, which is the honest thing to photograph when there is
-       * not one. */
-      if (!(await pressPlace(page, 'Commands'))) return false;
-      const terminal = page.getByRole('button', { name: 'Terminal', exact: true }).first();
-      if ((await terminal.count()) === 0) {
-        console.warn('no terminal switch in this build — skipped');
-        return false;
-      }
-      await terminal.click();
-      await page.waitForTimeout(1500);
-      return true;
-    },
-  ],
-  [
-    'storage-view',
-    async (page) => {
-      if (!(await pressPlace(page, 'Settings'))) return false;
-      const storage = page.getByRole('button', { name: 'Storage', exact: true }).first();
-      if ((await storage.count()) === 0) {
-        console.warn('no Storage page in this build — skipped');
-        return false;
-      }
-      await storage.click();
-      await page.waitForTimeout(1500);
-      return true;
-    },
-  ],
-];
-
-async function shootViews(browser, theme) {
-  // The empty conversation, with the things it offers to start from.
-  const start = await opened(browser, theme);
-  await start.mouse.move(0, 0);
-  await start.screenshot({ path: join(OUT, `start-${theme}.png`) });
-  console.log(`captured start-${theme}.png`);
-  await start.close();
-
-  for (const [shot, reach] of VIEWS) {
-    // One window each, so nothing a view left open is photographed as part of
-    // the next one.
-    const page = await opened(browser, theme);
-    if (await reach(page)) {
-      await page.mouse.move(0, 0);
-      await page.screenshot({ path: join(OUT, `${shot}-${theme}.png`) });
-      console.log(`captured ${shot}-${theme}.png`);
-    }
-    await page.close();
-  }
-}
-
-await ensureServer();
 await mkdir(OUT, { recursive: true });
-
+const server = await createServer({ root, logLevel: 'error', server: { port: 0 } });
+await server.listen();
+const home = `${server.resolvedUrls.local[0]}?open=paper-street`;
 const browser = await chromium.launch();
-try {
-  for (const theme of ['light', 'dark']) {
-    await shootWindow(browser, theme);
-    await shootViews(browser, theme);
-    await shootGallery(browser, theme);
-  }
-  await shootBand(browser);
-} finally {
-  await browser.close();
-  await letGo();
+
+/** Chromium encodes WebP itself, so nothing has to be installed for it. */
+const encoder = await browser.newPage();
+async function webp(png, width) {
+  const said = await encoder.evaluate(
+    async ({ bytes, wide }) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${bytes}`)).blob());
+      const scale = Math.min(1, wide / image.width);
+      const canvas = new OffscreenCanvas(Math.round(image.width * scale), Math.round(image.height * scale));
+      const draw = canvas.getContext('2d');
+      draw.imageSmoothingQuality = 'high';
+      draw.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.9 });
+      const all = new Uint8Array(await blob.arrayBuffer());
+      let text = '';
+      for (let at = 0; at < all.length; at += 32768) text += String.fromCharCode(...all.subarray(at, at + 32768));
+      return btoa(text);
+    },
+    { bytes: png.toString('base64'), wide: width },
+  );
+  return Buffer.from(said, 'base64');
 }
 
-console.log('done');
-process.exit(0);
+for (const theme of ['light', 'dark']) {
+  for (const { name, go, clip, style } of SHOTS) {
+    if (!name.startsWith(only)) continue;
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 2,
+      colorScheme: theme,
+      reducedMotion: 'reduce',
+    });
+    await page.goto(home);
+    await page.locator('.composer__input').first().waitFor();
+    if (style !== undefined) await page.addStyleTag({ content: style });
+    await pause(600);
+    await go(page);
+    await page.mouse.move(1, 1);
+    await page.evaluate(() => document.fonts.ready);
+    await pause(1200);
+    const png = await page.screenshot(clip === undefined ? {} : { clip: await clip(page) });
+    await writeFile(join(OUT, `${name}-${theme}.webp`), await webp(png, 2880));
+    if (clip === undefined) await writeFile(join(OUT, `${name}-${theme}-1440.webp`), await webp(png, 1440));
+    await page.close();
+    console.log(`${name}-${theme}`);
+  }
+}
+
+/** What a shared link unfurls to, and what GitHub shows for the repository. */
+if (only === '' || 'cards'.startsWith(only)) {
+  const data = async (path, type) => `data:${type};base64,${(await readFile(path)).toString('base64')}`;
+  const font = await data(join(root, 'site/assets/fonts/Satoshi-Variable.woff2'), 'font/woff2');
+  const shot = await data(join(OUT, 'conversation-light.webp'), 'image/webp');
+  const icon = await data(join(root, 'build/icons/128x128.png'), 'image/png');
+  for (const [name, width, height] of [['og', 1200, 630], ['social-preview', 1280, 640]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.setContent(`<style>
+      @font-face { font-family: Satoshi; src: url(${font}); font-weight: 300 900; }
+      body { margin: 0; overflow: hidden; background: #fafafa; color: #1c1c1c; font: 500 26px/1.4 Satoshi; }
+      .line { position: absolute; left: 87px; top: 150px; bottom: 0; width: 2px; background: #d4d4d4; }
+      .node { position: absolute; left: 78px; top: 262px; width: 20px; height: 20px; border-radius: 50%; background: #b34528; box-shadow: 0 0 0 8px #fafafa; }
+      img.icon { position: absolute; left: 60px; top: 60px; width: 56px; }
+      .name { position: absolute; left: 134px; top: 68px; font-size: 30px; }
+      h1 { position: absolute; left: 134px; top: 226px; margin: 0; width: 470px; font-size: 78px; font-weight: 500; line-height: 1; letter-spacing: -0.045em; }
+      p { position: absolute; left: 134px; bottom: 48px; margin: 0; color: #565656; }
+      img.shot { position: absolute; left: 640px; top: 96px; width: 1040px; border: 1px solid #d4d4d4; border-radius: 12px; box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.35); }
+    </style><div class="line"></div><div class="node"></div><img class="icon" src="${icon}"><div class="name">Graphe</div>
+    <h1>Every coding agent, one window.</h1><p>macOS, Windows and Linux</p><img class="shot" src="${shot}">`);
+    await page.evaluate(() => document.fonts.ready);
+    await pause(300);
+    await page.screenshot({ path: join(OUT, `${name}.png`) });
+    await page.close();
+    console.log(name);
+  }
+}
+
+await browser.close();
+await server.close();

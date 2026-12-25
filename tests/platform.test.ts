@@ -151,12 +151,12 @@ describe('ending something', () => {
     expect(familyOf(child.pid!, await listProcesses())).toContain(server);
     expect(await listeningPort(child.pid!)).toBe(port);
 
-    endTree(child.pid!);
+    endTree({ pid: child.pid!, since: null });
     await vi.waitFor(() => expect(() => process.kill(server!, 0)).toThrow(), { timeout: 5_000 });
   }, 60_000);
 
   it('never touches this process, or anything that is not a number', () => {
-    for (const pid of [0, 1, -1, Number.NaN, process.pid]) endTree(pid);
+    for (const pid of [0, 1, -1, Number.NaN, process.pid]) endTree({ pid, since: null });
     expect(true).toBe(true);
   });
 });
@@ -190,7 +190,7 @@ describe('what a Windows shell leaves behind', () => {
       (await listProcesses()).some((one) => one.command.startsWith('node') && one.command.includes(name));
 
     await vi.waitFor(async () => expect(await running()).toBe(true), { timeout: 20_000, interval: 300 });
-    endTreeNow(child.pid as number);
+    endTreeNow({ pid: child.pid as number, since: null });
     await vi.waitFor(async () => expect(await running()).toBe(false), { timeout: 30_000, interval: 300 });
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }, 60_000);
@@ -221,5 +221,32 @@ describe('what a Windows shell leaves behind', () => {
     } finally {
       for (const pid of [left.child, older.child]) if (here(pid)) process.kill(pid);
     }
+  }, 60_000);
+
+  it.runIf(process.platform === 'win32')('leaves a program alone that has the id of one started long before it', async () => {
+    const start = (): ReturnType<typeof spawn> =>
+      spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true });
+    const [ours, stranger] = [start(), start()];
+    const gone = new Promise((done) => ours.once('exit', done));
+    try {
+      endTreeNow(
+        { pid: stranger.pid as number, since: Date.now() - 3_600_000 },
+        { pid: ours.pid as number, since: Date.now() },
+      );
+      await gone;
+      expect(stranger.exitCode).toBeNull();
+    } finally {
+      stranger.kill();
+    }
+  }, 60_000);
+});
+
+describe('a helper that leaves something running', () => {
+  it('still answers when its time is up, though its output is held open', async () => {
+    const script =
+      "require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { detached: true, stdio: 'inherit' }).unref()";
+    const began = Date.now();
+    await runHelper(process.execPath, ['-e', script], { folder: tmpdir(), patience: 2_000 });
+    expect(Date.now() - began).toBeLessThan(15_000);
   }, 60_000);
 });

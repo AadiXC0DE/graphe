@@ -18,6 +18,7 @@ import { basename } from 'node:path';
 import { endTreeNow } from '../../src/platform/processes';
 import { terminalShell } from '../../src/platform/program';
 
+import { endWithItsShell, stopReading } from './pty-windows';
 import type {
   TerminalChunk,
   TerminalExit,
@@ -171,6 +172,7 @@ export class Terminals {
         // Closed by its handle. The other way kills by an id that may have moved on.
         useConptyDll: true,
       });
+      endWithItsShell(pty);
       const held: string[] = [];
       const record: Held = { session, pty, held, heldBytes: 0, sequence: 0, size: null };
       pty.onData((data: string) => {
@@ -274,6 +276,7 @@ export class Terminals {
     } catch {
       // Already gone.
     }
+    stopReading(one.pty);
     this.live.delete(id);
     return true;
   }

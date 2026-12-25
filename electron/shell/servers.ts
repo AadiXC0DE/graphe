@@ -4,7 +4,7 @@ import { app } from 'electron';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeAtomicallySync } from '../../src/lib/atomic';
-import { endTree } from '../../src/platform/processes';
+import { endTreeNow } from '../../src/platform/processes';
 import { listRunningPrograms, type NotedServer, whichServersAreStray } from '../../src/work/strays';
 
 /** Where the note of what this app started is kept. Outside every project, like
@@ -64,7 +64,7 @@ export async function endStrayServers(): Promise<number> {
   if (noted.length === 0) return 0;
   const stray = whichServersAreStray(noted, await listRunningPrograms());
   const ended = new Set(stray);
-  for (const pid of stray) endTree(pid);
+  endTreeNow(...stray.map((pid) => ({ pid, since: null })));
   // Only the ones ended. Clearing the whole note would forget a server started
   // by this copy of the app while the machine was being asked what is running.
   writeNotedServers(readNotedServers().filter((one) => !ended.has(one.pid)));

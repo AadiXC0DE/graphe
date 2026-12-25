@@ -67,6 +67,8 @@ const MOST_CHATTER = 4_000;
 /** How long the last of its output is waited for once the process has ended. */
 const LAST_WORDS_MS = 300;
 const POLITE_MS = 2_000;
+/** Windows lists what is running before it can end any of it. */
+const WINDOWS_MS = 15_000;
 
 const AUTH_REQUIRED = -32000;
 /** Agents that report a missing sign-in as an ordinary failure. */
@@ -91,6 +93,7 @@ export class AcpConnection {
 
   private readonly child: ChildProcessByStdio<Writable, Readable, Readable>;
   private readonly wire: ClientConnection;
+  private readonly since: number;
   private chatter = '';
   private ending = false;
   private over: AcpError | null = null;
@@ -124,6 +127,7 @@ export class AcpConnection {
       detached: !onWindows,
     });
     const pid = this.child.pid;
+    this.since = Date.now();
     noted.started({ pid, what: agent.name, kind: 'other', project: folder });
 
     this.child.stdin.on('error', () => undefined);
@@ -143,7 +147,7 @@ export class AcpConnection {
       );
       noted.ended(pid);
       // Anything it left behind in its group goes with it.
-      if (pid !== undefined && !onWindows) endTree(pid, 'SIGKILL');
+      if (pid !== undefined && !onWindows) endTree({ pid, since: this.since }, 'SIGKILL');
       this.wire.close(this.over);
       resolve();
       if (!this.ending) handlers.gone(this.over);
@@ -235,8 +239,12 @@ export class AcpConnection {
     this.wire.close(new Error('closed'));
     const pid = this.child.pid;
     if (this.over !== null || pid === undefined) return;
-    endTree(pid, 'SIGTERM');
-    const harder = setTimeout(() => endTree(pid, 'SIGKILL'), POLITE_MS);
+    const root = { pid, since: this.since };
+    endTree(root, 'SIGTERM');
+    const harder = setTimeout(
+      () => (onWindows ? this.child.kill() : endTree(root, 'SIGKILL')),
+      onWindows ? WINDOWS_MS : POLITE_MS,
+    );
     await this.exited;
     clearTimeout(harder);
   }

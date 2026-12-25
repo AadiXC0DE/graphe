@@ -89,7 +89,7 @@ describe.runIf(process.platform === 'win32')('a real window', () => {
   }, 60_000);
 
   afterAll(() => {
-    if (window.pid !== undefined) endTreeNow(window.pid);
+    if (window.pid !== undefined) endTreeNow({ pid: window.pid, since: null });
   });
 
   it('reads what it has named, fills a box and presses a button', async () => {

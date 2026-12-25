@@ -299,7 +299,7 @@ export class Running {
     noted.started({ pid: child.pid, what: options.command, kind: 'server' });
     child.once('exit', () => noted.ended(child.pid));
     if (child.pid !== undefined) options.noted?.began(child.pid, options.command);
-    const abort = (): void => end(child, entry.ended);
+    const abort = (): void => end(child, entry.piece.since, entry.ended);
     if (wasAborted()) abort();
     else options.signal?.addEventListener('abort', abort, { once: true });
 
@@ -377,7 +377,7 @@ export class Running {
     const entry = this.#entries.get(id);
     if (entry === undefined) return false;
     if (entry.piece.state === 'stopped' || entry.child === null) return true;
-    end(entry.child, entry.ended);
+    end(entry.child, entry.piece.since, entry.ended);
     await Promise.race([
       entry.ended,
       new Promise<void>((resolve) => setTimeout(resolve, STOP_WAIT_MS)),
@@ -388,6 +388,7 @@ export class Running {
     if (latest !== undefined && latest.piece.state !== 'stopped') {
       latest.piece.state = 'stopped';
       latest.piece.exitCode = null;
+      if (onWindows) latest.child?.kill();
       latest.child = null;
       latest.resolveEnded();
     }
@@ -396,6 +397,8 @@ export class Running {
 
   /** Stop everything and forget it. The project is closing. */
   stopAll(): void {
+    // Windows has no polite way, and one request for all of them is quicker.
+    if (onWindows) return this.stopAllNow();
     this.#closed = true;
     for (const id of [...this.#entries.keys()]) void this.stop(id);
     this.#entries.clear();
@@ -412,7 +415,11 @@ export class Running {
    */
   stopAllNow(): void {
     this.#closed = true;
-    endTreeNow(...[...this.#entries.values()].flatMap((entry) => entry.child?.pid ?? []));
+    endTreeNow(
+      ...[...this.#entries.values()].flatMap((entry) =>
+        entry.child?.pid === undefined ? [] : [{ pid: entry.child.pid, since: entry.piece.since }],
+      ),
+    );
     for (const entry of this.#entries.values()) {
       entry.child = null;
       entry.piece.state = 'stopped';
@@ -457,13 +464,13 @@ const STOP_WAIT_MS = onWindows ? 10_000 : 1500;
 
 /** End it and everything it started, politely and then not. Killing the shell
  *  alone leaves the server behind, which is how a port stays busy. */
-function end(child: ChildProcess | null, ended?: Promise<void>): void {
+function end(child: ChildProcess | null, since: number, ended?: Promise<void>): void {
   const pid = child?.pid;
   if (pid === undefined) return;
-  endTree(pid, 'SIGTERM');
+  endTree({ pid, since }, 'SIGTERM');
   // There is no polite way on Windows, so the first was already the last.
   if (onWindows) return;
-  const hard = setTimeout(() => endTree(pid, 'SIGKILL'), FORCE_AFTER_MS);
+  const hard = setTimeout(() => endTree({ pid, since }, 'SIGKILL'), FORCE_AFTER_MS);
   hard.unref?.();
   void ended?.then(() => clearTimeout(hard));
 }

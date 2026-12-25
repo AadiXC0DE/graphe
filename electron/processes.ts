@@ -87,13 +87,14 @@ export function ledger(): Ledger {
     },
 
     async killAll(grace = GRACE_MS) {
-      const pids = [...noted.keys()];
+      const roots = [...noted.values()].map((one) => ({ pid: one.pid, since: one.at }));
       noted.clear();
 
-      const living = pids.filter((pid) => alive(pid));
+      const there = roots.filter((one) => alive(one.pid));
+      const living = there.map((one) => one.pid);
       if (living.length === 0) return [];
 
-      for (const pid of living) endTree(pid, 'SIGTERM');
+      for (const one of there) endTree(one, 'SIGTERM');
 
       const until = Date.now() + Math.max(0, grace);
       let left = living.filter((pid) => alive(pid));
@@ -103,7 +104,7 @@ export function ledger(): Ledger {
       }
 
       // Whatever is still here has had its chance.
-      for (const pid of left) endTree(pid, 'SIGKILL');
+      for (const one of there) if (left.includes(one.pid)) endTree(one, 'SIGKILL');
       for (let look = 0; look < 10 && left.length > 0; look += 1) {
         await rest(LOOK_EVERY_MS);
         left = left.filter((pid) => alive(pid));

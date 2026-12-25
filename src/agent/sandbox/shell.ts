@@ -126,6 +126,7 @@ export function watchedShell(shell: string, fallback: RunShell): RunShell {
     return new Promise<{ exitCode: number | null }>((resolve, reject) => {
       let finished = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      const since = Date.now();
       const child = spawn(shell, [...PERSONAL_ARGS, seenOut(shell, command)], {
         cwd,
         env: { ...process.env, ...run.env },
@@ -146,7 +147,7 @@ export function watchedShell(shell: string, fallback: RunShell): RunShell {
         run.signal?.removeEventListener('abort', stop);
         resolve(result);
       };
-      const stop = () => stopProcessGroup(child);
+      const stop = () => stopProcessGroup(child, since);
 
       child.stdout?.on('data', run.onData);
       child.stderr?.on('data', run.onData);
@@ -299,11 +300,14 @@ export const CANNOT_LISTEN =
 
 /** End a shell and everything it launched. Killing the shell alone leaves
  *  Vite and npm behind, and Stop has to be real. */
-function stopProcessGroup(child: ReturnType<typeof spawn>): void {
+function stopProcessGroup(child: ReturnType<typeof spawn>, since: number): void {
   const pid = child.pid;
   if (pid === undefined) return;
-  endTree(pid, 'SIGTERM');
-  const hard = setTimeout(() => endTree(pid, 'SIGKILL'), 3000);
+  // By then the id is somebody else's, and Windows was not asked politely.
+  if (process.platform === 'win32' && child.exitCode !== null) return;
+  endTree({ pid, since }, 'SIGTERM');
+  if (process.platform === 'win32') return;
+  const hard = setTimeout(() => endTree({ pid, since }, 'SIGKILL'), 3000);
   hard.unref();
 }
 
@@ -327,6 +331,7 @@ function runDevelopmentServer(
   return new Promise((resolve, reject) => {
     let returned = false;
     let finished = false;
+    const since = Date.now();
     const child = spawn(shell, [...PERSONAL_ARGS, seenOut(shell, command)], {
       cwd,
       env: { ...process.env, ...run.env },
@@ -341,7 +346,7 @@ function runDevelopmentServer(
       returned = true;
       resolve(result);
     };
-    const stop = () => stopProcessGroup(child);
+    const stop = () => stopProcessGroup(child, since);
     const grace = setTimeout(() => returnToAgent({ exitCode: 0 }), 1000);
     const data = (chunk: Buffer) => {
       // Keep draining after return so a chatty server cannot block on its pipe,

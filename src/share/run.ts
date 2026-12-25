@@ -124,11 +124,19 @@ function execute(start: Startable, options: RunOptions, tool = start.command): P
 /** Stopped or out of time, the helper goes with all it started. It answers when
  *  the last of that has gone, so nothing is still writing after a stop. */
 function endWhole(child: ChildProcess, patience: number, signal?: AbortSignal): void {
+  const since = Date.now();
   let harder: ReturnType<typeof setTimeout> | undefined;
+  // What it left running can hold its output open for good.
+  const letGo = (): void => {
+    child.kill();
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+  };
   const end = (): void => {
-    if (child.pid === undefined || child.exitCode !== null || harder !== undefined) return;
-    endTreeNow(child.pid);
-    harder = setTimeout(() => child.kill(), END_WAIT);
+    if (child.pid === undefined || harder !== undefined) return;
+    if (child.exitCode !== null) return letGo();
+    endTreeNow({ pid: child.pid, since });
+    harder = setTimeout(letGo, END_WAIT);
   };
   const late = setTimeout(end, patience);
   if (signal?.aborted === true) end();
@@ -138,6 +146,6 @@ function endWhole(child: ChildProcess, patience: number, signal?: AbortSignal): 
     clearTimeout(harder);
     signal?.removeEventListener('abort', end);
   };
-  child.once('exit', settled);
+  child.once('close', settled);
   child.once('error', settled);
 }

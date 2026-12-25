@@ -10,6 +10,7 @@
  * machine.
  */
 
+import { onWindows } from '../platform/path';
 import { endTree, listProcesses, readProcesses, type Running } from '../platform/processes';
 
 /** One program the machine says is running. */
@@ -117,7 +118,7 @@ export const listRunningPrograms: () => Promise<readonly Alive[]> = listProcesse
  */
 export async function endStrays(
   look: () => Promise<readonly Alive[]> = listProcesses,
-  end: (pid: number, signal: 'SIGTERM' | 'SIGKILL') => void = endTree,
+  end: (pid: number, signal: 'SIGTERM' | 'SIGKILL') => void = (pid, signal) => endTree({ pid, since: null }, signal),
 ): Promise<number> {
   const strays = whichAreStray(await look(), stillRunning);
   for (const pid of strays) {
@@ -126,6 +127,8 @@ export async function endStrays(
     } catch {
       continue;
     }
+    // Windows has no polite way, so that was the last of it.
+    if (onWindows) continue;
     setTimeout(() => {
       if (!stillRunning(pid)) return;
       try {

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
-import Away from './Away';
+import Away, { hasAway } from './Away';
 import Waiting from './Waiting';
 import CostMeter from './CostMeter';
 import History from './History';
@@ -815,17 +815,19 @@ export default function Overview({
         </section>
       )}
 
-      <section className="overview__block">
-        <Away
-          away={view.away}
-          now={view.clock}
-          busy={busy}
-          onKeep={onKeepAway}
-          onDrop={onDropAway}
-          onAnswer={onAnswerAway}
-          onSay={onSayToAway}
-        />
-      </section>
+      {hasAway(view.away) ? (
+        <section className="overview__block">
+          <Away
+            away={view.away}
+            now={view.clock}
+            busy={busy}
+            onKeep={onKeepAway}
+            onDrop={onDropAway}
+            onAnswer={onAnswerAway}
+            onSay={onSayToAway}
+          />
+        </section>
+      ) : null}
 
       </div>
 

@@ -34,7 +34,10 @@
  * font, which is the thing we are not building.
  */
 
+import { SYSTEM } from './here';
 import type { ToolCall } from '../agent/types';
+
+const ON_WINDOWS = SYSTEM === 'windows';
 
 /** Long enough for a real command; short enough that one line of it cannot
  *  swallow the conversation. Commands beyond this are truncated with a
@@ -154,18 +157,19 @@ export function realWords(call: ToolCall): string {
       return 'agent-browser network har stop';
 
     case 'desktop_picture':
-      return 'screencapture -x -t jpg';
+      return ON_WINDOWS ? 'PowerShell · Graphics.CopyFromScreen' : 'screencapture -x -t jpg';
     case 'desktop_read': {
       const app = textField(input, ['app']);
-      return `osascript · System Events: named elements of ${app === null ? 'the app in front' : trimmed(app)}`;
+      return `${ON_WINDOWS ? 'PowerShell · UI Automation' : 'osascript · System Events'}: named elements of ${app === null ? 'the app in front' : trimmed(app)}`;
     }
     case 'desktop_apps':
-      return 'osascript · System Events: name of every application process';
+      return ON_WINDOWS ? 'PowerShell · Get-Process' : 'osascript · System Events: name of every application process';
     case 'desktop_do':
-      return 'osascript · System Events: click / keystroke / key code';
+      return ON_WINDOWS ? 'PowerShell · SendInput' : 'osascript · System Events: click / keystroke / key code';
     case 'desktop_open': {
       const app = textField(input, ['app']);
-      return app === null ? 'open -a' : `open -a ${trimmed(app)}`;
+      const opens = ON_WINDOWS ? 'Start-Process' : 'open -a';
+      return app === null ? opens : `${opens} ${trimmed(app)}`;
     }
 
     default: {

@@ -12,28 +12,27 @@ import { describe, expect, it } from 'vitest';
 
 import type { ToolCall, Verdict } from '../src/agent/types';
 import { changesAnything, evaluate, type GuardFacts } from '../src/agent/guard/policy';
+import { desktopHere, desktopTools as toolsFor } from '../src/agent/pi/desktop';
+import { DESKTOP_WORDS, handleNumber, saysNamed, type DesktopHost } from '../src/agent/pi/desktop-desk';
 import {
-  DESKTOP_WORDS,
   asMove,
   asScript,
-  desktopHere,
-  desktopTools,
   keyLine,
   quoted,
-  handleNumber,
   readBounds,
   readLooksLike,
   readNamed,
-  saysNamed,
   readPixels,
   refusedPointing,
   refusedSeeing,
-  type DesktopHost,
-} from '../src/agent/pi/desktop';
+} from '../src/agent/pi/desktop-mac';
 import type { Ran } from '../src/share/run';
 
 const ROOT = '/Users/mira/Projects/portfolio';
 const ctx: GuardFacts = { projectRoot: ROOT };
+
+/** A Mac's tools, on whatever machine is running this. */
+const desktopTools = (root: string, host: DesktopHost) => toolsFor(root, host, 'darwin');
 
 function call(name: string, input: Record<string, unknown> = {}): ToolCall {
   return { id: 'call-1', name, input };
@@ -50,7 +49,8 @@ describe('where these tools exist at all', () => {
   it('is only where there is a screen we know how to read', () => {
     expect(desktopHere('darwin')).toBe(true);
     expect(desktopHere('linux')).toBe(false);
-    expect(desktopHere('win32')).toBe(false);
+    expect(desktopHere('win32')).toBe(true);
+    expect(toolsFor(ROOT, () => Promise.resolve(ran()), 'linux')).toEqual([]);
   });
 });
 

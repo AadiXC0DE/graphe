@@ -86,10 +86,15 @@ export function registerSettings(handle: Handle): void {
   });
 
   handle<ComputerStatus>(CHANNEL.computerStatus, async () => {
-    const excel = await stat('/Applications/Microsoft Excel.app')
-      .then((found) => found.isDirectory())
-      .catch(() => false);
-    return done({ excelInstalled: excel });
+    const places =
+      process.platform === 'win32'
+        ? ['ProgramFiles', 'ProgramFiles(x86)'].flatMap((name) => {
+            const root = process.env[name];
+            return root === undefined ? [] : [join(root, 'Microsoft Office', 'root', 'Office16', 'EXCEL.EXE')];
+          })
+        : ['/Applications/Microsoft Excel.app'];
+    const found = await Promise.all(places.map((one) => stat(one).then(() => true, () => false)));
+    return done({ excelInstalled: found.includes(true) });
   });
 
   handle<null>(CHANNEL.openComputerSettings, async (_event, args) => {

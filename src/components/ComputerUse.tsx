@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Switch from './Switch';
+import { ON_MAC, SYSTEM } from '../lib/here';
 import type { ComputerStatus } from '../lib/ipc';
 import {
   MOST_ALLOWED_APPS,
@@ -152,7 +153,8 @@ export default function ComputerUse({ use, onChange, status = null, onRefreshSta
         </ul>
       </div>
 
-      {use.anyApp && onOpenSettings !== undefined ? (
+      {SYSTEM === 'linux' ? <p className="computer__perms">{computerWords.notOnLinux}</p> : null}
+      {ON_MAC && use.anyApp && onOpenSettings !== undefined ? (
         <p className="computer__perms">
           {computerWords.permsNote}{' '}
           <button type="button" className="settings__inline" onClick={() => onOpenSettings('see')}>

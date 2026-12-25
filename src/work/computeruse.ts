@@ -1,10 +1,4 @@
-/** Computer use: how Graphe may work the programs on this computer.
- *
- * Codex ships this as Settings > Computer use: a master Any-App switch, a
- * browser row with an extension plus a website allowlist, an Excel row backed
- * by an add-in, a macOS-only Locked-use switch, and an Always-allowed apps
- * list. Graphe had the capability (desktop_*, browser_*) but no such screen,
- * so there was nowhere to see it, enable it, or take an app back off it.
+/** Computer use: how the agent may work the programs on this computer.
  *
  * This file is the model behind that screen. Pure: nothing here reads or
  * writes a preference, opens Settings, or judges a tool call. It says what the
@@ -12,7 +6,7 @@
  * Guard (`src/agent/guard/policy.ts`), the settings page
  * (`src/work/settingspages.ts`), and the tests all read the same words.
  *
- * Deliberate differences from Codex, all in the direction of safety:
+ * What holds whatever is switched on:
  *
  * - No silent persistent bypass. An always-allowed app skips the
  *   *question*, never a *refusal*: secrets, disk tools, elevation, and
@@ -221,6 +215,7 @@ export const computerWords = {
   lockedTitle: 'While locked',
   lockedNote: 'Let background work use this computer when you are away. It never unlocks it.',
   lockedLearn: 'Off, background work leaves your other apps alone. The conversation in front of you is not affected.',
+  notOnLinux: 'Controlling other apps works on macOS and Windows. On Linux the agent has its own browser.',
   permsNote: 'macOS needs two permissions first:',
   permsSee: 'Screen Recording',
   permsPoint: 'Accessibility',

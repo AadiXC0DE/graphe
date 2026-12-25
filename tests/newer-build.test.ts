@@ -53,7 +53,7 @@ describe('a newer build', () => {
   });
 
   it('names the upgrade in one place, so the row and the notice cannot drift', () => {
-    expect(main).toContain("const UPGRADE = 'brew upgrade --cask graphe';");
-    expect(main).toContain('because: `Upgrade with ${UPGRADE}.`');
+    expect(main).toContain("const UPGRADE = process.platform === 'darwin' ? 'brew upgrade --cask graphe' : null;");
+    expect(main).toContain('`Upgrade with ${UPGRADE}.`');
   });
 });

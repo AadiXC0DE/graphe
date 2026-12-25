@@ -263,9 +263,9 @@ const GROUNDS: Readonly<Record<Base, Readonly<Record<Contrast, readonly [number,
   dark: { normal: [0.19, 0.23, 0.16], high: [0.15, 0.195, 0.12] },
 };
 
-/** A trace of colour in the greys, and nothing more — a ground with hue in it
- *  reads as a mistake long before it reads as warm. */
-const GROUND_CHROMA: Readonly<Record<Tone, number>> = { warm: 0.005, neutral: 0.002, cool: 0.005 };
+/** A trace of colour in the greys, and nothing more. Neutral has none at all:
+ *  eight-bit rounding turns the smallest trace into greys that disagree. */
+const GROUND_CHROMA: Readonly<Record<Tone, number>> = { warm: 0.005, neutral: 0, cool: 0.005 };
 
 /** As much colour as a surface may carry. Past this it stops being a ground. */
 const MOST_GROUND_CHROMA = 0.03;

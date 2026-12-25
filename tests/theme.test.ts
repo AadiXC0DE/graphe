@@ -74,7 +74,6 @@ describe('picking a theme', () => {
     expect(themeFrom('pink')).toBe('light');
     expect(themeFrom('dark')).toBe('dark');
     for (const preset of PRESETS) {
-      if (preset.id === 'glass') continue;
       expect(themeFrom(preset.id)).toBe(preset.is.base);
     }
   });

@@ -45,20 +45,6 @@ body {
   scrollbar-color: transparent transparent;
 }
 
-/* Glass. The window itself is vibrant, so the page under everything has to let
-   it through, and the panels that sit on it do their own blurring. */
-[data-finish='glass'] body {
-  background: transparent;
-}
-
-[data-finish='glass'] .shelf,
-[data-finish='glass'] .overview,
-[data-finish='glass'] .topbar,
-[data-finish='glass'] .sheet {
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-}
-
 button {
   font: inherit;
   color: inherit;

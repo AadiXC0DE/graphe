@@ -147,10 +147,6 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06);
   --shadow-md: 0 4px 16px rgb(0 0 0 / 0.08);
 
-  /* Zero unless the finish is glass, so the rules that blur read a real length
-     rather than nothing at all. */
-  --glass-blur: 0px;
-
   /* Selected text.
      Written once here rather than per theme, because it is a mix and the mix
      resolves against whichever palette has won on :root.

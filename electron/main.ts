@@ -9,7 +9,9 @@
  * is not allowed to know Pi exists.
  */
 
+// First, because it patches the runtime and widens PATH as it loads.
 import { pathIsWide } from './shell/launch';
+
 import { app, BrowserWindow, Menu } from 'electron';
 import { join } from 'node:path';
 import { warmUp } from '../src/agent/pi/adapter';

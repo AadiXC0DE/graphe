@@ -41,7 +41,7 @@ import * as noted from '../../share/spawned';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 // One line on purpose: the boundary test in tests/adapter.test.ts reads the
@@ -1091,12 +1091,14 @@ export function boundaryNote(facts: BoundaryFacts): string | null {
 function helperBounds(
   cwd: string,
   agentDir: string,
+  runner: string,
   through?: number,
-): { writable: string[]; reach: 'secure'; through?: number } {
+): { writable: string[]; readable: string[]; reach: 'secure'; through?: number } {
   const writable = agentDir === '' ? [cwd] : [cwd, agentDir];
+  const readable = [dirname(runner)];
   return through === undefined
-    ? { writable, reach: 'secure' }
-    : { writable, reach: 'secure', through };
+    ? { writable, readable, reach: 'secure' }
+    : { writable, readable, reach: 'secure', through };
 }
 
 /**
@@ -1209,7 +1211,7 @@ async function runSubagent(
   const through = gate !== null && gate.open ? gate.port : undefined;
 
   const runner = subagentRunner();
-  const bound = await hold(process.execPath, [runner], helperBounds(cwd, job.agentDir, through));
+  const bound = await hold(process.execPath, [runner], helperBounds(cwd, job.agentDir, runner, through));
   boundary.asked = bound.held;
   if (!bound.held) boundary.because = bound.sentence;
   if (signal?.aborted || watching?.stopped?.()) {

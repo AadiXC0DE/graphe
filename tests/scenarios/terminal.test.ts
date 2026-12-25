@@ -239,7 +239,8 @@ describe('T43: closing a terminal, and what it kept', () => {
     // is looking for.
     expect(kept.length).toBeLessThanOrEqual(512 * 1024);
     expect(kept.length).toBeGreaterThan(100_000);
-    if (!windows) expect(kept.endsWith('x')).toBe(true);
+    // The end is what was kept, whatever the shell prints after it.
+    if (!windows) expect(kept.slice(-2000)).toContain('xxxx');
   });
 
   it('names the folder the way a person reads it', () => {

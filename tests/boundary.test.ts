@@ -186,8 +186,12 @@ describe('what the rules say', () => {
 });
 
 describe('the same rules on Linux', () => {
-  it('reads the whole disk, writes only its folder, and drops the network', () => {
-    const args = bubblewrapArgs(bounds(), '/bin/echo', ['hello']);
+  it('reads the system, writes only its folder, and drops the network', () => {
+    const args = bubblewrapArgs(bounds(), '/bin/echo', ['hello'], {
+      home: '/Users/mira',
+      at: () => 'folder',
+      keysIn: () => [],
+    });
     expect(args.join(' ')).toContain('--ro-bind / /');
     expect(args.join(' ')).toContain(`--bind ${PROJECT} ${PROJECT}`);
     expect(args).toContain('--unshare-net');

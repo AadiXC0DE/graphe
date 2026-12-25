@@ -31,7 +31,7 @@
  * rules it is bound by.
  */
 
-import { statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 
@@ -151,6 +151,10 @@ export function readablePlaces(home = homedir()): string[] {
     '.local/lib',
     '.local/share/mise',
     '.local/share/pnpm',
+    '.local/share/fnm',
+    '.local/share/uv',
+    '.fnm',
+    '.npm-global',
     '.gitconfig',
     '.config/git',
     '.gitignore_global',
@@ -163,7 +167,9 @@ export function programFolder(binary = process.execPath): string | null {
   const near = usableFolder(dirname(binary));
   if (near === null || near === '/') return null;
   const above = usableFolder(dirname(near));
-  return above === null || above === '/' ? near : above;
+  // A runtime installed straight into one of these would open all of it.
+  const tooWide = ['/', '/tmp', '/usr', '/opt', '/home', homedir()];
+  return above === null || tooWide.includes(above) ? near : above;
 }
 
 /** A folder we are willing to name in a profile: absolute, and nothing in it
@@ -360,66 +366,111 @@ export function seatbeltProfile(bounds: Bounds): Profile {
   return { text: `${lines.join('\n')}\n`, params };
 }
 
-function whatIsAt(path: string): 'folder' | 'file' | null {
-  try {
-    return statSync(path).isDirectory() ? 'folder' : 'file';
-  } catch {
-    return null;
-  }
-}
+/** What the Linux boundary needs to know about this disk. Passed in by a test
+ *  that is not running on one. */
+export type Disk = {
+  home: string;
+  at: (path: string) => 'folder' | 'file' | null;
+  /** The key-shaped files in one of the work's own folders. */
+  keysIn: (root: string) => readonly string[];
+};
 
-/** The arguments that put a command inside bubblewrap. */
+const KEY_FILES =
+  /^(?:\.netrc|\.npmrc|id_(?:rsa|dsa|ecdsa|ed25519)(?:\..*)?|(?!(?:cacert|cert|ca-bundle|ca-certificates|cert-bundle)\.pem$).*\.(?:pem|key|p12|pfx|jks|keystore|asc|gpg|ppk))$/;
+
+const thisDisk = (): Disk => ({
+  home: homedir(),
+  at: (path) => {
+    try {
+      return statSync(path).isDirectory() ? 'folder' : 'file';
+    } catch {
+      return null;
+    }
+  },
+  // The root and the folders in it, which is where a project's keys are kept.
+  // Walking all of it before every command would cost more than the command.
+  keysIn: (root) => {
+    const found: string[] = [];
+    const look = (folder: string, deeper: boolean): void => {
+      let names;
+      try {
+        names = readdirSync(folder, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const one of names) {
+        if (one.isFile() && KEY_FILES.test(one.name)) found.push(`${folder}/${one.name}`);
+        else if (deeper && one.isDirectory() && one.name !== 'node_modules' && one.name !== '.git') {
+          look(`${folder}/${one.name}`, false);
+        }
+      }
+    };
+    look(root, true);
+    return found;
+  },
+});
+
+/**
+ * The bubblewrap arguments for one run.
+ *
+ * It has no way to refuse a read, so what must not be read is mounted over: an
+ * empty home with the runtimes and the work put back into it, an empty `/tmp`,
+ * and nothing where a key was.
+ */
 export function bubblewrapArgs(
   bounds: Bounds,
   command: string,
   commandArgs: readonly string[],
-  onDisk: (path: string) => 'folder' | 'file' | null = whatIsAt,
+  disk: Disk = thisDisk(),
 ): string[] {
   const args = [
     '--die-with-parent',
     '--new-session',
+    // Its own process tree, so everything it started ends with it.
+    '--unshare-pid',
     '--unshare-ipc',
     '--unshare-uts',
-    '--ro-bind',
-    '/',
-    '/',
-    '--dev',
-    '/dev',
-    '--proc',
-    '/proc',
-    '--tmpfs',
-    '/tmp',
+    '--ro-bind', '/', '/',
+    '--dev', '/dev',
+    '--proc', '/proc',
+    '--tmpfs', '/tmp',
   ];
+  const home = usableFolder(disk.home);
+  const hidden = [...(home === null || home === '/' ? [] : [home]), '/tmp'];
+  if (hidden[0] !== '/tmp') args.push('--tmpfs', hidden[0] as string);
 
-  const seen: string[] = [];
+  const writable: string[] = [];
   for (const folder of bounds.writable) {
     const usable = usableFolder(folder);
-    if (usable === null || seen.includes(usable)) continue;
-    seen.push(usable);
-    args.push('--bind', usable, usable);
+    if (usable !== null && !writable.includes(usable)) writable.push(usable);
   }
 
-  // An empty folder over each private one: bubblewrap has no read denial, so
-  // the only way to refuse a read is to put nothing where the keys were. Keys
-  // kept inside the project count here exactly as they do on the other
-  // boundary — covering them on one and not the other is a fix that only holds
-  // on the machine it was written on.
+  // Only what the two empty folders took away needs putting back.
+  const back = [...(bounds.readable ?? []), ...readablePlaces(disk.home), programFolder() ?? '']
+    .map(usableFolder)
+    .filter((one): one is string => one !== null && hidden.some((over) => one.startsWith(`${over}/`)));
+  for (const one of new Set(back)) if (disk.at(one) !== null) args.push('--ro-bind', one, one);
+  for (const one of writable) args.push('--bind', one, one);
+
   const covered = [
-    ...(bounds.private ?? privatePlaces()),
-    ...bounds.writable.flatMap((where) => credentialFoldersIn(where)),
+    ...(bounds.private ?? privatePlaces(disk.home)),
+    ...writable.flatMap((where) => [...credentialFoldersIn(where), ...disk.keysIn(where)]),
   ];
-  for (const folder of covered) {
-    const usable = usableFolder(folder);
+  for (const one of covered) {
+    const usable = usableFolder(one);
     if (usable === null) continue;
-    // Bubblewrap makes a mount point that is missing, and on a read-only disk
-    // it cannot, so one absent folder would stop every command from starting.
-    const kind = onDisk(usable);
+    // One that is not there cannot be mounted over on a read-only disk, and
+    // trying stops the command from starting at all.
+    const kind = disk.at(usable);
     if (kind === 'folder') args.push('--tmpfs', usable);
     else if (kind === 'file') args.push('--ro-bind', '/dev/null', usable);
   }
 
-  // All or nothing here. Without a proxy there is no port filter to apply, so
-  // `secure` on Linux is the whole network — see the note in this folder.
+  // A write to an empty home that vanishes afterwards would look like it took.
+  if (home !== null && home !== '/' && !writable.includes(home)) args.push('--remount-ro', home);
+
+  // Without a proxy there is no port filter to apply, so `secure` on Linux is
+  // the whole network.
   if (bounds.reach === 'nothing') args.push('--unshare-net');
 
   args.push('--', command, ...commandArgs);

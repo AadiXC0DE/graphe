@@ -36,7 +36,7 @@ export function usualPlaces(
   const shared = ['/usr/local/bin', join(home, '.npm-global', 'bin'), ...own];
   return platform === 'darwin'
     ? ['/opt/homebrew/bin', '/opt/homebrew/sbin', ...shared]
-    : [...shared, '/home/linuxbrew/.linuxbrew/bin', '/snap/bin'];
+    : [...shared, '/home/linuxbrew/.linuxbrew/bin', '/snap/bin', '/usr/bin', '/bin'];
 }
 
 /** What a child is started with: the PATH we have, then the usual places. */

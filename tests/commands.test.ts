@@ -501,8 +501,12 @@ describe('a real refusal', () => {
       plain: pi.createLocalBashOperations().exec,
     });
     const bash = pi.createBashToolDefinition(folder, { operations: shell });
-    const run = (command: string): Promise<unknown> =>
-      bash.execute('call-1', { command }, undefined, undefined, undefined as never);
+    // A command that failed is an answer marked as an error, or a throw.
+    const run = async (command: string): Promise<unknown> => {
+      const said = await bash.execute('call-1', { command }, undefined, undefined, undefined as never);
+      if ((said as { isError?: boolean }).isError === true) throw new Error(JSON.stringify(said.content));
+      return said;
+    };
 
     const outside = join(homedir(), `.graphe-mainagent-proof-${String(process.pid)}`);
     rmSync(outside, { force: true });

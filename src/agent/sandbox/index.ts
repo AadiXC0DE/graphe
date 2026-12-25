@@ -271,7 +271,10 @@ async function decide(command: string, args: readonly string[], bounds: Bounds):
   }
   // The temp folder is reached through one of those shortcuts on macOS, and
   // some of the developer tools keep a lookup cache in there.
-  const readable = await resolved([...(bounds.readable ?? []), tmpdir()]);
+  const readable = await resolved([
+    ...(bounds.readable ?? []),
+    ...(look.kind === 'seatbelt' ? [tmpdir()] : []),
+  ]);
 
   const wrapped = wrap(look.kind, look.tool, { ...bounds, writable, readable }, command, args);
   return {
@@ -290,11 +293,10 @@ async function decide(command: string, args: readonly string[], bounds: Bounds):
  * Written down because half of this is packaging, and packaging is not solved
  * here.
  *
- *  - **Reads are a list on macOS and not on Linux.** The Seatbelt profile shuts
- *    the disk and opens the folder, the runtimes and the system back up again.
- *    bubblewrap has no read denial, so on Linux the whole disk is still readable
- *    except the private places, which are covered over with empty folders.
- *    Names and dates stay readable everywhere; it is contents that are refused.
+ *  - **Reads are narrower on macOS than on Linux.** Both shut the home folder
+ *    and open the runtimes and the work inside it. Linux leaves the system half
+ *    of the disk readable, and finds a key by its name only near the top of the
+ *    project.
  *  - **Addresses are checked only where the kernel can insist.** The main
  *    agent's shell goes out through one door on this machine that reads the
  *    address by name (`egress.ts`), and the macOS profile allows nothing else.

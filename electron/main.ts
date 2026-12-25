@@ -24,7 +24,7 @@
  * written sentence here rather than a stack trace in the window.
  */
 
-import { here, pathIsWide } from './shell/launch';
+import { pathIsWide } from './shell/launch';
 import {
   app,
   BrowserWindow,
@@ -34,12 +34,11 @@ import {
   type IpcMainInvokeEvent,
   Menu,
   nativeImage,
-  Notification,
   shell,
 } from 'electron';
 import { createHash } from 'node:crypto';
-import { constants, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { ADVISOR_PACKAGE, fromPackage } from '../src/agent/advisor';
@@ -62,7 +61,6 @@ import {
   warmUp,
 } from '../src/agent/pi/adapter';
 import { checksBrief, projectChecks, usualChecks } from '../src/agent/pi/checks';
-import { scratchUnder } from '../src/agent/pi/childenv';
 import { type AddonCommand, pickerCommands, routeFor } from '../src/agent/pi/commands';
 import { browserFolder, forgetLogins } from '../src/agent/pi/computer';
 import { type Opening, openingFor, openingIn } from '../src/agent/pi/conversations';
@@ -95,17 +93,11 @@ import {
   skillNamed,
   skillsShippedWith,
 } from '../src/agent/pi/skills';
-import {
-  MOST_ROWS,
-  SKILL_BUDGET,
-  standingBlock,
-  standingWords,
-  withinBudget,
-} from '../src/agent/pi/standing';
+import { SKILL_BUDGET, standingWords, withinBudget } from '../src/agent/pi/standing';
 import { availableWorkflows, workflowNamed } from '../src/agent/pi/workflows';
 import { Running } from '../src/agent/running';
 import type { AgentEvent, Money, RunningPiece, WaitingSend } from '../src/agent/types';
-import { fleet, readCeiling } from '../src/cost/fleet';
+import { fleet } from '../src/cost/fleet';
 import { createLimit } from '../src/cost/limits';
 import { limitReached } from '../src/cost/phrasing';
 import { SpendRecorder } from '../src/cost/recorder';
@@ -118,20 +110,8 @@ import { inFlight, movedByWork, reportedState, workEventOf } from '../src/domain
 import { runOwner } from '../src/domain/events';
 import { asConversationId, newRunId } from '../src/domain/identity';
 import { cannotOpen, everythingIn, looksBinary, markChanged, tooBig } from '../src/files/listing';
-import {
-  bothChanged,
-  holdWords,
-  nothingToTake,
-  type PieceOfWork,
-  Workbench,
-} from '../src/history/attempts';
-import {
-  type Checkout,
-  checkoutWords,
-  readCheckoutIndex,
-  validateCheckouts,
-} from '../src/history/checkouts';
-import { renameTo } from '../src/history/naming';
+import { bothChanged, holdWords, nothingToTake, type PieceOfWork } from '../src/history/attempts';
+import { type Checkout, checkoutWords, validateCheckouts } from '../src/history/checkouts';
 import { getReady } from '../src/history/newcopy';
 import { sizeOf, TOO_MANY_BYTES, TOO_MANY_FILES, verdictFor } from '../src/history/opening';
 import { ProjectHistory } from '../src/history/repo';
@@ -139,10 +119,7 @@ import {
   chooseSetupFiles,
   installDependencies,
   installPlanAt,
-  readSetupChoices,
-  type RunCommand,
   seedFromChoices,
-  seedingCandidates,
   seedingNotes,
   seedWords,
 } from '../src/history/seeding';
@@ -150,7 +127,6 @@ import { Timeline } from '../src/history/timeline';
 import {
   beforeBringingWorkIn,
   blockingChanges,
-  branchNames,
   bringBack,
   bringBackWords,
   createWorktree,
@@ -159,13 +135,8 @@ import {
   type Landing as HowItLands,
   landingWords,
   landWorktree,
-  nextCheckoutName,
   ownCopyWords,
-  putAwayWorktree,
-  renameCheckoutBranch,
-  reopenWorktree,
   repoKeyOf,
-  type Rescue,
   sameRepository,
   sharedBase,
   sweepCheckouts,
@@ -183,8 +154,6 @@ import {
   asViewShown,
   type AttachmentCopy,
   type Away,
-  type AwayAfter,
-  type AwayPiece,
   type CarriedExtension,
   CHANNEL,
   type ComputerStatus,
@@ -256,11 +225,11 @@ import { FlowFile, FlowFileUnreadable } from '../src/projects/flows';
 import { GoalFile } from '../src/projects/goals';
 import { keepsLogins } from '../src/projects/logins';
 import { keeping } from '../src/projects/preferences';
-import { type Dependencies, dependenciesNotStarted, setupFilesIn } from '../src/projects/setup';
+import { dependenciesNotStarted } from '../src/projects/setup';
 import { type Workspace, Workspaces } from '../src/projects/workspaces';
 import { notHere, runHelper, runLine } from '../src/share/run';
 import { openWith } from '../src/shell/editors';
-import { afterWords, Following } from '../src/work/after';
+import { afterWords } from '../src/work/after';
 import {
   ALWAYS_TEMPLATE,
   alwaysFile,
@@ -271,26 +240,8 @@ import {
   rowsAsGiven,
   rowsFrom,
 } from '../src/work/always';
-import { AT_A_TIME, saysCannotKeep, waysNumbering } from '../src/work/board';
-import {
-  addTasks,
-  dropStep,
-  failStep,
-  insertStep,
-  type Moved,
-  needsWhich,
-  nextOf,
-  progress,
-  readStored,
-  replaceKeepingTicks,
-  skipStep,
-  startStep,
-  type StoredPlan,
-  type Task,
-  tickStep,
-  toMarkdown,
-  unfinished,
-} from '../src/work/buildplan';
+import { saysCannotKeep } from '../src/work/board';
+import { addTasks, readStored, replaceKeepingTicks } from '../src/work/buildplan';
 import {
   canStart,
   type Flow as CanvasFlow,
@@ -305,17 +256,7 @@ import {
 import { capsNow } from '../src/work/capacity';
 import { asComputerUse } from '../src/work/computeruse';
 import { handoffMessage } from '../src/work/continuing';
-import { copiesFolder } from '../src/work/copies';
-import {
-  type Goal,
-  goalWords,
-  listForGoal,
-  readStoredGoal,
-  verifyGoal,
-  withElapsed,
-} from '../src/work/goal';
-import { keyFor, Notebook } from '../src/work/notebook';
-import { asTelling, badgeFor, type Because, howToTell, makesASound } from '../src/work/notify';
+import { type Goal, readStoredGoal } from '../src/work/goal';
 import { keyOf } from '../src/work/owner';
 import {
   type FolderFacts,
@@ -324,7 +265,6 @@ import {
   usableWhereRecorded,
   whyNotRelink,
 } from '../src/work/recovery';
-import { type Rescued, rescuedCopies, rescueWords, writesAside } from '../src/work/rescue';
 import {
   type Arriving,
   chooseFile,
@@ -343,7 +283,6 @@ import {
   type TreeEntry,
   treeReading,
   type Verdict as ReviewVerdict,
-  waiting as waitingToBeSeen,
   withoutEntry,
 } from '../src/work/reviewqueue';
 import {
@@ -358,27 +297,12 @@ import {
   whatToSweep,
 } from '../src/work/storage';
 import { endStrays } from '../src/work/strays';
-import { awayWords, saysNotice, saysWhileAway, Unattended } from '../src/work/unattended';
+import { awayWords, saysNotice, Unattended } from '../src/work/unattended';
 import { promptFor, type Workflow as WorkflowFile, workflowWords } from '../src/work/workflows';
 import { type WorkspaceFacts, workspaceWords } from '../src/work/workspaces';
-import {
-  addSpend,
-  asPiece,
-  noteOf,
-  onComingBack,
-  type Owner,
-  type Written,
-  writtenWords,
-} from '../src/work/written';
+import { addSpend, asPiece, noteOf, onComingBack, type Written } from '../src/work/written';
 import { appWideFor } from './appwide';
-import {
-  changedAcross,
-  childNamed,
-  childRepos,
-  type DetectedRepo,
-  SEVERAL_CHILDREN,
-} from './childRepos';
-import { continuationOwner } from './continuation-owner';
+import { changedAcross, childRepos, SEVERAL_CHILDREN } from './childRepos';
 import { gather, saysDiagnostics } from './diagnostics';
 import { keepOutOfCommits, RUNTIME_SCRATCH } from './excludes';
 import { MENU_IDS, type MenuItem, menuTemplate } from './menu';
@@ -397,16 +321,7 @@ import {
   stopped,
   type TurnOptions,
 } from './services/flow-runner';
-import { readoutOf } from './services/migration-readout';
-import {
-  commit,
-  discover,
-  LOCK_FILE,
-  MARKER_FILE,
-  MIGRATION_LOCK_STALE_MS,
-  readMarker,
-  staleMigrationLock,
-} from './services/migration-service';
+import { MARKER_FILE, readMarker } from './services/migration-service';
 import {
   diffKey,
   fileKey,
@@ -419,8 +334,6 @@ import { readReviewIndex, type ReviewIndex, reviewIndexText } from './services/r
 import { tookRunNoteAway, wroteRunNote } from './services/run-record';
 import { readTokensFor } from './services/tokens';
 import { emptyTrash, listTrash, moveToTrash, restoreFromTrash, TRASH_RULE } from './services/trash';
-import { type Live, type LiveWriter, writingIn } from './services/workspace-live';
-import { WorkspaceLocks } from './services/workspace-locks';
 import {
   addWorkspace,
   attachConversation,
@@ -450,7 +363,59 @@ import {
 } from './shell/accounts';
 import { answering, chooseAModelIfNoneIs, thinkingFor, whoCanAnswer } from './shell/answers';
 import { imageCards, paperWords, promptAttachments, whatWasAttached } from './shell/attachments';
+import {
+  type AwayDesk,
+  awayDesks,
+  awayFolder,
+  awayNow,
+  deskFor,
+  forgetNote,
+  nextName,
+  noteDown,
+  noteEveryone,
+  notes,
+  pieceFor,
+  planHeldOn,
+  pushAway,
+  type Run,
+  saidBriefly,
+  stillGoing,
+  stopEverythingAway,
+  us,
+  writeDownWhatWasGoing,
+} from './shell/away-desk';
 import { previewOf, sayPointed, stopWatching, watchTheBrowser } from './shell/browser';
+import { sayIfCeilingIsBlind, watchTheCeiling } from './shell/ceiling';
+import {
+  checkoutEntryFor,
+  childRepoFor,
+  dependenciesIn,
+  folderFor,
+  freshCheckout,
+  installs,
+  keepAside,
+  nameBranchAfter,
+  planForNewWorktree,
+  putAwayCheckoutAt,
+  putDownCopyConversation,
+  readCheckouts,
+  reopenCheckout,
+  runInstall,
+  saveCheckouts,
+  sessionsFolder,
+  setupHereOf,
+  stopCopyConversation,
+  syncCheckoutBranch,
+  timelineFor,
+  worktreesFolder,
+} from './shell/checkouts';
+import {
+  answered,
+  askingSomebody,
+  continuations,
+  holdForAnswer,
+  ours,
+} from './shell/continuations';
 import {
   atPage,
   cannotShowFile,
@@ -461,6 +426,14 @@ import {
   insideFolder,
   listingReadings,
 } from './shell/files';
+import {
+  liveWriters,
+  runsHere,
+  takeBackFromTheFolder,
+  tellTheFolderLine,
+  waitingForTheFolder,
+  workspaceLocks,
+} from './shell/folder-line';
 import {
   artifactsIn,
   baseOfBranch,
@@ -493,6 +466,9 @@ import {
   whereThisFolderIs,
 } from './shell/github';
 import { log, spawned } from './shell/log';
+import { migrateWorkspacesOnce, migrationNow, runWorkspaceMigration } from './shell/migration';
+import { showWhatIsWaiting, tellThemAbout } from './shell/notify';
+import { createWindow, makeSureThereIsAWindow, quitIfNothingIsLeft } from './shell/open-window';
 import {
   clearNotesOnPage,
   dropPageView,
@@ -503,6 +479,18 @@ import {
   setPageProject,
   showTheWorkOnPage,
 } from './shell/page';
+import {
+  buildPlanFile,
+  cancelThePlan,
+  layOutThePlan,
+  listAddress,
+  onePlanAtATime,
+  pushBuildPlan,
+  readBuildPlan,
+  readStoredPlan,
+  stepMoved,
+  writeBuildPlan,
+} from './shell/plans';
 import {
   computerUseFacts,
   editor,
@@ -546,7 +534,6 @@ import {
   noteConversationWorkspace,
   noteWhereItWorks,
   projectIdFor,
-  recordedFolderNow,
   recordedWorkspace,
   rememberChoice,
   rememberLineage,
@@ -555,29 +542,20 @@ import {
   setWorkspaceIndex,
   spreadOutAgain,
   workspaceIndex,
-  workspaceIndexFile,
-  workspaceIndexTooNew,
   worktreeWorkspaceFor,
 } from './shell/registry';
 import { endStrayServers, noteServers } from './shell/servers';
+import { standingBlockFor, sweepScratch } from './shell/standing';
 import { terminals } from './shell/terminals';
 import {
   applyContentPolicy,
   applyPermissionPolicy,
-  bounceTheDock,
   fromOurWindow,
   guardNavigation,
-  load,
   mainWindow,
-  makeANoise,
-  readWindowBounds,
-  rememberWindowBounds,
-  savedFinish,
   send,
-  setMainWindow,
   streamWatchers,
   tell,
-  waitingDot,
   wire,
 } from './shell/window';
 import {
@@ -665,62 +643,6 @@ function isFoundAccount(value: unknown): value is FoundAccount {
     (one.kind === 'api-key' || one.kind === 'sign-in') &&
     (one.source === 'opencode' || one.source === 'codex')
   );
-}
-
-function createWindow(): void {
-  const was = readWindowBounds();
-  const glass = savedFinish() === 'glass';
-  const win = new BrowserWindow({
-    width: was?.width ?? 1100,
-    height: was?.height ?? 780,
-    ...(was?.x === undefined ? {} : { x: was.x }),
-    ...(was?.y === undefined ? {} : { y: was.y }),
-    minWidth: 620,
-    minHeight: 520,
-    // The window is painted before React is, and a white flash on a dark desktop
-    // is the first impression. Matches --bg in src/styles/tokens.css.
-    backgroundColor: glass ? '#00000000' : '#131312',
-    ...(glass ? { vibrancy: 'under-window' as const, visualEffectState: 'active' as const } : {}),
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    trafficLightPosition: process.platform === 'darwin' ? { x: 18, y: 20 } : undefined,
-    show: false,
-    webPreferences: {
-      preload: resolve(here, 'preload.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webviewTag: false,
-      spellcheck: false,
-    },
-  });
-
-  setMainWindow(win);
-  guardNavigation(win.webContents);
-  win.once('ready-to-show', () => win.show());
-
-  // In full screen macOS takes the traffic lights away, so the room reserved
-  // for them is room wasted. The window says which it is and the stylesheet
-  // does the rest.
-  const sayHowItSits = (): void => {
-    if (win.isDestroyed()) return;
-    win.webContents.send(CHANNEL.windowState, { fullScreen: win.isFullScreen() });
-  };
-  win.on('enter-full-screen', sayHowItSits);
-  win.on('leave-full-screen', sayHowItSits);
-  if (was?.fullScreen === true) win.setFullScreen(true);
-  // Written down as it moves rather than only on quit, so a crash does not cost
-  // somebody the window they arranged.
-  win.on('resize', () => rememberWindowBounds(win));
-  win.on('move', () => rememberWindowBounds(win));
-  win.webContents.on('did-finish-load', sayHowItSits);
-  win.on('closed', () => {
-    if (mainWindow === win) setMainWindow(null);
-    // Only when there is nothing left going. A run holding a copy of somebody's
-    // project open must not lose its session because a window was shut.
-    if (!stillGoing()) closeSession();
-  });
-
-  void load(win);
 }
 
 /**
@@ -943,183 +865,6 @@ function saysHeldWork(doing: string): string {
   return one === '' ? holdWords.label : one.length > 72 ? `${one.slice(0, 71)}…` : one;
 }
 
-/** Where every project's conversations are kept. */
-function sessionsFolder(): string {
-  return join(app.getPath('userData'), 'sessions');
-}
-
-/**
- * A name no live conversation is already using, and the folder it names.
- *
- * The deciding is in `nextCheckoutName`, where it can be tested without a disk;
- * this is only the two things it needs to know — what this project has already
- * handed out, and what an earlier sitting left behind.
- */
-function freshCheckout(held: Held, project: string): { name: string; folder: string } {
-  const mine = new Set([...held.checkouts.values()].map((one) => one.folder));
-  const chosen = nextCheckoutName(held.checkoutsMade, (name) => {
-    const folder = join(worktreesFolder(project), name);
-    return mine.has(folder) || existsSync(folder);
-  });
-  held.checkoutsMade = chosen.made;
-  return { name: chosen.name, folder: join(worktreesFolder(project), chosen.name) };
-}
-
-/**
- * Name a conversation's branch after the first thing it was asked to do.
- *
- * A checkout is made before anybody has said anything, so its branch starts
- * neutral. The first request is the first subject there is, and the branch
- * takes it — once, and only while the branch is still one of ours, still on its
- * neutral name and tracking nothing anyone else can already fetch.
- */
-async function nameBranchAfter(
-  open: Workspace<Held>,
-  address: string,
-  request: string,
-): Promise<void> {
-  const checkout = open.held.checkouts.get(address);
-  if (checkout === undefined || checkout.named === true) return;
-  if (preferencesNow?.all().nameConversations === false) return;
-  const run = gitRunHereFor();
-  const taken = await branchNames(run, open.path);
-  const wanted = renameTo(checkout, request, (name) => taken.has(name));
-  if (wanted === null) return;
-  const renamed = await renameCheckoutBranch(run, checkout.folder, checkout.branch, wanted);
-  // Marked either way. A refused rename is git saying the branch is not ours to
-  // move, and asking again every turn is how a name starts wandering.
-  open.held.checkouts.set(address, {
-    ...checkout,
-    ...(renamed ? { branch: wanted } : {}),
-    named: true,
-  });
-  await saveCheckouts(open.path, open.held).catch(() => undefined);
-}
-
-/**
- * Tell somebody once when their ceiling cannot see what is being spent.
- *
- * A limit set in one currency while the account bills in another measures
- * nothing, and there is no exchange rate anywhere in this app to make it
- * measure something. Believing you are capped when you are not is the version
- * of this that costs money, so it is said out loud rather than left to be
- * discovered on a bill.
- */
-function sayIfCeilingIsBlind(project: string, at: string | undefined): void {
-  const says = fleet.takeCannotBind();
-  if (says === null) return;
-  send(project, { type: 'message-delta', text: `\n\n${says}` }, at);
-  send(project, { type: 'message-end' }, at);
-}
-
-/**
- * The checkout belonging to the conversation being asked about.
- *
- * Never "whichever one git lists first": with a second conversation open, or
- * background work in flight, that is somebody else's branch — and one of the two
- * callers deletes what it is given.
- */
-function checkoutEntryFor(
-  open: Workspace<Held>,
-  where: Where,
-): { address: string; folder: string; branch: string } | null {
-  // Only ever the conversation actually named. Left out, `conversationAt` hands
-  // back whichever is in front — and one of the two callers deletes what it is
-  // given, so a call that forgot to say which would delete somebody's work.
-  if (where.conversation === undefined) return null;
-  const found = conversationAt(open.held, where);
-  if (found === null) return null;
-  // `found.path` is the address the checkout was filed under. Not
-  // `held.conversation`: that is null until the conversation's first write and
-  // a transcript path afterwards, so it matches the key exactly never.
-  const one = open.held.checkouts.get(found.path);
-  return one === undefined ? null : { address: found.path, ...one };
-}
-
-/**
- * The child project a call names, in a folder that holds several.
- *
- * Matched against what was actually found on disk rather than joined onto the
- * folder, so a name off the wire can only ever be one of the projects already
- * there — there is no path arithmetic here to get wrong.
- */
-function childRepoFor(open: Workspace<Held>, where: Where): DetectedRepo | null {
-  return childNamed(open.held.childRepos, where.repo);
-}
-
-/** The folder a call means, in the order it means them: a conversation's own
- *  copy, one of the projects inside a folder that holds several, the folder the
- *  registry wrote down for the conversation, then the folder itself.
- *
- * The registry is the part that stops a call about a conversation nobody has
- * open — put down, evicted, or asked about before it was resumed — from being
- * answered with whichever folder happens to be in front. */
-function folderFor(open: Workspace<Held>, where: Where): string {
-  return (
-    checkoutEntryFor(open, where)?.folder ??
-    childRepoFor(open, where)?.path ??
-    recordedFolderNow(open, where) ??
-    open.path
-  );
-}
-
-/** The saved work behind that folder. A child project's is opened the first
- *  time it is asked for and kept, so its versions are its own. */
-async function timelineFor(open: Workspace<Held>, where: Where): Promise<Timeline | null> {
-  const entry = checkoutEntryFor(open, where);
-  if (entry !== null) return Timeline.open(entry.folder);
-  const child = childRepoFor(open, where);
-  if (child === null) return open.held.timeline;
-  // The promise, not the timeline: two calls arriving together would otherwise
-  // both open one, and the second would replace the first.
-  const already = open.held.childTimelines.get(child.path);
-  if (already !== undefined) return already;
-  const made = Timeline.open(child.path).catch((cause: unknown) => {
-    open.held.childTimelines.delete(child.path);
-    throw cause;
-  });
-  open.held.childTimelines.set(child.path, made);
-  return made;
-}
-
-/**
- * Where this project's conversation checkouts live.
- *
- * Flattening every awkward character to a dash maps `/x/a-b`, `/x/a.b` and
- * `/x/a b` onto one folder, so two projects could share a root and one
- * conversation's checkout could land on another's. The shared derivation adds a
- * digest of the real path, which breaks the tie.
- *
- * A folder already there under the old name is still the one used: renaming it
- * would orphan work somebody has not taken in, which is the one thing this must
- * never do.
- */
-function worktreesFolder(project: string): string {
-  const base = join(app.getPath('userData'), 'worktrees');
-  const before = join(base, project.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-'));
-  if (existsSync(before)) return before;
-  return copiesFolder(app.getPath('userData'), 'worktrees', project);
-}
-
-/** Carry a copy's own writing out before the copy is given back, and say where
- *  it went.
- *
- * Those files are in no save and no version, so this is the only copy of them —
- * and the folders holding them are named out loud, because the new root is not
- * where an earlier version put them and a path is the only way to the files.
- */
-function keepAside(project: string, projectId: string, whose: string): Rescue {
-  const where: Rescued = { base: app.getPath('userData'), project, projectId };
-  const rescue = writesAside(where, whose);
-  return async (folder, files) => {
-    if (!(await rescue(folder, files))) return false;
-    const kept = await rescuedCopies(where, whose);
-    log.line('info', 'writing set aside', { project, whose, files: files.length, kept });
-    send(project, { type: 'notice', what: rescueWords.setAside(kept) });
-    return true;
-  };
-}
-
 /**
  * Every saved conversation that belongs to this project.
  *
@@ -1191,248 +936,6 @@ async function conversationsInProject(
       };
     }),
   };
-}
-
-/**
- * Write down where the conversations saved before the registry were working.
- *
- * Once, under a lock, with the legacy files copied aside first. It never moves,
- * renames or deletes anything: it reads what earlier versions wrote, asks the
- * disk what is actually there, and records the answer. A run that is
- * interrupted resumes from its own marker, and a profile that has already been
- * migrated is not asked twice.
- */
-async function migrateWorkspacesOnce(): Promise<void> {
-  const dir = app.getPath('userData');
-  const markerFile = join(dir, MARKER_FILE);
-  const already = await readFile(markerFile, 'utf8').catch(() => null);
-  if (already !== null && readMarker(already) !== null) return;
-  await runWorkspaceMigration();
-}
-
-/**
- * The move itself, for a profile that has not been through it or somebody who
- * asked for the check again.
- *
- * Safe to run twice: what it writes is decided by what is on the disk rather
- * than by what it did last time, and a copy is never written over one that is
- * already there. Running it on a migrated profile therefore re-reads the same
- * folders and reports the same counts.
- */
-async function runWorkspaceMigration(): Promise<void> {
-  const dir = app.getPath('userData');
-  const markerFile = join(dir, MARKER_FILE);
-  const lock = join(dir, LOCK_FILE);
-  const ownerFile = join(lock, 'owner.json');
-  // A move that already happened keeps the moment it happened. Asking for the
-  // check again re-reads the same folders; it does not make the move newer.
-  const before = await readFile(markerFile, 'utf8').catch(() => null);
-  const wasAt = before === null ? null : readMarker(before)?.completedAt ?? null;
-  // Somebody else is doing it, or did it a moment ago. A second writer here
-  // would decide the same ids and fight over the same file.
-  const mine = await ownWorkspaceMigrationLock(lock, ownerFile);
-  if (!mine) return;
-  try {
-    const index = await loadWorkspaceIndex();
-    // A newer app's profile is not this build's to migrate: the run would write
-    // a marker and an index over something it cannot read.
-    if (workspaceIndexTooNew) return;
-    const remembered = await rememberedProjects().catch(() => []);
-    const projects = await Promise.all(
-      remembered.map(async (one) => {
-        const checkoutFile = checkoutIndexFile(one.path);
-        const raw = await readFile(checkoutFile, 'utf8').catch(() => null);
-        let checkouts: unknown;
-        if (raw !== null) {
-          try {
-            checkouts = JSON.parse(raw) as unknown;
-          } catch {
-            // Keep the unreadable source in the manifest as a quarantined
-            // non-map rather than aborting every other project's migration.
-            checkouts = { __unreadable_source__: raw };
-          }
-        }
-        return {
-          path: one.path,
-          checkoutFile,
-          // The whole file, not the filtered map: a row whose folder is outside
-          // the managed root is exactly what has to be seen and marked, not
-          // quietly dropped on the way in.
-          ...(raw === null ? {} : { checkouts }),
-          managedRoot: worktreesFolder(one.path),
-        };
-      }),
-    );
-    const manifest = discover({
-      projects,
-      recentsFile: join(dir, 'projects.json'),
-      exists: (path: string) => existsSync(path),
-    });
-    const migrationOptions = {
-      probe: {
-        exists: async (path: string) => existsSync(path),
-        isRepo: async (path: string) =>
-          (await gitRun(path, ['rev-parse', '--is-inside-work-tree']).catch(() => null))?.code === 0,
-        branchOf: async (path: string) => {
-          const named = await gitRun(path, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => null);
-          const branch = (named?.out ?? '').trim();
-          return named?.code === 0 && branch !== '' && branch !== 'HEAD' ? branch : null;
-        },
-        worktreeList: async (repo: string) => {
-          const listed = await gitRun(repo, ['worktree', 'list', '--porcelain']).catch(() => null);
-          return (listed?.out ?? '')
-            .split('\n')
-            .filter((line) => line.startsWith('worktree '))
-            .map((line) => line.slice('worktree '.length).trim())
-            .filter((one) => one !== '');
-        },
-      },
-      now: Date.now(),
-      indexFile: workspaceIndexFile(),
-    };
-    // Discovery can take a while (git probes and legacy reads). If a normal
-    // operation changes the registry during that time, never assign the
-    // migration result computed from the old object over it. Rebase the pure
-    // migration decision on the latest in-memory index; after three changes we
-    // leave the index untouched and let the next explicit check retry.
-    let migrationBase = index;
-    let run = await commit(manifest, { ...migrationOptions, index: migrationBase });
-    for (let attempt = 0; workspaceIndex !== migrationBase && attempt < 3; attempt += 1) {
-      migrationBase = workspaceIndex;
-      run = await commit(manifest, { ...migrationOptions, index: migrationBase });
-    }
-    if (workspaceIndex !== migrationBase) {
-      log.line('warn', 'workspace migration deferred after concurrent registry updates');
-      return;
-    }
-    // The copies first: a migration that rewrote the index and then failed to
-    // keep the old files would have nothing to go back to. Exclusive, so a
-    // check run after this one cannot replace the pre-migration state it kept
-    // with the migrated one.
-    const kept: string[] = [];
-    for (const one of run.backups) {
-      await copyFile(one.path, one.backup, constants.COPYFILE_EXCL).catch(() => undefined);
-      // A copy that was already there is the one from the first run, and it is
-      // still the way back, so a second run reports it too. The source path is
-      // what is written down: the copy is that path with `.bak` after it.
-      if (existsSync(one.backup)) kept.push(one.path);
-    }
-    // Backup I/O above yields to normal registry operations too. Re-check
-    // immediately before the synchronous assignment, and rebase once more if
-    // needed; otherwise a view/conversation saved during a slow copy could be
-    // overwritten even though the earlier check saw a stable index.
-    for (let attempt = 0; workspaceIndex !== migrationBase && attempt < 3; attempt += 1) {
-      migrationBase = workspaceIndex;
-      run = await commit(manifest, { ...migrationOptions, index: migrationBase });
-    }
-    if (workspaceIndex !== migrationBase) {
-      log.line('warn', 'workspace migration deferred after concurrent registry updates');
-      return;
-    }
-    setWorkspaceIndex(run.index);
-    await saveWorkspaceIndex();
-    await writeAtomically(
-      markerFile,
-      `${JSON.stringify(
-        {
-          ...run.marker,
-          completedAt: wasAt ?? run.marker.completedAt,
-          unlinked: run.unlinked,
-          quarantined: run.quarantined,
-          // What was really kept, which is not the same list as what was about
-          // to be: a copy already there is the one from the first run.
-          backups: kept,
-        },
-        null,
-        2,
-      )}\n`,
-    );
-    log.line('info', 'workspaces migrated', {
-      sources: run.marker.sources,
-      verdicts: run.marker.verdicts,
-      unlinked: run.unlinked.length,
-      quarantined: run.quarantined.length,
-      collisions: run.collisions.length,
-    });
-  } finally {
-    await rm(lock, { recursive: true, force: true }).catch(() => undefined);
-  }
-}
-
-/** Claim the migration directory, recovering only a lock whose owner is dead.
- * A process can be killed between mkdir and writing owner.json, so an old
- * owner-less directory is recoverable by age; an active owner is never removed
- * merely because the migration is taking a while. */
-async function ownWorkspaceMigrationLock(lock: string, ownerFile: string): Promise<boolean> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      await mkdir(lock, { recursive: false });
-      try {
-        await writeFile(ownerFile, `${JSON.stringify({ pid: process.pid, startedAt: Date.now() })}\n`, { encoding: 'utf8', flag: 'wx' });
-      } catch {
-        await rm(lock, { recursive: true, force: true }).catch(() => undefined);
-        return false;
-      }
-      return true;
-    } catch {
-      if (attempt !== 0) return false;
-      const owner = await readFile(ownerFile, 'utf8').catch(() => null);
-      let recover = false;
-      let ownerAlive = false;
-      if (owner !== null) {
-        try {
-          const parsed = JSON.parse(owner) as { pid?: unknown };
-          const pid = typeof parsed.pid === 'number' && Number.isInteger(parsed.pid) && parsed.pid > 0 ? parsed.pid : null;
-          if (pid === process.pid) {
-            ownerAlive = true;
-          } else if (pid !== null) {
-            try {
-              process.kill(pid, 0);
-              ownerAlive = true;
-            } catch (cause) {
-              // ESRCH means the owner died. EPERM means it is alive but this
-              // process cannot signal it, so retaining the lock is safer.
-              recover = typeof cause === 'object' && cause !== null && 'code' in cause
-                ? cause.code === 'ESRCH'
-                : false;
-              ownerAlive = !recover;
-            }
-          }
-        } catch {
-          // A killed writer may leave a partial owner file. Age is the safe
-          // fallback for that case, just as it is for an owner-less lock.
-        }
-      }
-      if (!recover && !ownerAlive) {
-        const details = await stat(lock).catch(() => null);
-        recover = details !== null && staleMigrationLock(details.mtimeMs, Date.now(), MIGRATION_LOCK_STALE_MS);
-      }
-      if (!recover) return false;
-      await rm(lock, { recursive: true, force: true }).catch(() => undefined);
-    }
-  }
-  return false;
-}
-
-/**
- * What the move found, for the Storage page.
- *
- * The record is the whole answer except for two things it cannot know about
- * itself: whether this profile is from a newer app, and how many of the copies
- * it names are still there. Both are asked here rather than stored twice.
- */
-async function migrationNow(): Promise<MigrationNow> {
-  // Reading the index is what notices a newer profile, and the page can be the
-  // first thing opened in a session.
-  await loadWorkspaceIndex();
-  const dir = app.getPath('userData');
-  const marker = await readFile(join(dir, MARKER_FILE), 'utf8').catch(() => null);
-  return readoutOf({
-    marker,
-    newer: workspaceIndexTooNew,
-    backupFolder: dir,
-    keptBackups: (paths) => paths.filter((one) => existsSync(one)).length,
-  });
 }
 
 /**
@@ -2391,109 +1894,6 @@ function pushFlow(project: string, flow: CanvasFlow): void {
   mainWindow.webContents.send(CHANNEL.flowChanged, { project, flow });
 }
 
-/**
- * What a project carries into a checkout, and what one would still need.
- *
- * Read from disk every time rather than cached: the ticks are a person's and
- * can be changed in the flow, and the gitignored files change whenever somebody
- * edits `.gitignore`.
- */
-async function setupHereOf(project: string): Promise<SetupHere> {
-  const chosen = setupFilesIn(await readSetupChoices(app.getPath('userData')), project);
-  return {
-    candidates: await seedingCandidates(gitRunHereFor(), project, chosen),
-    plan: await installPlanAt(project),
-  };
-}
-
-/** How far the install in each checkout has got, as this run knows it.
- *
- * In memory, deliberately: an install is a fact about a folder, and a "done"
- * read back from a file written before somebody emptied `node_modules` is worse
- * than not knowing. A fresh launch says "not yet", which is the cautious answer
- * and the one that gets checked again. */
-const installs = new Map<string, Dependencies>();
-
-function dependenciesIn(folder: string): Dependencies {
-  return installs.get(canonical(folder)) ?? dependenciesNotStarted;
-}
-
-/** What installing runs, said in the shell's own terms: the same helper runner
- *  everything else goes through, and no credentials in what it says back. */
-const runInstall: RunCommand = async (command, args, options) => {
-  const ran = await runHelper(command, args, {
-    folder: options.folder,
-    ...(options.patience === undefined ? {} : { patience: options.patience }),
-  });
-  return { code: ran.code, said: ran.said };
-};
-
-/**
- * What a New worktree would do here, read and not done.
- *
- * The folder it would use, the commit it would start from, and the files that
- * are changed here and would not come with it — a copy starts from a commit,
- * and somebody deciding whether to make one deserves to know that before it
- * exists rather than after.
- */
-async function planForNewWorktree(
-  open: { path: string; held: Held },
-): Promise<WorktreePlan> {
-  const run = gitRunHereFor();
-  // What the copy would be given and what it would still need, read even when
-  // the copy cannot be made: it is the same answer either way, and it costs one
-  // git command that the folder listing already paid for.
-  const setup = await setupHereOf(open.path);
-  const empty: Pick<WorktreePlan, 'folder' | 'baseBranch' | 'baseSha' | 'leftBehind'> = {
-    folder: '',
-    baseBranch: null,
-    baseSha: null,
-    leftBehind: [],
-  };
-  const inside = await run(['rev-parse', '--is-inside-work-tree'], { cwd: open.path }).catch(
-    () => null,
-  );
-  if (inside === null || inside.code !== 0) {
-    return { ...empty, setup, possible: false, because: worktreeWords.notRepo };
-  }
-  const sha = await headSha(open.path);
-  if (sha === null) {
-    return {
-      ...empty,
-      setup,
-      possible: false,
-      because: 'This repository has nothing committed yet, so a copy would have nowhere to start from.',
-    };
-  }
-  const named = await gitRun(open.path, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => null);
-  const branch = (named?.out ?? '').trim();
-  const status = await gitRun(open.path, ['status', '--porcelain']).catch(() => null);
-  const leftBehind = (status?.out ?? '')
-    .split('\n')
-    .map((line) => line.slice(3).trim())
-    .filter((one) => one !== '')
-    .slice(0, 50);
-  return {
-    possible: true,
-    because: null,
-    folder: freshCheckoutName(open.held, open.path),
-    baseBranch: branch === '' || branch === 'HEAD' ? null : branch,
-    baseSha: sha,
-    leftBehind,
-    setup,
-  };
-}
-
-/** The folder a new checkout would get, without spending the counter that
- *  names it: a plan is not a decision. */
-function freshCheckoutName(held: Held, project: string): string {
-  const chosen = nextCheckoutName(
-    held.checkoutsMade,
-    (name) => existsSync(join(worktreesFolder(project), name)),
-  );
-  return join(worktreesFolder(project), chosen.name);
-}
-
 /** The first thing a person asked, from the transcript. Null when the
  *  transcript has no words of theirs in it yet. */
 function firstThingAsked(history: readonly AgentEvent[]): string | null {
@@ -2530,49 +1930,6 @@ function openedFrom(open: { path: string; name: string; held: Held }, started: S
     howFar: started.session.howFar,
     ownCopy: checkout !== null,
   };
-}
-
-/* ------------------------------------------------ checkouts left behind -- */
-
-/**
- * Who is working in a folder right now, as the sweep asks it.
- *
- * Two facts, and they cover different moments. A conversation open in a
- * checkout of its own is somebody about to write there, and that is the folder
- * the copy is spread out in — the front conversation works in the project
- * folder itself, which is never under the sweep's root. A lease is a run
- * writing this minute, which is the one that matters when somebody presses
- * Clear mid-turn: a run takes its folder for its whole length, every tool and
- * the pause for an answer included.
- *
- * A run the app died in the middle of is not one of these, and deliberately so:
- * by the time a launch sweeps, that run is over — its note was read and
- * answered on the way up — so nothing is in flight and no folder is anybody's.
- * A turn nobody is waiting for is not restarted, and its folder is an ordinary
- * stray on the same clock as every other.
- *
- * The name is what a person recognises, in the order they would recognise it:
- * what the conversation is called, then the branch it is on without our prefix.
- * The shelf falls back to the conversation's own id, which is opaque, so that is
- * never used — a folder left behind under an id is one nobody can account for.
- *
- * Read at each question rather than once, because the window opens the last
- * project while this launch is still sweeping: a list taken before that would
- * call a folder somebody has just started working in an abandoned one.
- */
-async function liveWriters(): Promise<Live> {
-  const open: LiveWriter[] = [];
-  for (const one of workspaces.open) {
-    for (const [address, checkout] of one.held.checkouts) {
-      const named = one.held.sessions.find(address)?.name ?? '';
-      const said = named === address ? '' : named.trim();
-      open.push({
-        folder: checkout.folder,
-        who: said === '' ? checkout.branch.replace(/^graphe\//, '') : said,
-      });
-    }
-  }
-  return writingIn({ leases: workspaceLocks, open });
 }
 
 /** Every checkout left spread out on disk when the app last went away. What a
@@ -2619,79 +1976,6 @@ async function sweepStrayCheckouts(): Promise<number> {
     given += released.length;
   }
   return given;
-}
-
-/** The address→checkout ownership survives an app restart. Without this, the
- * transcript comes back but its isolated files become an anonymous folder and
- * the resumed agent starts changing the main project instead. One file per
- * project avoids cross-project write races. */
-function checkoutIndexFile(project: string): string {
-  const key = createHash('sha256').update(resolve(project)).digest('hex');
-  return join(app.getPath('userData'), 'conversation-checkouts', `${key}.json`);
-}
-
-async function readCheckouts(project: string): Promise<Map<string, Checkout>> {
-  try {
-    const parsed = JSON.parse(await readFile(checkoutIndexFile(project), 'utf8')) as unknown;
-    const root = `${resolve(worktreesFolder(project))}${sep}`;
-    // A folder not on disk is a checkout put away, not a lost one. Dropping it
-    // here would hand the conversation a fresh branch and orphan its work.
-    return readCheckoutIndex(parsed, (folder) => resolve(folder).startsWith(root));
-  } catch {
-    return new Map();
-  }
-}
-
-async function saveCheckouts(project: string, held: Held): Promise<void> {
-  const file = checkoutIndexFile(project);
-  await mkdir(dirname(file), { recursive: true });
-  const rows = Object.fromEntries([...held.checkouts]);
-  // Beside it and moved into place: a half-written index orphans every
-  // checkout of the project, and there is nothing left that knows where the
-  // work was.
-  await writeAtomically(file, JSON.stringify(rows));
-}
-
-/** Put a conversation's checkout away, and remember where it went. Quiet: a
- *  checkout still holding work simply stays. */
-async function putAwayCheckoutAt(project: string, held: Held, address: string): Promise<void> {
-  const one = held.checkouts.get(address);
-  if (one === undefined || !existsSync(one.folder)) return;
-  const away = await putAwayWorktree(gitRunHereFor(), project, one.folder, {
-    rescue: keepAside(project, await projectIdFor(project), basename(one.folder)),
-  }).catch(() => ({ put: false }));
-  if (!away.put) return;
-  await saveCheckouts(project, held).catch(() => undefined);
-}
-
-/** Spread a checkout back out if it was put away. Null when its work is gone,
- *  so the caller can start the conversation somewhere rather than not at all. */
-async function reopenCheckout(
-  project: string,
-  one: Checkout,
-): Promise<Checkout | null> {
-  if (existsSync(one.folder)) return one;
-  const back = await reopenWorktree(gitRunHereFor(), project, one.branch, one.folder).catch(
-    () => null,
-  );
-  return back !== null && back.ok ? one : null;
-}
-
-/**
- * Keep the durable checkout row on the branch the agent actually selected.
- *
- * Branches can be changed by the panel or by `git switch` in the agent's shell.
- * The row is what recreates a put-away checkout, so stale metadata is not merely
- * stale UI: it would reopen the conversation on the wrong work.
- */
-async function syncCheckoutBranch(project: string, held: Held, address: string): Promise<void> {
-  const one = held.checkouts.get(address);
-  if (one === undefined || !existsSync(one.folder)) return;
-  const found = await gitRun(one.folder, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => null);
-  const branch = found?.code === 0 ? (found.out ?? '').trim() : '';
-  if (branch === '' || branch === 'HEAD' || branch === one.branch) return;
-  one.branch = branch;
-  await saveCheckouts(project, held).catch(() => undefined);
 }
 
 type CopyTally = { changed: number; added: number; removed: number };
@@ -3098,40 +2382,6 @@ function insideProject(folder: string, path: string): string | null {
  *  the checkout's own folder, which would merge a branch into itself. */
 function reviewRepo(open: Workspace<Held>, where: Where): string {
   return childRepoFor(open, where)?.path ?? open.path;
-}
-
-/** Where a project's build plan lives, so it survives the window closing.
- *
- *  The readable key is not enough on its own: flattening every non-alphanumeric
- *  to a dash maps `/x/a-b`, `/x/a.b` and `/x/a b` to one file, and finishing one
- *  project's checklist would take another's down with it. A short digest of the
- *  real path breaks the ties. */
-function buildPlanFile(project: string, address: string): string {
-  const key = project.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-');
-  const digest = createHash('sha256')
-    .update(`${resolve(project)}\u0000${address}`)
-    .digest('hex')
-    .slice(0, 8);
-  return join(app.getPath('userData'), 'builds', `${key}-${digest}.json`);
-}
-
-/** Where a project's one shared list used to live. A project has as many
- *  conversations as it has tabs, and one list between them was advanced from
- *  whichever happened to settle; the old file is read into the conversation in
- *  front once, then left alone. */
-function oldBuildPlanFile(project: string): string {
-  const key = project.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-');
-  const digest = createHash('sha256').update(resolve(project)).digest('hex').slice(0, 8);
-  return join(app.getPath('userData'), 'builds', `${key}-${digest}.json`);
-}
-
-/** Every list this project is holding, so the panel can say how many other
- *  conversations have one. */
-async function buildPlanFilesFor(project: string): Promise<readonly string[]> {
-  const key = project.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-');
-  const folder = join(app.getPath('userData'), 'builds');
-  const names = await readdir(folder).catch(() => [] as string[]);
-  return names.filter((one) => one.startsWith(`${key}-`) && one.endsWith('.json'));
 }
 
 /** Opens asked for and not yet answered, by folder. Two requests for the same
@@ -3708,587 +2958,6 @@ async function openTheProject(path: string): Promise<Result<OpenedProject>> {
 /** One per copy and base: what the diff on screen was read from. */
 const reviewDiffReadings = new Readings();
 
-/* -------------------------------------------------------------------------- */
-/* The ceiling                                                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * A limit that binds, rather than one that counts.
- *
- * Every run that can spend on its own registers with `fleet` — a helper in its
- * own process, a piece of work carrying on unwatched — and this is where the
- * shell hands it what it needs: what has been spent, and somewhere for the
- * answer to land. Three things follow from it and nothing else in this file
- * decides them:
- *
- *  - Nothing new starts once the remainder cannot cover a run's share.
- *  - What is going is stopped, and only what loses nothing by stopping.
- *  - Money a helper spent in its own process reaches the ledger the meter
- *    reads, so a fan-out to six of them is not six numbers nobody saw.
- *
- * The ceiling is whatever was set on the meter last time, and `GRAPHE_SPEND_LIMIT`
- * ("20 USD") sets one for a run without touching what is remembered — the same
- * setting reached two ways, which is what every control here owes both
- * audiences.
- */
-function watchTheCeiling(): void {
-  const fromTheEnvironment = readCeiling(process.env['GRAPHE_SPEND_LIMIT'] ?? '');
-  if (fromTheEnvironment !== null) fleet.hold(fromTheEnvironment);
-  else {
-    void preferences().then((file) => {
-      const remembered = file.all().ceiling;
-      if (remembered !== null) fleet.hold(createLimit(remembered, 'session'));
-    });
-  }
-
-  // A helper is a separate process, so its spend has been seen by nothing: not
-  // the ledger the meter reads, not the project's own total. Filed under the
-  // folder it ran in, which is the project that asked for it.
-  fleet.onUnseenSpend((spend) => {
-    const event: AgentEvent = {
-      type: 'spend',
-      amount: spend.amount,
-      label: spend.label,
-      reason: spend.reason,
-    };
-    const open = workspaces.find(resolve(spend.project));
-    if (open !== null) {
-      send(open.path, event);
-      for (const also of open.held.spend.observe(event)) send(open.path, also);
-      return;
-    }
-    // A run that carries on unwatched works in a copy, so the folder is the
-    // copy's rather than the project's.
-    for (const desk of awayDesks.values()) {
-      if (!desk.bench.pieces.some((piece) => piece.folder === spend.project)) continue;
-      desk.spend.observe(event);
-      pushAway(desk.path);
-      return;
-    }
-    // A helper is told which folder to work in and does not always say. Filed
-    // where the person is working rather than dropped: it is their money either
-    // way, and a number nobody is shown is the thing being fixed here.
-    const here = workspaces.current;
-    if (here === null) return;
-    send(here.path, event);
-    for (const also of here.held.spend.observe(event)) send(here.path, also);
-  });
-
-  // Said once, when it is first reached, and after everything has actually been
-  // stopped. The window may be shut — this is exactly the case where somebody
-  // has left something running — so it goes to the screen rather than into a
-  // conversation nobody is looking at.
-  fleet.onReached((status) => {
-    const said = limitReached(status);
-    for (const desk of awayDesks.values()) pushAway(desk.path);
-    const open = workspaces.current;
-    /* A notice, not an error. The ceiling is the app's own housekeeping, and
-       an error paints the conversation red and marks every step it was running
-       as failed — for something the conversation did not do. */
-    if (open !== null) send(open.path, { type: 'notice', what: said.title, because: said.body });
-    const where = open?.path ?? [...awayDesks.keys()][0] ?? null;
-    if (where !== null) tellThem(said.title, said.body, where);
-  });
-}
-
-/* -------------------------------------------------------------------------- */
-/* Work that carries on without you                                            */
-/* -------------------------------------------------------------------------- */
-
-/**
- * ## The whole shape of it
- *
- * Nothing here runs in a data centre. Every piece of work is a copy of the
- * project on this disk, made by the same `Workbench` the board already uses, and
- * the only thing that ever leaves the machine is the model call that was always
- * going to. What comes back is what a designer can read: a picture, a sentence
- * and what it cost, filed on the contact sheet with a way to keep it or let it
- * go.
- *
- * ## The rule that matters
- *
- * A run with nobody watching cannot answer its own questions. `Unattended` holds
- * them, and the only thing that resolves one is a person pressing a button — see
- * src/work/unattended.ts, where that is one small class with one guarded exit.
- * When a run stops on a question it says so, on the board and on screen, and it
- * waits for however long that takes.
- */
-
-/** Where copies of a project live while work carries on in them. Per project,
- *  so letting one project's work go can never reach another's — and beside the
- *  rest of what this app keeps rather than in a temporary folder, because work
- *  that is meant to outlive a quit cannot live somewhere the machine tidies. */
-function awayFolder(path: string): string {
-  return join(app.getPath('userData'), 'copies', keyFor(path));
-}
-
-/** Which run of the app this is, so a note left by an earlier one is told apart
- *  from a note we wrote ourselves a moment ago. */
-const us: Owner = { pid: process.pid, since: Date.now() };
-
-/** The notes about work in flight, so it is all still here next launch. */
-let notebook: Notebook | null = null;
-
-function notes(): Notebook {
-  notebook ??= new Notebook(join(app.getPath('userData'), 'work'));
-  return notebook;
-}
-
-/** One piece of work in flight, and the questions it has left standing. */
-type Run = {
-  /** Nothing in here answers a question. It only remembers them. */
-  held: Unattended;
-  session: GrapheSession | null;
-  /** What it said, kept for the sentence beside its picture. */
-  said: string;
-};
-
-/** Everything one project has going whether or not anybody is looking. Kept
- *  apart from `workspaces` on purpose: a repeat coming round for a project that
- *  is not in front must not quietly change which project is in front. */
-type AwayDesk = {
-  path: string;
-  name: string;
-  history: ProjectHistory;
-  bench: Workbench;
-  /** What is waiting for something else to finish before it starts. Nothing in
-   *  here is on the board yet, and nothing in here has a copy of the project. */
-  chain: Following;
-  /** What each piece of work was asked to come after, kept once it has started
-   *  so its card still says what the plan was. */
-  after: Map<string, string>;
-  /** How many have been asked for here, so no two are ever given one name. */
-  asked: number;
-  runs: Map<string, Run>;
-  spend: SpendRecorder;
-  /** What each piece of work has cost on its own, kept past the end of the run
-   *  so a board read back off the disk still says what it cost. */
-  costs: Map<string, Money>;
-  /** The last sentence each one said, for the same reason. */
-  saids: Map<string, string>;
-  /** True once something has landed that nobody has been shown yet. */
-  unseen: boolean;
-  /** True while copies are being made. Two runs finishing at the same moment
-   *  would otherwise both look at the queue before either had taken from it,
-   *  and the piece at the front would be started twice. */
-  starting: boolean;
-  /** A slot freed up while that was happening. Look again when it ends, or the
-   *  piece at the front of the queue waits for a turn that never comes. */
-  again: boolean;
-  /** Pieces started as "until it's done" — full access, no questions, and a
-   *  wall-clock ceiling so a stuck loop cannot burn a night. */
-  goals: Set<string>;
-};
-
-/** One step of the model's own hand on its list, by number. `n` is null only
- *  when a single step is still open — anything else and the model is asked
- *  which it means rather than the app picking one. */
-export type StepMove = {
-  kind: 'done' | 'started' | 'failed' | 'skipped' | 'dropped' | 'inserted';
-  n: number | null;
-  why?: string;
-  title?: string;
-};
-
-/** What a list the model wrote for itself is called at the top of the panel. */
-const WHAT_THE_MODEL_CALLED_IT = 'What this needs';
-
-const NO_LIST_TO_TICK =
-  'There is no checklist on screen for this conversation, so there was nothing to move. Carry on.';
-
-/* -------------------------------------------------------------------------- */
-/* The checklist                                                               */
-/* -------------------------------------------------------------------------- */
-
-/* The document that started a build, kept so a resumed session knows what it
-   was building, and the checklist that turns it into steps. Stored outside the
-   project so nothing it contains appears in the folder the person watches.
-
-   One list per conversation, not per project: every tab runs in its own
-   checkout, and a list shared between them was advanced by whichever tab
-   happened to settle. */
-
-/** How many of this project's other conversations are holding a list. */
-async function otherListsIn(project: string, address: string): Promise<number> {
-  const mine = basename(buildPlanFile(project, address));
-  const all = await buildPlanFilesFor(project);
-  return all.filter((one) => one !== mine).length;
-}
-
-/** The stored list, whole, with the one-per-project file read in once for a
- *  conversation that has none of its own. */
-async function readStoredPlan(project: string, address: string): Promise<StoredPlan | null> {
-  const file = buildPlanFile(project, address);
-  const raw = await readFile(file, 'utf8').catch(() => null);
-  if (raw !== null) {
-    try {
-      return readStored(JSON.parse(raw));
-    } catch {
-      return null;
-    }
-  }
-  // Nothing of this conversation's own. The one list the project used to
-  // share moves into whichever conversation asks for it first, once.
-  const old = oldBuildPlanFile(project);
-  if (old === file) return null;
-  const before = await readFile(old, 'utf8').catch(() => null);
-  if (before === null) return null;
-  let stored: StoredPlan | null = null;
-  try {
-    stored = readStored(JSON.parse(before));
-  } catch {
-    stored = null;
-  }
-  if (stored === null) return null;
-  await writeBuildPlan(project, address, stored.source, stored.tasks);
-  await rm(old, { force: true }).catch(() => undefined);
-  return stored;
-}
-
-/** The list as the window draws it. A finished list comes back finished
- *  rather than as nothing: it stays on screen, saying so, until somebody
- *  clears it. */
-async function readBuildPlan(
-  project: string,
-  address: string,
-): Promise<import('../src/lib/ipc').BuildPlan | null> {
-  const stored = await readStoredPlan(project, address);
-  if (stored === null) return null;
-  const how = progress(stored.tasks);
-  return {
-    source: stored.source,
-    tasks: stored.tasks.map(toWindowTask),
-    next: nextOf(stored.tasks)?.n ?? null,
-    done: how.done,
-    total: how.total,
-    finished: stored.finished,
-    address,
-    elsewhere: await otherListsIn(project, address),
-  };
-}
-
-/** One at a time, per conversation.
- *
- *  Several of these handlers read the list, change it and write it back, and
- *  the model can call two step tools in one batch. Last write wins is how one
- *  tick undoes another, so they queue instead. */
-const planQueue = new Map<string, Promise<unknown>>();
-
-function onePlanAtATime<T>(project: string, address: string, work: () => Promise<T>): Promise<T> {
-  const key = keyOf(project, address);
-  const after = (planQueue.get(key) ?? Promise.resolve()).then(work, work);
-  // Never left holding a rejection: the next caller waits on the turn, not on
-  // whether the last one succeeded.
-  planQueue.set(
-    key,
-    after.then(
-      () => undefined,
-      () => undefined,
-    ),
-  );
-  return after;
-}
-
-/**
- * Every way the model moves its own list.
- *
- * The one hand on the checklist. The app never guesses which step a reply was
- * for — a turn that read three files and wrote a paragraph used to tick one,
- * and a failing test used to fail one. Everything it needs to know comes back
- * in the sentence, because a tool that answers "ok" teaches the model nothing
- * about the list it is working through.
- */
-async function moveTheList(
-  project: string,
-  address: string,
-  move: (plan: readonly Task[]) => Moved,
-): Promise<string> {
-  return onePlanAtATime(project, address, async () => {
-    const stored = await readStoredPlan(project, address);
-    if (stored === null) return NO_LIST_TO_TICK;
-    const { plan, said } = move(stored.tasks);
-    if (plan === stored.tasks) return said;
-    await writeBuildPlan(project, address, stored.source, plan);
-    pushBuildPlan(project, address, await readBuildPlan(project, address));
-    return said;
-  });
-}
-
-/** Which step, when the model did not say. One still owed can only be that
- *  one; two or more and a bare call is a guess the app must not make. */
-function whichStep(plan: readonly Task[], n: number | null): number | null {
-  if (n !== null) return n;
-  if (needsWhich(plan)) return null;
-  return nextOf(plan)?.n ?? null;
-}
-
-function mustSayWhich(plan: readonly Task[]): string {
-  const owed = unfinished(plan)
-    .map((one) => `${String(one.n)}. ${one.title}`)
-    .join(' · ');
-  return `Say which step. Still open: ${owed}.`;
-}
-
-/** The list as it stands, for the standing block the system prompt carries. */
-const listNow = async (project: string, address: string): Promise<StoredPlan | null> =>
-  readStoredPlan(project, address);
-
-const stepMoved = async (project: string, address: string, op: StepMove): Promise<string> =>
-  moveTheList(project, address, (plan) => {
-    const n = whichStep(plan, op.n);
-    if (n === null) return { plan, said: mustSayWhich(plan) };
-    switch (op.kind) {
-      case 'done':
-        return tickStep(plan, n, op.why ?? null);
-      case 'started':
-        return startStep(plan, n);
-      case 'failed':
-        return failStep(plan, n, op.why ?? '');
-      case 'skipped':
-        return skipStep(plan, n, op.why ?? '');
-      case 'dropped':
-        return dropStep(plan, n, op.why ?? '');
-      case 'inserted':
-        return insertStep(plan, n, op.title ?? '');
-    }
-  });
-
-/**
- * Write the checklist, or add to the one already there.
- *
- * Same queue as every other change, and the same file — so a list the model
- * wrote is the list the person sees, ticks off and resumes from, with nothing
- * to reconcile. `replace` keeps the ticks of any step whose title survives.
- */
-const layOutThePlan = async (
-  project: string,
-  address: string,
-  titles: readonly string[],
-  mode: 'append' | 'replace',
-): Promise<string> =>
-  onePlanAtATime(project, address, async () => {
-    const wanted = titles.map((one) => one.trim()).filter((one) => one !== '');
-    if (wanted.length === 0) return 'A checklist needs at least one step.';
-    const stored = await readStoredPlan(project, address);
-    const source = stored?.source ?? WHAT_THE_MODEL_CALLED_IT;
-    const before = stored?.tasks ?? [];
-    const tasks =
-      mode === 'replace' || before.length === 0
-        ? replaceKeepingTicks(before, wanted)
-        : addTasks(before, wanted);
-    await writeBuildPlan(project, address, source, tasks);
-    pushBuildPlan(project, address, await readBuildPlan(project, address));
-    const first = nextOf(tasks);
-    return `The checklist has ${String(tasks.length)} steps${
-      first === null ? '' : `, starting with ${String(first.n)}. “${first.title}”`
-    }. Tick each one off with step_done as it lands.`;
-  });
-
-/** Cancel the checklist. Through the same queue as every other change: a bare
- *  delete beside an in-flight tick would race the write that follows it and
- *  the list would walk back onto the screen mid-cancel. Says plainly when
- *  there was nothing to cancel rather than claiming a success. */
-const cancelThePlan = async (project: string, address: string): Promise<string> =>
-  onePlanAtATime(project, address, async () => {
-    const stored = await readStoredPlan(project, address);
-    if (stored === null) return NO_LIST_TO_TICK;
-    await rm(buildPlanFile(project, address), { force: true }).catch(() => undefined);
-    pushBuildPlan(project, address, null);
-    return `The checklist “${stored.source}” is cancelled and gone from the screen.`;
-  });
-
-/** Say the checklist moved, so it moves on screen while the reply is still
- *  going rather than catching up once nobody is watching. */
-function pushBuildPlan(
-  project: string,
-  address: string,
-  plan: import('../src/lib/ipc').BuildPlan | null,
-): void {
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send(CHANNEL.buildPlanChanged, { project, address, plan });
-}
-
-async function writeBuildPlan(
-  project: string,
-  address: string,
-  source: string,
-  tasks: readonly Task[],
-): Promise<void> {
-  const file = buildPlanFile(project, address);
-  await mkdir(dirname(file), { recursive: true });
-  await writeAtomically(file, `${JSON.stringify({ source, tasks }, null, 2)}\n`);
-}
-
-function toWindowTask(one: Task): import('../src/lib/ipc').BuildTask {
-  return {
-    n: one.n,
-    title: one.title,
-    acceptance: one.acceptance,
-    test: one.test,
-    status: one.status,
-    note: one.note,
-  };
-}
-
-/* -------------------------------------------------------------------------- */
-/* Carrying on                                                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The one thing allowed to send a message nobody typed.
- *
- * There used to be three — a carry-on loop in the window, a goal loop beside it
- * keyed three different ways, and whatever an add-on decided on its own. Each
- * fired on the same settle and none knew the other two existed.
- */
-const continuations = continuationOwner({
-  send: (project, address, text, why) => {
-    // A round toward the goal is what a round is counted for. Counting them on
-    // the settle counted the ones that never went out.
-    if (why === 'goal') void countGoalRound(project, address);
-    void sendOnTheirBehalf(project, address, text);
-  },
-  say: (project, address, text) => {
-    if (text === '') return;
-    const at = address === '' ? undefined : address;
-    send(project, { type: 'message-delta', text: `\n\n${text}` }, at);
-    send(project, { type: 'message-end' }, at);
-  },
-  halt: (project, address) => {
-    const open = projectAt({ project });
-    if (open === null) return;
-    const session = sessionAt(open, address === '' ? {} : { conversation: address });
-    void session?.stop().catch(() => undefined);
-  },
-  tell: (one) => {
-    if (mainWindow === null || mainWindow.isDestroyed()) return;
-    mainWindow.webContents.send(CHANNEL.continuation, one);
-    /* A goal whose job has come to rest is not working any more, whatever the
-       last verdict said. Left active it kept the panel reading Working with a
-       clock still counting long after everything had stopped. */
-    if (one.resting) void restGoal(one.project, one.address);
-  },
-  list: async (project, address) => {
-    const stored = await listNow(project, address);
-    if (stored === null) return null;
-    const how = progress(stored.tasks);
-    return {
-      done: how.done,
-      total: how.total,
-      next: nextOf(stored.tasks)?.title ?? null,
-      finished: stored.finished,
-    };
-  },
-  goal: async (project, address) => {
-    const goal = await GoalFile.read(project, app.getPath('userData'), address).catch(() => null);
-    if (goal === null || goal.status !== 'active') return null;
-    const stored = await listNow(project, address);
-    /* Round 0 of a goal writes its own list. If the model could not, the app
-       writes one of one step so the loop has something to check against —
-       a goal that stood down for want of a checklist is a goal that did
-       nothing. */
-    if (stored === null || stored.tasks.length === 0) {
-      await layOutThePlan(project, address, listForGoal(goal.objective), 'replace');
-      return { met: false, reason: goalWords.noStepsEither, objective: goal.objective };
-    }
-    const how = progress(stored.tasks);
-    const plan = { done: how.done, total: how.total, next: nextOf(stored.tasks)?.title ?? null };
-    // The checks only matter once the list is settled, and they are slow, so
-    // they are not run on every round to be thrown away.
-    const checks = how.done < how.total ? null : await runProjectChecks(project, address);
-    const verdict = verifyGoal(plan, checks, goal.objective);
-    // Met is a change worth writing. Not met is the same goal it was: the round
-    // is counted where the round is sent.
-    if (verdict.met) {
-      await GoalFile.write(
-        project,
-        app.getPath('userData'),
-        { ...withElapsed(goal), status: 'done' },
-        address,
-      );
-    }
-    return { ...verdict, objective: goal.objective };
-  },
-});
-
-/** Which conversations have a card on screen nobody has answered yet.
- *
- * The authority holds the same fact for its own budget and keeps it private.
- * This is the readable half, so the panel can put a copy stopped on a question
- * above the ones quietly getting on with it. */
-const askingSomebody = new Set<string>();
-
-/** Hold the loop back for an answer, and remember that it is held. Both halves
- *  in one call: they were the same fact told twice and drifted apart. */
-function holdForAnswer(project: string, address: string, on: boolean): void {
-  continuations.waiting(project, address, on);
-  const key = keyOf(project, address);
-  if (on) askingSomebody.add(key);
-  else askingSomebody.delete(key);
-}
-
-/**
- * The goal, when its job comes to rest.
- *
- * Done when the list it was working through is finished, paused when it is not:
- * either way it stops being active, which is what stops its clock.
- */
-async function restGoal(project: string, address: string): Promise<void> {
-  const userData = app.getPath('userData');
-  const goal = await GoalFile.read(project, userData, address).catch(() => null);
-  if (goal === null || goal.status !== 'active') return;
-  const stored = await listNow(project, address).catch(() => null);
-  const how = stored === null ? null : progress(stored.tasks);
-  const finished = how !== null && how.total > 0 && how.done >= how.total;
-  await GoalFile.write(
-    project,
-    userData,
-    { ...withElapsed(goal), status: finished ? 'done' : 'paused' },
-    address,
-  ).catch(() => undefined);
-}
-
-/** One more round toward the goal, written down so a restart keeps the count. */
-async function countGoalRound(project: string, address: string): Promise<void> {
-  const userData = app.getPath('userData');
-  const goal = await GoalFile.read(project, userData, address).catch(() => null);
-  if (goal === null || goal.status !== 'active') return;
-  await GoalFile.write(
-    project,
-    userData,
-    { ...withElapsed(goal), iterations: goal.iterations + 1 },
-    address,
-  ).catch(() => undefined);
-}
-
-/**
- * The one path a message the person did not type goes out by.
- *
- * Everything the screen depends on happens here and nowhere else: the job is
- * set so the tab keeps spinning, the words are recorded as the app's own so the
- * waiting line leaves them out, and it goes in behind whatever is running
- * rather than interrupting it.
- */
-async function sendOnTheirBehalf(project: string, address: string, text: string): Promise<void> {
-  const open = projectAt({ project });
-  if (open === null) return;
-  const where = address === '' ? {} : { conversation: address };
-  const session = sessionAt(open, where);
-  if (session === null) return;
-  ours.set(keyOf(project, address), [...(ours.get(keyOf(project, address)) ?? []), text]);
-  try {
-    await session.prompt(text, [], { queue: 'followUp' });
-  } catch {
-    // A conversation that will not take another message is a conversation that
-    // has ended. The line said out loud before this is the answer either way.
-  }
-}
-
-/** Messages this app queued for itself, per conversation. Drawn in the waiting
- *  line they read as something somebody typed and is waiting for, and they are
- *  neither. */
-const ours = new Map<string, readonly string[]>();
-
 /** An answer off the wire, or null when it is not one. */
 function readAnswer(value: unknown): ExtensionAnswer | null {
   const one = value as { kind?: unknown; value?: unknown } | null;
@@ -4388,63 +3057,7 @@ function cancelAddonAsk(requestId: string): void {
   addonAsks.get(requestId)?.cancel();
 }
 
-/**
- * One run per folder.
- *
- * Two chats may work in the same workspace; they may not write it at the same
- * minute. A run holds its folder for its whole length — every tool, every child
- * and the pause for an answer — and the next one waits in arrival order.
- */
-const workspaceLocks = new WorkspaceLocks();
-
-/** The run each conversation currently has going, so a second message from the
- *  same chat joins its own run rather than queueing behind it. */
-const runsHere = new Map<string, { key: string; runId: string }>();
-
-/** The runs waiting for the folder, kept by conversation in arrival order, so
- *  taking the line back can actually stop them: the words are not in Pi's
- *  queue, so Pi cannot. Each carries the folder it was queued for as it was at
- *  send time — cancelling asks the lock for that, not for whatever the chat is
- *  pointed at now. */
-const waitingForTheFolder = new Map<string, readonly WaitingSend[]>();
-
 let runsSoFar = 0;
-
-/**
- * Take the messages waiting for the folder out of the queue.
- *
- * The words belong to the window until the run has actually started, so taking
- * them back has to cancel the wait itself: resolving the ticket as cancelled is
- * what stops the send, and returning the words is what puts them in the box.
- * Everything this conversation has waiting comes back, in the order it was
- * asked for. Empty when this conversation is not the one waiting.
- */
-function takeBackFromTheFolder(open: Workspace<Held>, where: Where): readonly string[] {
-  const session = sessionAt(open, where);
-  if (session === null) return [];
-  const whose = keyOf(open.path, addressOf(open.held, session));
-  const waiting = waitingForTheFolder.get(whose) ?? [];
-  waitingForTheFolder.delete(whose);
-  for (const one of waiting) workspaceLocks.cancel(one.workspace, one.id);
-  return waiting.map((one) => one.text);
-}
-
-/**
- * What is waiting for this folder, said to the window whole, every time it
- * changes.
- *
- * The shell holds these, so the shell is the one that can describe the line. A
- * window adding one event and removing another would have to pair them by the
- * words in them, and two sends of the same sentence cannot be told apart that
- * way.
- */
-function tellTheFolderLine(
-  open: Workspace<Held>,
-  address: string,
-  waiting: readonly WaitingSend[],
-): void {
-  send(open.path, { type: 'queued-for-folder', waiting }, address);
-}
 
 /** How heavy the system prompt was on the last call of each conversation. Read
  *  by the diagnostics, drawn nowhere. */
@@ -4479,126 +3092,8 @@ function enrichForTheWindow(project: string, address: string, event: AgentEvent)
   return event;
 }
 
-/**
- * The project's own checks, for a goal to be measured against.
- *
- * What the project already says about itself: `run_checks` where there is a
- * checks file, its typecheck where there is a tsconfig, and an honest "no
- * checks" where there is neither. A check that did not run is never a check
- * that passed.
- */
-async function runProjectChecks(
-  project: string,
-  address: string,
-): Promise<{ passed: boolean; reason: string } | null> {
-  const open = projectAt({ project });
-  if (open === null) return null;
-  const folder = folderFor(open, address === '' ? {} : { conversation: address });
-  const entries = await readdir(folder).catch(() => [] as string[]);
-  const hasTs = entries.includes('tsconfig.json') || entries.includes('tsconfig.base.json');
-  if (!hasTs) return null;
-  const ran = await runHelper('npx', ['--no-install', 'tsc', '--noEmit'], {
-    folder,
-    patience: 90_000,
-  });
-  if (notHere(ran)) return null;
-  if (ran.code === 0) return { passed: true, reason: 'the typecheck passed.' };
-  return { passed: false, reason: ran.said.trim().slice(0, 2000) || 'the typecheck failed.' };
-}
-
-/**
- * Graphe's own block, built fresh for the turn that is about to run.
- *
- * The checklist as it stands, the goal it is working toward, the rules that
- * hold whatever else is installed, and the two notes most worth carrying. Never
- * captured once and reused: the list moves during a turn, and a block captured
- * when the conversation opened is wrong by the second reply.
- */
-async function standingBlockFor(project: string, address: string): Promise<string | null> {
-  /* Said in the block and set as `TMPDIR` for every child started in this
-     conversation's folder, so the two cannot say different places. */
-  const scratch = scratchFor(project, address);
-  const open = projectAt({ project });
-  if (open !== null) {
-    scratchUnder(folderFor(open, address === '' ? {} : { conversation: address }), scratch);
-  }
-  const stored = await listNow(project, address).catch(() => null);
-  const goal = await GoalFile.read(project, app.getPath('userData'), address).catch(() => null);
-  const how = stored === null ? null : progress(stored.tasks);
-  return standingBlock({
-    list:
-      stored === null || how === null || how.total === 0
-        ? null
-        : {
-            markdown: toMarkdown(stored.tasks.slice(0, MOST_ROWS)),
-            done: how.done,
-            total: how.total,
-            rows: stored.tasks.length,
-          },
-    goal: goal !== null && goal.status === 'active' ? goal.objective : null,
-    /* The two notes most worth carrying. They used to be prepended to the first
-       message of a sitting and nothing else, so after the conversation was
-       tidied up they were gone — and a long job is exactly the one that gets
-       tidied. Bounded on purpose: memory is not the job. */
-    notes: await notesFor(project, address),
-    scratch: scratch,
-    /* Only ever said when somebody asked for a language other than the
-       request's own. The default costs the prompt nothing. */
-    language: (await preferences().catch(() => null))?.all().replyLanguage ?? null,
-  });
-}
-
-/* -------------------------------------------------------------------------- */
-/* Somewhere of its own to write                                               */
-/* -------------------------------------------------------------------------- */
-
-/**
- * A folder each conversation may write anything temporary into.
- *
- * Nothing gave a run a place, so the model picked `/tmp`, named folders after
- * itself and nothing ever removed them: twenty-two gigabytes in a day on this
- * machine. This is a real path, said in the standing block and set as `TMPDIR`
- * for every child, and it goes when the conversation does.
- */
-function scratchFor(project: string, address: string): string {
-  const leaf = (one: string): string =>
-    (one.split(/[\\/]+/).filter((part) => part !== '').pop() ?? 'graphe')
-      .replace(/[^a-zA-Z0-9_.-]/g, '-')
-      .slice(0, 60);
-  const where = join(app.getPath('userData'), 'scratch', leaf(project), leaf(address || 'shared'));
-  try {
-    mkdirSync(where, { recursive: true });
-  } catch {
-    // A folder that cannot be made is a folder nothing writes to; the child
-    // falls back to the machine's own temporary folder.
-  }
-  return where;
-}
-
-/** How long a scratch folder nobody has touched is kept. */
-const SCRATCH_DAYS = 7;
-
 /** And how long a copy whose branch has already landed is. */
 const SETTLED_DAYS = 14;
-
-/** Everything under `scratch` that nothing has written to in a week. Run on the
- *  way in, where a sweep costs nobody anything. */
-async function sweepScratch(): Promise<void> {
-  const root = join(app.getPath('userData'), 'scratch');
-  const cut = Date.now() - SCRATCH_DAYS * 24 * 60 * 60 * 1000;
-  const projects = await readdir(root, { withFileTypes: true }).catch(() => []);
-  for (const one of projects) {
-    if (!one.isDirectory()) continue;
-    const inside = join(root, one.name);
-    const each = await readdir(inside, { withFileTypes: true }).catch(() => []);
-    for (const other of each) {
-      const where = join(inside, other.name);
-      const when = await stat(where).catch(() => null);
-      if (when === null || when.mtimeMs >= cut) continue;
-      await rm(where, { recursive: true, force: true }).catch(() => undefined);
-    }
-  }
-}
 
 /** The window is reloaded once after it stops, never in a loop. */
 let reloadedAlready = false;
@@ -4902,20 +3397,6 @@ async function holdsWorkIn(path: string, kind: Sweepable['kind']): Promise<boole
   return ran !== null && ran.code === 0 && (ran.out ?? '').trim() !== '';
 }
 
-/** What this conversation would find worth remembering, for the standing block.
- *  Two at most, and never a reason to fail a turn. */
-async function notesFor(project: string, address: string): Promise<readonly string[]> {
-  const open = projectAt({ project });
-  const session = open === null ? null : sessionAt(open, address === '' ? {} : { conversation: address });
-  if (session === null) return [];
-  try {
-    return (await session.recall('', 2)).map((one) => one.content);
-  } catch {
-    // A memory that will not answer is a memory not worth a sentence.
-    return [];
-  }
-}
-
 /** Pieces the conversation has already been told are parked. Once each: a
  *  piece that asks twice is one question, not two. */
 const saidItIsWaiting = new Set<string>();
@@ -4989,214 +3470,10 @@ async function sayIfTheRuntimeIsNotThePinnedOne(): Promise<void> {
   });
 }
 
-const awayDesks = new Map<string, AwayDesk>();
-
-/** Whether the folder this board belongs to is being held read-only. A board
- *  outlives the window that opened it, and a folder nobody has open is a folder
- *  nobody has put in Plan. */
-function planHeldOn(path: string): boolean {
-  return projectAt({ project: path })?.held.planMode === true;
-}
-
-function deskFor(path: string, name: string): AwayDesk {
-  const already = awayDesks.get(path);
-  if (already !== undefined) return already;
-  const history = new ProjectHistory(path);
-  // Board work now always gets the full sheet (4 at a time) — every piece
-  // asked to run in parallel starts in parallel, like "gets on with it" mode.
-  // The old roomHere/pressure gate throttled 4 → 1 on 8–16 GB machines and is
-  // what made "Waiting its turn" fill the board.
-  const bench = new Workbench({ history, under: awayFolder(path), atOnce: AT_A_TIME });
-  const desk: AwayDesk = {
-    path,
-    name,
-    history,
-    bench,
-    chain: new Following({
-      ask: (doing, where) => {
-        bench.ask(doing, where);
-      },
-      stopped: (id, trouble) => {
-        bench.stopped(id, trouble);
-      },
-      stateOf: (id) => bench.pieces.find((one) => one.id === id)?.state ?? null,
-    }),
-    after: new Map(),
-    asked: 0,
-    runs: new Map(),
-    spend: new SpendRecorder(),
-    costs: new Map(),
-    saids: new Map(),
-    unseen: false,
-    starting: false,
-    again: false,
-    goals: new Set(),
-  };
-  awayDesks.set(path, desk);
-  return desk;
-}
-
 /** Four hours is long enough for a real overnight job and short enough that a
  *  stuck loop cannot empty an account. Goal runs get this wall clock; ordinary
  *  background work keeps the ordinary command ceilings. */
 const GOAL_WALL_MS = 4 * 60 * 60 * 1000;
-
-/** One line about what a piece of work did, out of what it actually said. */
-function saidBriefly(text: string): string | null {
-  const one = text.replace(/\s+/g, ' ').trim();
-  if (one === '') return null;
-  const stop = one.search(/[.!?](\s|$)/);
-  const sentence = stop === -1 ? one : one.slice(0, stop + 1);
-  return sentence.length > 160 ? `${sentence.slice(0, 159)}…` : sentence;
-}
-
-/** The last thing one said, whether it is still going or was read back off the
- *  disk after a quit. */
-function lastSaidBy(desk: AwayDesk, id: string): string {
-  const live = desk.runs.get(id)?.said ?? '';
-  return live === '' ? desk.saids.get(id) ?? '' : live;
-}
-
-/** One piece of work, whether it is on the board or still waiting for another to
- *  finish. One waiting has no copy and no result, which is exactly a piece of
- *  work that has not had its turn. */
-function pieceFor(desk: AwayDesk, id: string): PieceOfWork | null {
-  const on = desk.bench.pieces.find((one) => one.id === id);
-  if (on !== undefined) return on;
-  const held = desk.chain.one(id);
-  if (held === null) return null;
-  return {
-    id: held.id,
-    doing: held.doing,
-    state: 'waiting',
-    folder: null,
-    version: null,
-    picture: null,
-    at: held.at,
-    trouble: null,
-  };
-}
-
-/** Write down where one piece of work stands. Called wherever it moves, so the
- *  note on the disk is never behind the board on the screen by more than the
- *  write itself. */
-function noteDown(desk: AwayDesk, id: string): void {
-  const piece = pieceFor(desk, id);
-  if (piece === null) return;
-  void notes().note(
-    noteOf(piece, {
-      project: desk.path,
-      name: desk.name,
-      owner: us,
-      says: saidBriefly(lastSaidBy(desk, id)),
-      spent: desk.costs.get(id) ?? null,
-      after: desk.after.get(id) ?? null,
-    }),
-  );
-}
-
-function noteEveryone(desk: AwayDesk): void {
-  for (const piece of desk.bench.pieces) noteDown(desk, piece.id);
-  for (const held of desk.chain.waiting) noteDown(desk, held.id);
-}
-
-function forgetNote(desk: AwayDesk, id: string): void {
-  desk.costs.delete(id);
-  desk.saids.delete(id);
-  desk.after.delete(id);
-  void notes().forget(desk.path, id);
-}
-
-/** A name nothing else here has, on the board or waiting behind it. */
-function nextName(desk: AwayDesk): string {
-  const taken = new Set<string>([
-    ...desk.bench.pieces.map((one) => one.id),
-    ...desk.chain.waiting.map((one) => one.id),
-  ]);
-  let number = desk.asked;
-  let name = '';
-  do {
-    number += 1;
-    name = `work-${String(number)}`;
-  } while (taken.has(name));
-  desk.asked = number;
-  return name;
-}
-
-/** What one is waiting for, as its card reads it. Null once the one it followed
- *  has been let go — there is nothing left to point at. */
-function afterFor(desk: AwayDesk, id: string): AwayAfter | null {
-  const which = desk.after.get(id);
-  if (which === undefined) return null;
-  const doing = pieceFor(desk, which)?.doing;
-  if (doing === undefined) return null;
-  return { id: which, doing, says: afterWords.waits(doing) };
-}
-
-function awayPieces(desk: AwayDesk): readonly AwayPiece[] {
-  // One numbering for the whole board, so every piece is called the same thing.
-  const numbering = waysNumbering(desk.bench.pieces);
-
-  const on: AwayPiece[] = desk.bench.pieces.map((piece) => {
-    const run = desk.runs.get(piece.id);
-    const asked = run?.held.first ?? null;
-    return {
-      id: piece.id,
-      doing: piece.doing,
-      state: piece.state,
-      at: piece.at,
-      picture: piece.picture,
-      says: saidBriefly(lastSaidBy(desk, piece.id)),
-      trouble: piece.trouble,
-      spent: desk.costs.get(piece.id) ?? null,
-      // What it changed, so two pieces meeting on one file can be said before
-      // a set goes in rather than discovered part way through it.
-      touches: piece.touches ?? null,
-      question:
-        asked === null
-          ? null
-          : {
-              callId: asked.callId,
-              question: asked.question,
-              detail: asked.detail,
-              consequence: asked.consequence,
-            },
-      after: afterFor(desk, piece.id),
-      oneOf: numbering.get(piece.id) ?? null,
-    };
-  });
-  // Waiting for another is waiting, so it is drawn in the same band as anything
-  // else that has not had its turn — with the one line saying what it is for.
-  for (const held of desk.chain.waiting) {
-    on.push({
-      id: held.id,
-      doing: held.doing,
-      state: 'waiting',
-      at: held.at,
-      picture: null,
-      says: null,
-      trouble: null,
-      spent: null,
-      question: null,
-      after: afterFor(desk, held.id),
-    });
-  }
-  return on;
-}
-
-function awayNow(path: string): Away {
-  const desk = awayDesks.get(path);
-  if (desk === undefined) {
-    return { pieces: [], atOnce: AT_A_TIME, spent: null, sinceYouWere: null };
-  }
-  const pieces = awayPieces(desk);
-  return {
-    pieces,
-    atOnce: desk.bench.atOnce,
-    spent: desk.spend.ledger?.total() ?? null,
-    sinceYouWere: desk.unseen ? saysWhileAway(pieces) : null,
-  };
-}
 
 /** Everything this project has going, as the window draws it. */
 async function connectedNow(path: string): Promise<ConnectedState> {
@@ -5212,116 +3489,6 @@ async function connectedNow(path: string): Promise<ConnectedState> {
     trouble: config.trouble ?? null,
     skipped: config.skipped === undefined ? [] : [...config.skipped],
   };
-}
-
-function pushAway(path: string): void {
-  if (mainWindow === null || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send(CHANNEL.awayChanged, { project: path, away: awayNow(path) });
-}
-
-/* ------------------------------------------------------------ being told */
-
-/** Bring the window back, making one if it has been closed. Somebody already
- *  looking at it is left alone — taking focus from a person mid-sentence is not
- *  bringing them to anything. */
-function showTheWindow(): void {
-  if (mainWindow !== null && !mainWindow.isDestroyed()) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
-    return;
-  }
-  createWindow();
-}
-
-/** There is a window to be answered in. Made only when there is not. */
-function makeSureThereIsAWindow(): void {
-  if (mainWindow !== null && !mainWindow.isDestroyed()) return;
-  createWindow();
-}
-
-/**
- * The way this person asked to hear about one thing that happened.
- *
- * What to do is `work/notify.ts`; this only does it. Nothing here may throw:
- * being told is the least important thing happening at this moment, and a run
- * that fell over on a dock that does not exist would be absurd.
- */
-function tellThemAbout(because: Because, title: string, body: string, path: string): void {
-  const prefs = preferencesNow?.all() ?? null;
-  const told = howToTell(because, {
-    finished: asTelling(prefs?.whenRunFinishes),
-    needsYou: asTelling(prefs?.whenSomethingNeedsYou),
-    inFront: mainWindow !== null && !mainWindow.isDestroyed() && mainWindow.isFocused(),
-  });
-  if (told === 'nothing') return;
-  const sound = makesASound(told, prefs?.notifySound === true);
-  if (told === 'bounce') {
-    bounceTheDock();
-    if (sound) makeANoise();
-    return;
-  }
-  tellThem(title, body, path, sound);
-}
-
-/**
- * How many pieces are waiting to be looked at, on the app's icon.
- *
- * Every open project's queue counted together, because the icon is one icon.
- * Cleared at zero: a badge saying 0 is a badge saying there is something.
- */
-function showWhatIsWaiting(): void {
-  try {
-    const on = preferencesNow?.all().badgeDock !== false;
-    let count = 0;
-    for (const one of workspaces.open) count += waitingToBeSeen(one.held.review);
-    const badge = badgeFor(count, on);
-    if (app.dock !== undefined) app.dock.setBadge(badge);
-    else if (process.platform === 'win32') {
-      mainWindow?.setOverlayIcon(badge === '' ? null : waitingDot(), badge === '' ? '' : `${badge} waiting`);
-    } else app.setBadgeCount(badge === '' ? 0 : count);
-  } catch {
-    // Nothing about a badge is worth failing anything else over.
-  }
-}
-
-/** One sentence on somebody's screen. Pressing it brings them back to the thing
- *  it is about. Silent where the system has no way to show one. */
-function tellThem(title: string, body: string, path: string, sound = false): void {
-  if (!Notification.isSupported()) {
-    sayNotificationsAreOff(title, body);
-    return;
-  }
-  try {
-    const notice = new Notification({ title, body, silent: !sound });
-    notice.on('click', () => {
-      showTheWindow();
-      pushAway(path);
-    });
-    notice.show();
-  } catch {
-    // A machine that will not show one is not a reason to stop the work — but
-    // somebody who walked away expecting to be told deserves to know they were
-    // not going to be.
-    sayNotificationsAreOff(title, body);
-  }
-}
-
-/** Once a sitting. macOS may refuse to deliver a notification from a bundle it
- *  has not been told to trust, and silence reads as nothing having happened. */
-let saidNotificationsAreOff = false;
-
-function sayNotificationsAreOff(title: string, body: string): void {
-  if (saidNotificationsAreOff) return;
-  saidNotificationsAreOff = true;
-  send(null, {
-    type: 'notice',
-    what: `${title} ${body}`,
-    because:
-      process.platform === 'darwin'
-        ? 'This Mac is not letting me send notifications, so I said it here instead. System Settings → Notifications turns them on.'
-        : 'This computer is not letting me send notifications, so I said it here instead. Its notification settings turn them on.',
-  });
 }
 
 /* ------------------------------------------------------------- doing one */
@@ -5830,67 +3997,6 @@ async function letGoOfCopiesNobodyClaims(desk: AwayDesk): Promise<void> {
     if (claimed.has(folder)) continue;
     await desk.history.removeWorkspace(folder).catch(() => undefined);
     await rm(folder, { recursive: true, force: true }).catch(() => undefined);
-  }
-}
-
-/** On the way out, every run still going is written down as cut short. The next
- *  launch would work this out from the number the machine gave us, but numbers
- *  come round again and a note that says so plainly cannot be misread. */
-function writeDownWhatWasGoing(): void {
-  if (notebook === null) return;
-  for (const desk of awayDesks.values()) {
-    for (const piece of desk.bench.pieces) {
-      if (piece.state !== 'running' && piece.state !== 'needs-you') continue;
-      notebook.noteNow(
-        noteOf(
-          { ...piece, state: 'failed', trouble: writtenWords.cutShort },
-          {
-            project: desk.path,
-            name: desk.name,
-            owner: us,
-            says: saidBriefly(lastSaidBy(desk, piece.id)),
-            spent: desk.costs.get(piece.id) ?? null,
-            after: desk.after.get(piece.id) ?? null,
-          },
-        ),
-      );
-    }
-  }
-}
-
-/* ------------------------------------------------------------- the end */
-
-/** True while something is actually in flight. One stopped on a question is
- *  deliberately not counted: it is not going anywhere, and the window it needs
- *  has already been opened for it. */
-function stillGoing(): boolean {
-  for (const desk of awayDesks.values()) {
-    if (desk.bench.pieces.some((one) => one.state === 'running' || one.state === 'waiting')) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/** Called when a piece of work finishes. With no window and nothing left to do,
- *  the app lets itself go rather than sitting there invisibly. */
-function quitIfNothingIsLeft(): void {
-  if (mainWindow !== null && !mainWindow.isDestroyed()) return;
-  if (stillGoing()) return;
-  closeSession();
-  if (process.platform !== 'darwin') app.quit();
-}
-
-/** Everything in flight, let go. Every question still standing is turned down —
- *  which changes nothing, because a question is asked before the thing happens. */
-function stopEverythingAway(): void {
-  for (const desk of awayDesks.values()) {
-    for (const run of desk.runs.values()) {
-      run.held.stop();
-      void run.session?.stop();
-      run.session?.dispose();
-      run.session = null;
-    }
   }
 }
 
@@ -8104,39 +6210,6 @@ function register(): void {
     return done(null);
   });
 
-  /**
-   * Put down the conversation that lives in a copy, before the copy goes.
-   *
-   * Its session is rooted in that folder: left open, the next thing it was
-   * asked to do would run somewhere that no longer exists. The same order the
-   * board uses when it throws a piece of work away — stop first, delete after.
-   */
-  async function putDownCopyConversation(open: Workspace<Held>, address: string): Promise<void> {
-    const found = open.held.sessions.open.find((one) => one.path === address);
-    if (found === undefined) return;
-    open.held.suppressCarry.add(address);
-    try {
-      await found.held.stop().catch(() => undefined);
-      putDown(open.held, address);
-    } finally {
-      open.held.suppressCarry.delete(address);
-    }
-  }
-
-  /** Stop writes before touching a copy, while retaining the session until the
-   *  destructive operation has actually succeeded. A failed merge/drop must
-   *  leave its conversation reopenable beside the still-owned checkout. */
-  async function stopCopyConversation(open: Workspace<Held>, address: string): Promise<void> {
-    const found = open.held.sessions.open.find((one) => one.path === address);
-    if (found === undefined) return;
-    open.held.suppressCarry.add(address);
-    try {
-      await found.held.stop().catch(() => undefined);
-    } finally {
-      open.held.suppressCarry.delete(address);
-    }
-  }
-
   handle<null>(CHANNEL.worktreeLand, async (_event, args) => {
     const where = whereIn(args);
     const open = projectAt(where);
@@ -8867,19 +6940,6 @@ function register(): void {
       },
     });
   });
-
-  /** Which conversation's list. A project has as many as it has tabs, so a
-   *  request that names none means the one in front. */
-  function listAddress(open: Workspace<Held>, where: Where): string | null {
-    const found = conversationAt(open.held, where);
-    return found === null ? null : addressOf(open.held, found.held);
-  }
-
-  /** A card has been answered, so the loop is no longer held back by it. A
-   *  click is an answer; before this only typing counted as one. */
-  function answered(open: Workspace<Held>, where: Where): void {
-    holdForAnswer(open.path, listAddress(open, where) ?? '', false);
-  }
 
   handle<import('../src/lib/ipc').BuildPlan | null>(CHANNEL.buildPlan, async (_event, args) => {
     const where = whereIn(args);

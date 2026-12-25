@@ -92,6 +92,9 @@ export default async function config() {
       '!node_modules/**/{test,tests,__tests__,example,examples}/**',
       '!node_modules/**/*.map',
       '!node_modules/**/*.pdb',
+      '!node_modules/**/*.d.{ts,mts,cts}',
+      // Source published beside the build it was compiled into.
+      '!node_modules/{openai,@anthropic-ai/sdk}/src/**',
       '!node_modules/node-pty/{deps,src,third_party}/**',
       // Everything already compiled into dist/ and dist-electron/. Worked out
       // from the tree on disk, because a written list goes stale silently.

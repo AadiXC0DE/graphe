@@ -742,6 +742,7 @@ function Conversation() {
     kept: {},
     keptLogins: {},
     myChrome: {},
+    pinnedChats: [],
     ceiling: null,
     theme: 'system',
     nameConversations: true,
@@ -2708,6 +2709,18 @@ function Conversation() {
       setConversations(answer.value);
     },
     [troubleAt],
+  );
+
+  const pinConversation = useCallback(
+    (path: string, on: boolean): void => {
+      const others = preferences.pinnedChats.filter((one) => one !== path);
+      const next = on ? [path, ...others] : others;
+      setPreferences((was) => ({ ...was, pinnedChats: next }));
+      void bridge.setPreference('pinnedChats', next).then((answer) => {
+        if (answer.ok) setPreferences(answer.value);
+      });
+    },
+    [preferences.pinnedChats],
   );
 
   /**
@@ -5132,15 +5145,15 @@ function Conversation() {
     };
     const needsProject = 'Open a project first.';
     const made = [
-      { id: 'new', name: 'Start a new conversation', where: 'Conversation', keys: keysFor('new'),
+      { id: 'new', name: 'New conversation', where: 'Conversation', keys: keysFor('new'),
         run: () => void swapConversation(null), ready: here, whyNot: needsProject },
-      { id: 'files', name: 'Show everything in this project', where: 'Project', keys: keysFor('files'),
+      { id: 'files', name: 'Project files', where: 'Project', keys: keysFor('files'),
         run: showFiles, ready: here, whyNot: needsProject },
-      { id: 'page', name: 'Show the page beside the conversation', where: 'Conversation', keys: keysFor('page'),
+      { id: 'page', name: 'Toggle preview', where: 'Conversation', keys: keysFor('page'),
         run: () => togglePane(), ready: here, whyNot: needsProject },
-      { id: 'shelf', name: 'Show or hide the shelf', where: 'Conversation', keys: keysFor('shelf'),
+      { id: 'shelf', name: 'Toggle sidebar', where: 'Conversation', keys: keysFor('shelf'),
         run: () => setShelfOpen((was) => !was) },
-      { id: 'find', name: 'Find in this conversation', where: 'Conversation', keys: keysFor('find'),
+      { id: 'find', name: 'Find in conversation', where: 'Conversation', keys: keysFor('find'),
         run: () => setFinding((was) => (was === null ? '' : was)), ready: here, whyNot: needsProject },
       { id: 'changes', name: 'Changes', where: 'Project',
         run: () => {
@@ -5167,7 +5180,7 @@ function Conversation() {
       { id: 'copy', name: COPY_WORDS.whole, where: 'Conversation',
         run: () => { void copyText(asMarkdown(inFront(currentDesk(desksNow.current)).turns)); },
         ready: here, whyNot: needsProject },
-      { id: 'canvas', name: 'Open the canvas', where: 'Project',
+      { id: 'canvas', name: 'Canvas', where: 'Project',
         run: () => openCanvas(), ready: here, whyNot: needsProject },
       { id: 'canvas-new', name: 'New canvas from this draft', where: 'Conversation',
         run: () => newCanvas({ says: draftBoxNow.current, attachments: [] }),
@@ -5178,17 +5191,17 @@ function Conversation() {
       { id: 'review-queue', name: 'Review', where: 'Project',
         run: () => { goToScreen('review'); startScreen(() => setReviewQueueOpen(true)); refreshReviewQueue(); },
         ready: here, whyNot: needsProject },
-      { id: 'skills', name: 'Look at the skills', where: 'Graphe',
+      { id: 'skills', name: 'Skills', where: 'Graphe',
         run: () => { goToScreen('skills'); refreshSkills(); refreshWorkflows(); startScreen(() => setSkillsOpen(true)); } },
-      { id: 'connected', name: 'Other tools', where: 'Graphe',
+      { id: 'connected', name: 'Connected tools', where: 'Graphe',
         run: () => { goToScreen('connected'); setConnectedOpen(true); void refreshConnected(); } },
       { id: 'more', name: 'Browse add-ons', where: 'Graphe', run: () => openAddMore() },
-      { id: 'model', name: 'Change which model answers', where: 'Graphe', run: () => openConnect() },
-      { id: 'usage', name: 'See what this cost', where: 'Graphe', run: () => goToScreen('usage') },
-      { id: 'open', name: 'Open another project', where: 'Project', keys: keysFor('open'), run: () => void browse() },
+      { id: 'model', name: 'Change model', where: 'Graphe', run: () => openConnect() },
+      { id: 'usage', name: 'Usage', where: 'Graphe', run: () => goToScreen('usage') },
+      { id: 'open', name: 'Open project', where: 'Project', keys: keysFor('open'), run: () => void browse() },
       { id: 'tidy', name: 'Compact the context', where: 'Conversation',
         run: () => tidyNow(), ready: here, whyNot: needsProject },
-      { id: 'stop', name: 'Stop what is running', where: 'Conversation',
+      { id: 'stop', name: 'Stop', where: 'Conversation',
         run: () => halt(), ready: busy, whyNot: 'Nothing is running.' },
     ];
     return made.map((one) => ({
@@ -5944,6 +5957,8 @@ function Conversation() {
           onContinueConversation={(path) => void startFrom(path, "continue")}
           onForkConversation={(path) => void startFrom(path, "fork")}
           onArchiveConversation={(path, on) => void archiveConversation(path, on)}
+          pinnedChats={preferences.pinnedChats}
+          onPinConversation={pinConversation}
           onStopConversation={(path) => void stopConversation(path)}
           working={workingHere}
           // A copy of the project is made with git, and a Mac without it has no

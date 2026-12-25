@@ -148,7 +148,12 @@ afterEach(() => {
 
 const AT = 1_700_000_000_000;
 
-function shelf(props: { state?: 'running' | 'idle'; onStop?: (path: string) => void }): HTMLElement {
+function shelf(props: {
+  state?: 'running' | 'idle';
+  onStop?: (path: string) => void;
+  pinned?: readonly string[];
+  onPin?: (path: string, on: boolean) => void;
+}): HTMLElement {
   const host = document.createElement('div');
   document.body.append(host);
   hosts.push(host);
@@ -177,6 +182,8 @@ function shelf(props: { state?: 'running' | 'idle'; onStop?: (path: string) => v
         onForkConversation: () => {},
         onArchiveConversation: () => {},
         ...(props.onStop === undefined ? {} : { onStopConversation: props.onStop }),
+        ...(props.pinned === undefined ? {} : { pinnedChats: props.pinned }),
+        ...(props.onPin === undefined ? {} : { onPinConversation: props.onPin }),
         open: true,
         onToggle: () => {},
         now: AT,
@@ -223,5 +230,25 @@ describe('a conversation the shell says is still working', () => {
       ),
     ).toBe(false);
     expect(stopped).not.toHaveBeenCalled();
+  });
+});
+
+describe('a conversation held at the top', () => {
+  it('pins from its own menu, and sits under Pinned rather than under its day', () => {
+    const asked: [string, boolean][] = [];
+    const host = shelf({ onPin: (path, on) => asked.push([path, on]) });
+    expect(textOf(host, 'shelf__daylabel')).toBe('');
+    press(host, 'More for “Make the pricing page work on a phone”');
+    press(host, 'Pin Make the pricing page work on a phone');
+
+    const held = shelf({ pinned: ['/chats/one.jsonl'], onPin: (path, on) => asked.push([path, on]) });
+    expect(textOf(held, 'shelf__daylabel')).toBe('Pinned');
+    expect(held.querySelectorAll('.shelf__convo')).toHaveLength(1);
+    press(held, 'More for “Make the pricing page work on a phone”');
+    press(held, 'Unpin Make the pricing page work on a phone');
+    expect(asked).toEqual([
+      ['/chats/one.jsonl', true],
+      ['/chats/one.jsonl', false],
+    ]);
   });
 });

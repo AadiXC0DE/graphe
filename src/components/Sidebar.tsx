@@ -18,10 +18,16 @@ type ShelfConversation = Conversation & { archived?: boolean };
 
 /** The words the shelf's own controls use. The three operations keep the names
  *  they have everywhere else; only the ones invented here live here. */
+const NO_PINS: readonly string[] = [];
+
 export const ACTS_WORDS = {
   /** What the row's one control opens. Three operations on one line, so it is
    *  the operations and not a description of them. */
-  opener: 'Continue, fork or archive',
+  opener: 'More',
+  pin: 'Pin',
+  unpin: 'Unpin',
+  pinHint: 'Keep at the top of the list',
+  pinned: 'Pinned',
   archived: 'Archived',
   archivedHint: 'Show the conversations you put away',
   unarchiveHint: 'Back into the list',
@@ -97,6 +103,9 @@ type Props = {
   onForkConversation?: (path: string) => void;
   /** Out of the list, or back into it. Never close, and never delete. */
   onArchiveConversation?: (path: string, on: boolean) => void;
+  /** Held at the top, newest pin first, by transcript. */
+  pinnedChats?: readonly string[];
+  onPinConversation?: (path: string, on: boolean) => void;
   /** End the run in one of them, named rather than whichever is in front. The
    *  press that belongs beside a row still working, and the only way to end a
    *  turn whose tab has been closed. */
@@ -288,6 +297,8 @@ export default function Sidebar(props: Props) {
   onContinueConversation,
   onForkConversation,
   onArchiveConversation,
+  pinnedChats = NO_PINS,
+  onPinConversation,
   onStopConversation,
   working = [],
   onNewWorktree,
@@ -381,11 +392,14 @@ export default function Sidebar(props: Props) {
   );
   const days = useMemo(() => {
     const at = now ?? Date.now();
+    const held = pinnedChats.flatMap((path) => found.filter((one) => one.path === path));
+    const rest = held.length === 0 ? found : found.filter((one) => !held.includes(one));
     // Past a month nobody is looking for Tuesday, so the dates stop and the
     // search field takes over.
-    return foldOlder(byDay(found, at), at);
-  }, [found, now]);
-  const labelled = needsDayLabels(days);
+    const dated = foldOlder(byDay(rest, at), at);
+    return held.length === 0 ? dated : [{ key: 'pinned', label: ACTS_WORDS.pinned, items: held }, ...dated];
+  }, [found, now, pinnedChats]);
+  const labelled = needsDayLabels(days) || days[0]?.key === 'pinned';
 
   /* Everything said in the open folder, newest first, strung on one line. */
   const said = (
@@ -502,6 +516,15 @@ export default function Sidebar(props: Props) {
                         setMenuAt(null);
                         acts.onArchiveConversation(one.path, true);
                       }}
+                      pinned={pinnedChats.includes(one.path)}
+                      {...(onPinConversation === undefined
+                        ? {}
+                        : {
+                            onPin: (on: boolean) => {
+                              setMenuAt(null);
+                              onPinConversation(one.path, on);
+                            },
+                          })}
                       {...(acts.onStopConversation === undefined
                         ? {}
                         : {
@@ -915,6 +938,8 @@ function Acts({
   onContinue,
   onFork,
   onArchive,
+  pinned,
+  onPin,
   onStop,
   onNewWorktree,
 }: {
@@ -923,6 +948,8 @@ function Acts({
   onContinue: () => void;
   onFork: () => void;
   onArchive: () => void;
+  pinned: boolean;
+  onPin?: (on: boolean) => void;
   /** Only offered while a turn really is in flight, and only by a shelf that
    *  can end one: a Stop beside a conversation that is sitting still is a
    *  press with nothing behind it. */
@@ -964,6 +991,17 @@ function Acts({
       >
         {continuationWords.fork}
       </button>
+      {onPin === undefined ? null : (
+        <button
+          type="button"
+          className="shelf__actsdo"
+          title={ACTS_WORDS.pinHint}
+          aria-label={`${pinned ? ACTS_WORDS.unpin : ACTS_WORDS.pin} ${title}`}
+          onClick={() => onPin(!pinned)}
+        >
+          {pinned ? ACTS_WORDS.unpin : ACTS_WORDS.pin}
+        </button>
+      )}
       <button
         type="button"
         className="shelf__actsdo"
@@ -1018,17 +1056,19 @@ function NewerBuild() {
         target="_blank"
         rel="noreferrer"
       >
-        What changed
+        {out.upgrade === null ? 'Download' : 'What changed'}
       </a>
-      <button
-        type="button"
-        className="shelf__newerlink"
-        onClick={() => {
-          void navigator.clipboard.writeText(out.upgrade).then(() => setCopied(true));
-        }}
-      >
-        {copied ? 'Copied' : `Copy ${out.upgrade}`}
-      </button>
+      {out.upgrade === null ? null : (
+        <button
+          type="button"
+          className="shelf__newerlink"
+          onClick={() => {
+            void navigator.clipboard.writeText(out.upgrade ?? '').then(() => setCopied(true));
+          }}
+        >
+          {copied ? 'Copied' : `Copy ${out.upgrade}`}
+        </button>
+      )}
     </div>
   );
 }

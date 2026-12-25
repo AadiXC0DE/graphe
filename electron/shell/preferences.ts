@@ -7,7 +7,7 @@ import type { GuardFacts } from '../../src/agent/guard/policy';
 import type { Preferences, RecentProject } from '../../src/lib/ipc';
 import { isTrusted } from '../../src/projects/carried';
 import { keepsLogins, usesMyChrome } from '../../src/projects/logins';
-import { asCustomAgents, asHeldBack, PreferenceFile } from '../../src/projects/preferences';
+import { asCustomAgents, asHeldBack, asPaths, PreferenceFile } from '../../src/projects/preferences';
 import { Recents } from '../../src/projects/recents';
 import { chosenFrom, type Editor, findEditors, findTerminals } from '../../src/shell/editors';
 import type { ComputerUse } from '../../src/work/computeruse';
@@ -149,6 +149,7 @@ export function onePreference(which: unknown, value: unknown): Partial<Preferenc
   ) {
     return typeof value === 'boolean' ? { [which]: value } : null;
   }
+  if (which === 'pinnedChats') return { pinnedChats: asPaths(value) };
   if (which === 'myChrome') return { myChrome: asHeldBack(value) };
   if (which === 'customAgents') return { customAgents: asCustomAgents(value) };
   return null;

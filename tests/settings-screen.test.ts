@@ -247,7 +247,7 @@ describe('the keys', () => {
       (one) => one.textContent ?? '',
     );
     expect(said).toHaveLength(ACTIONS.length);
-    expect(said.some((one) => one.startsWith('Ask for anything') && one.endsWith('⌘K'))).toBe(true);
+    expect(said.some((one) => one.startsWith('Find anything') && one.endsWith('⌘K'))).toBe(true);
     // An action with no key of its own says so rather than showing a gap.
     expect(said.some((one) => one.endsWith('No key'))).toBe(true);
   });

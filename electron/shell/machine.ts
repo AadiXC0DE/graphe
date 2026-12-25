@@ -99,9 +99,9 @@ function isNewer(candidate: string, mine: string): boolean {
   return false;
 }
 
-/** How somebody on this build gets the next one. The one command, so a row can
- *  offer it to be copied rather than describing it. */
-const UPGRADE = 'brew upgrade --cask graphe';
+/** How somebody on this build gets the next one: the one command where there is
+ *  one, and the download everywhere else. */
+const UPGRADE = process.platform === 'darwin' ? 'brew upgrade --cask graphe' : null;
 
 export function watchForANewerOne(): void {
   const look = (): void => {
@@ -115,8 +115,8 @@ export function watchForANewerOne(): void {
       send(null, {
         type: 'notice',
         what: `${tag} is out.`,
-        because: `Upgrade with ${UPGRADE}.`,
-        actions: [{ id: 'release-notes', label: 'What changed' }],
+        because: UPGRADE === null ? 'The installer is on the release page.' : `Upgrade with ${UPGRADE}.`,
+        actions: [{ id: 'release-notes', label: UPGRADE === null ? 'Download' : 'What changed' }],
       });
     });
   };

@@ -173,6 +173,7 @@ describe('D1 — the real name of what just happened', () => {
           trusted: {},
           keptLogins: {},
           myChrome: {},
+          pinnedChats: [],
           ceiling: null,
           theme: 'system',
           nameConversations: true,

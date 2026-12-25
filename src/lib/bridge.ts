@@ -838,6 +838,7 @@ let previewPlanMode = false;
     kept: {},
     keptLogins: {},
     myChrome: {},
+    pinnedChats: [],
     ceiling: null,
     // There is no preferences file in a browser tab, so the choice lives where
     // it always did — local storage. Seeding from it here means the first

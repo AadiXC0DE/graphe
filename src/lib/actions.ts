@@ -36,8 +36,8 @@ export type Action = {
 };
 
 export const ACTION_WORDS = {
-  name: 'Keys',
-  note: 'Every action in the window, and the key it answers to. Press a new one to change it.',
+  name: 'Keyboard',
+  note: 'Press a shortcut to change it.',
   where: {
     anywhere: 'Anywhere',
     'in a project': 'In a project',
@@ -45,7 +45,7 @@ export const ACTION_WORDS = {
   },
   unbound: 'No key',
   clash: 'Two actions on one key.',
-  nothing: 'Nothing here goes by that name.',
+  nothing: 'No action matches that.',
 } as const;
 
 /* -------------------------------------------------------------------------- */
@@ -58,46 +58,46 @@ export const ACTION_WORDS = {
  * The chords are what the window actually does today, not what it printed.
  */
 export const ACTIONS: readonly Action[] = [
-  { id: 'ask', says: 'Ask for anything', where: 'anywhere', chord: 'mod+k' },
-  { id: 'palette', says: 'Everything this window can do', where: 'anywhere', chord: 'mod+shift+p' },
-  { id: 'open', says: 'Open another project', where: 'anywhere', chord: 'mod+o', also: ['mod+shift+t'] },
-  { id: 'skills', says: 'Look at the skills', where: 'anywhere', chord: null },
-  { id: 'connected', says: 'Other tools', where: 'anywhere', chord: null },
+  { id: 'ask', says: 'Find anything', where: 'anywhere', chord: 'mod+k' },
+  { id: 'palette', says: 'Command palette', where: 'anywhere', chord: 'mod+shift+p' },
+  { id: 'open', says: 'Open project', where: 'anywhere', chord: 'mod+o', also: ['mod+shift+t'] },
+  { id: 'skills', says: 'Skills', where: 'anywhere', chord: null },
+  { id: 'connected', says: 'Connected tools', where: 'anywhere', chord: null },
   { id: 'more', says: 'Browse add-ons', where: 'anywhere', chord: null },
-  { id: 'model', says: 'Change which model answers', where: 'anywhere', chord: null },
-  { id: 'usage', says: 'See what this cost', where: 'anywhere', chord: null },
+  { id: 'model', says: 'Change model', where: 'anywhere', chord: null },
+  { id: 'usage', says: 'Usage', where: 'anywhere', chord: null },
   { id: 'settings', says: 'Settings', where: 'anywhere', chord: null },
 
-  { id: 'new', says: 'Start a new conversation', where: 'in a project', chord: 'mod+t' },
-  { id: 'close', says: 'Close this conversation', where: 'in a project', chord: 'mod+w' },
-  { id: 'next', says: 'Go to the next conversation', where: 'in a project', chord: 'mod+shift+}' },
-  { id: 'previous', says: 'Go to the previous conversation', where: 'in a project', chord: 'mod+shift+{' },
-  { id: 'needs-you', says: 'Go to what is waiting for you', where: 'in a project', chord: 'mod+shift+n' },
+  { id: 'new', says: 'New conversation', where: 'in a project', chord: 'mod+t' },
+  { id: 'close', says: 'Close conversation', where: 'in a project', chord: 'mod+w' },
+  { id: 'next', says: 'Next conversation', where: 'in a project', chord: 'mod+shift+}' },
+  { id: 'previous', says: 'Previous conversation', where: 'in a project', chord: 'mod+shift+{' },
+  { id: 'needs-you', says: 'Go to what needs you', where: 'in a project', chord: 'mod+shift+n' },
   // One row rather than nine: ⌘1 to ⌘9 are the same action counting.
   {
     id: 'go-nth',
-    says: 'Go to a conversation by number',
+    says: 'Conversation by number',
     where: 'in a project',
     chord: 'mod+1',
     also: ['mod+2', 'mod+3', 'mod+4', 'mod+5', 'mod+6', 'mod+7', 'mod+8', 'mod+9'],
   },
-  { id: 'shelf', says: 'Show or hide the shelf', where: 'in a project', chord: 'mod+b' },
-  { id: 'files', says: 'Show everything in this project', where: 'in a project', chord: 'mod+shift+f' },
-  { id: 'panel', says: 'Show or hide the panel', where: 'in a project', chord: 'mod+shift+b' },
-  { id: 'changes', says: 'Review the working diff', where: 'in a project', chord: null },
-  { id: 'history', says: 'Look through the history', where: 'in a project', chord: null },
-  { id: 'reviews', says: 'Read the pull requests', where: 'in a project', chord: null },
+  { id: 'shelf', says: 'Toggle sidebar', where: 'in a project', chord: 'mod+b' },
+  { id: 'files', says: 'Project files', where: 'in a project', chord: 'mod+shift+f' },
+  { id: 'panel', says: 'Toggle panel', where: 'in a project', chord: 'mod+shift+b' },
+  { id: 'changes', says: 'Changes', where: 'in a project', chord: null },
+  { id: 'history', says: 'History', where: 'in a project', chord: null },
+  { id: 'reviews', says: 'Pull requests', where: 'in a project', chord: null },
   /* No key of its own, deliberately: a canvas is somewhere somebody goes, not
      something to fire off by habit, and this is the one name a person can bind
      themselves in Settings. */
-  { id: 'canvas', says: 'Open the canvas', where: 'in a project', chord: null },
-  { id: 'commands', says: 'Show the commands', where: 'in a project', chord: 'mod+`' },
+  { id: 'canvas', says: 'Canvas', where: 'in a project', chord: null },
+  { id: 'commands', says: 'Commands and terminal', where: 'in a project', chord: 'mod+`' },
 
   { id: 'send', says: 'Send', where: 'in a conversation', chord: 'enter', also: ['mod+enter'] },
-  { id: 'stop', says: 'Stop what is running', where: 'in a conversation', chord: 'escape' },
-  { id: 'page', says: 'Show the page beside the conversation', where: 'in a conversation', chord: 'mod+j' },
-  { id: 'find', says: 'Find in this conversation', where: 'in a conversation', chord: 'mod+f' },
-  { id: 'copy', says: 'Copy the conversation', where: 'in a conversation', chord: null },
+  { id: 'stop', says: 'Stop', where: 'in a conversation', chord: 'escape' },
+  { id: 'page', says: 'Toggle preview', where: 'in a conversation', chord: 'mod+j' },
+  { id: 'find', says: 'Find in conversation', where: 'in a conversation', chord: 'mod+f' },
+  { id: 'copy', says: 'Copy conversation', where: 'in a conversation', chord: null },
   { id: 'tidy', says: 'Compact the context', where: 'in a conversation', chord: null },
 ];
 

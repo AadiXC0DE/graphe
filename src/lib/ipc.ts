@@ -732,6 +732,8 @@ export type Preferences = {
   /** Whether each project's browser keeps its logins between sittings, keyed by
    *  its path. Absent is off — read it through `keepsLogins`. */
   keptLogins: Readonly<Record<string, boolean>>;
+  /** Conversations held at the top of the list, by transcript. */
+  pinnedChats: readonly string[];
   /** Whether each project's agent works in the person's own Chrome. */
   myChrome: Readonly<Record<string, boolean>>;
   /** The ceiling somebody set on spending, or null when they have not set one.
@@ -766,7 +768,7 @@ export type ComputerStatus = {
 };
 
 /** What one of them can hold. */
-export type PreferenceValue = string | boolean | Preferences['customAgents'] | Preferences['myChrome'];
+export type PreferenceValue = string | boolean | readonly string[] | Preferences['customAgents'] | Preferences['myChrome'];
 
 /** The preferences a settings row writes by name. */
 export type PlainPreference =
@@ -778,6 +780,7 @@ export type PlainPreference =
   | 'notifySound'
   | 'badgeDock'
   | 'customAgents'
+  | 'pinnedChats'
   | 'myChrome';
 
 /* -------------------------------------------------------------------------- */
@@ -1198,7 +1201,9 @@ export type Workflow = {
  *  has come to rest. */
 /** A build newer than this one, and how to get it. Said once a day at most,
  *  and never as trouble: being on last week's build is not an error. */
-export type NewerVersion = { version: string; upgrade: string };
+/** `upgrade` is the command that installs it, or null where the way to get it
+ *  is to download it. */
+export type NewerVersion = { version: string; upgrade: string | null };
 
 export type ContinuationNotice = {
   project: string;

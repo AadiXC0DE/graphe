@@ -51,15 +51,19 @@
 }
 
 .picker__markfill {
-  fill: var(--accent-soft);
+  fill: var(--ink);
 }
 
 .picker__markink {
-  fill: var(--accent-ink);
+  fill: var(--bg);
+}
+
+.picker__marknow {
+  fill: var(--accent);
 }
 
 .picker__markline {
-  stroke: var(--accent-ink);
+  stroke: var(--bg);
   fill: none;
 }
 

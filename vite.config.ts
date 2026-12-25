@@ -59,5 +59,6 @@ export default defineConfig({
     /* Starting a git process costs a tenth of a second on Windows, and several
        suites start dozens. */
     testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

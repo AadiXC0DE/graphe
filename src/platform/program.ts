@@ -69,7 +69,7 @@ let bash: string | null | undefined;
 
 /** Git's own bash. Never the one in System32, which is the door into WSL and
  *  would run the command on a different machine's files. */
-function gitBash(): string | null {
+export function gitBash(): string | null {
   if (bash !== undefined) return bash;
   const git = whereIs('git');
   const roots = [
@@ -82,12 +82,23 @@ function gitBash(): string | null {
   return bash;
 }
 
+/**
+ * The same command, run by a shell that stays to see it out.
+ *
+ * Bash turns itself into the last thing it is asked to run. On Windows that
+ * leaves nobody with a link to what is running, so the server outlives every
+ * attempt to stop it. With something left to do afterwards, it stays.
+ */
+export function seenOut(shell: string, command: string): string {
+  return onWindows && /bash(?:\.exe)?$/i.test(shell) ? `${command}\n\nexit $?` : command;
+}
+
 /** The shell a one-line project command is written for, and how to hand it one.
  *  Falls back to cmd on a Windows machine with no Git for Windows. */
 export function lineShell(line: string): Startable {
   if (!onWindows) return { command: '/bin/sh', args: ['-c', line], extra: {} };
   const found = gitBash();
-  if (found !== null) return { command: found, args: ['-c', line], extra: {} };
+  if (found !== null) return { command: found, args: ['-c', seenOut(found, line)], extra: {} };
   return {
     command: process.env['ComSpec'] ?? 'cmd.exe',
     args: ['/d', '/s', '/c', `"${line}"`],

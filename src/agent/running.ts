@@ -29,6 +29,8 @@ import * as noted from '../share/spawned';
 import { spawn, type ChildProcess } from 'node:child_process';
 
 import { endTree, endTreeNow, listeningPort } from '../platform/processes';
+import { onWindows } from '../platform/path';
+import { seenOut } from '../platform/program';
 import { portEnv } from '../work/ports';
 import { capsNow } from '../work/capacity';
 import { worthShowing, type Answered } from '../lib/showable';
@@ -272,7 +274,7 @@ export class Running {
 
     const [program, ...args] = bound.held
       ? [bound.command, ...bound.args]
-      : [options.parts.shell, ...options.parts.args, options.command];
+      : [options.parts.shell, ...options.parts.args, seenOut(options.parts.shell, options.command)];
     if (!bound.held) {
       entry.said = `${bound.sentence}\n`;
     }
@@ -449,7 +451,9 @@ function settled(entry: Entry, patience: number): Promise<void> {
 /** A polite server should be gone almost immediately. Half a second still gives
  * cleanup hooks time to run, while keeping Stop perceptibly instant. */
 const FORCE_AFTER_MS = 500;
-const STOP_WAIT_MS = 1500;
+/** Only ever waited out by something that will not go. Windows has to be asked
+ *  what a server started before any of it can be ended. */
+const STOP_WAIT_MS = onWindows ? 10_000 : 1500;
 
 /** End it now, with no grace period and no timer to depend on. For quit,
  *  where there is no later. */
@@ -463,6 +467,8 @@ function end(child: ChildProcess | null, ended?: Promise<void>): void {
   const pid = child?.pid;
   if (pid === undefined) return;
   endTree(pid, 'SIGTERM');
+  // There is no polite way on Windows, so the first was already the last.
+  if (onWindows) return;
   const hard = setTimeout(() => endTree(pid, 'SIGKILL'), FORCE_AFTER_MS);
   hard.unref?.();
   void ended?.then(() => clearTimeout(hard));

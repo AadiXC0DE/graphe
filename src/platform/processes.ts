@@ -2,7 +2,10 @@
 
 import { execFile, spawn, spawnSync } from 'node:child_process';
 
+import { join } from 'node:path';
+
 import { onWindows } from './path';
+import { gitBash } from './program';
 
 export type Running = { pid: number; ppid: number; command: string };
 
@@ -33,18 +36,78 @@ export function readProcesses(text: string): readonly Running[] {
   return all;
 }
 
+/**
+ * Put back the parents Git's own shell loses on Windows.
+ *
+ * It starts a program by copying itself and letting the copy become the
+ * program, which Windows sees as a parent that has gone. So `npm run dev` is an
+ * orphan the moment it starts, and ending the shell leaves the server running
+ * for good. The shell keeps a table of its own, and that still has the link.
+ */
+export function rejoin(all: readonly Running[], table: string): readonly Running[] {
+  const rows = new Map<number, { parent: number; real: number }>();
+  for (const line of table.split(/\r?\n/)) {
+    const match = /^\s*(?:[A-Z]\s+)?(\d+)\s+(\d+)\s+\d+\s+(\d+)\s/.exec(line);
+    if (match !== null) rows.set(Number(match[1]), { parent: Number(match[2]), real: Number(match[3]) });
+  }
+  const here = new Set(all.map((one) => one.pid));
+  const adopted = new Map<number, number>();
+  for (const { parent, real } of rows.values()) {
+    const by = rows.get(parent)?.real;
+    if (by !== undefined && by !== real && here.has(by)) adopted.set(real, by);
+  }
+  return all.map((one) =>
+    here.has(one.ppid) || !adopted.has(one.pid) ? one : { ...one, ppid: adopted.get(one.pid) as number },
+  );
+}
+
 const WINDOWS_LIST =
   '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' +
   'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CommandLine,Name | ForEach-Object {' +
   "'{0} {1} {2}' -f $_.ProcessId,$_.ParentProcessId,$(if($_.CommandLine){$_.CommandLine -replace '\\s+',' '}else{$_.Name})}";
 
+const SHELL_TABLE = '-- shell --';
+
+/** Both lists in one go: starting PowerShell is most of what either costs. */
+function windowsList(): readonly string[] {
+  const bash = gitBash();
+  const table =
+    bash === null ? '' : `;'${SHELL_TABLE}';& '${join(bash, '..', '..', 'usr', 'bin', 'ps.exe').replaceAll("'", "''")}' -a`;
+  return ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_LIST + table];
+}
+
+function readWindows(text: string): readonly Running[] {
+  // The last one: this listing's own command line is in the list as well.
+  const cut = text.lastIndexOf(SHELL_TABLE);
+  return cut === -1 ? readProcesses(text) : rejoin(readProcesses(text.slice(0, cut)), text.slice(cut));
+}
+
 /** Everything running, or nothing where the machine will not say. */
 export async function listProcesses(): Promise<readonly Running[]> {
-  const text = onWindows
-    ? await asked('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_LIST], 15_000)
-    : await asked('ps', ['-A', '-o', 'pid=,ppid=,args='], 4_000);
-  return readProcesses(text);
+  if (onWindows) return readWindows(await asked('powershell.exe', windowsList(), 15_000));
+  return readProcesses(await asked('ps', ['-A', '-o', 'pid=,ppid=,args='], 4_000));
 }
+
+/** The same without waiting, for a quit. Held for a moment, because a quit ends
+ *  several things one after another. */
+let lately: { at: number; all: readonly Running[] } | null = null;
+function listNow(): readonly Running[] {
+  if (lately !== null && Date.now() - lately.at < 1_500) return lately.all;
+  const said = spawnSync('powershell.exe', [...windowsList()], {
+    windowsHide: true,
+    timeout: 8_000,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  lately = { at: Date.now(), all: readWindows(said.stdout ?? '') };
+  return lately.all;
+}
+
+const killing = (pid: number, all: readonly Running[]): string[] => [
+  '/T',
+  '/F',
+  ...familyOf(pid, all).flatMap((one) => ['/PID', String(one)]),
+];
 
 /** Every process under this one, itself first. */
 export function familyOf(pid: number, all: readonly Running[]): readonly number[] {
@@ -65,15 +128,13 @@ export function familyOf(pid: number, all: readonly Running[]): readonly number[
 export function endTree(pid: number, signal: 'SIGTERM' | 'SIGKILL' = 'SIGTERM'): void {
   if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) return;
   if (onWindows) {
-    // Detached, because Windows takes an ordinary child down with us and this
-    // one may be the last thing we ask for.
-    const ending = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], {
-      windowsHide: true,
-      detached: true,
-      stdio: 'ignore',
+    void listProcesses().then((all) => {
+      // Detached, because Windows takes an ordinary child down with us and this
+      // one may be the last thing we ask for.
+      const ending = spawn('taskkill', killing(pid, all), { windowsHide: true, detached: true, stdio: 'ignore' });
+      ending.on('error', () => undefined);
+      ending.unref();
     });
-    ending.on('error', () => undefined);
-    ending.unref();
     return;
   }
   try {
@@ -93,7 +154,7 @@ export function endTree(pid: number, signal: 'SIGTERM' | 'SIGKILL' = 'SIGTERM'):
 export function endTreeNow(pid: number): void {
   if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) return;
   if (onWindows) {
-    spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, timeout: 5_000 });
+    spawnSync('taskkill', killing(pid, listNow()), { windowsHide: true, timeout: 5_000 });
     return;
   }
   endTree(pid, 'SIGTERM');

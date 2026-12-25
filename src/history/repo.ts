@@ -587,6 +587,9 @@ export class ProjectHistory {
     const text = message.trim();
     if (!text) throw new TypeError('A version needs a title.');
 
+    // Read before the version this one is built on. The other way round, a save
+    // landing between the two is taken as already seen, and dropped.
+    let expected = (await this.checkpointTip()) ?? '';
     const from = await this.baseVersion();
     const before = from === null ? ProjectHistory.EMPTY_TREE : await this.treeOf(from);
     const ref = await this.checkpointRef();
@@ -608,7 +611,6 @@ export class ProjectHistory {
     // landing at once is a real possibility. The second one takes whatever the
     // first left as its parent rather than overwriting it.
     let parent = from;
-    let expected = (await this.checkpointTip()) ?? '';
     for (let round = 0; round < 3; round += 1) {
       // A competing save may have moved the checkpoint ref after the tree was
       // prepared above. Rebuild from that new parent before retrying: keeping

@@ -5,7 +5,7 @@
  */
 
 import { execFile, spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,12 +14,14 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { isWithin, usualPlaces } from '../src/platform/path';
 import {
   endTree,
+  endTreeNow,
   familyOf,
   listProcesses,
   listeningPort,
   readNetstat,
   readProcesses,
   readSs,
+  rejoin,
 } from '../src/platform/processes';
 import { lineShell, startable, whereIs } from '../src/platform/program';
 import { runHelper, runLine } from '../src/share/run';
@@ -157,4 +159,39 @@ describe('ending something', () => {
     for (const pid of [0, 1, -1, Number.NaN, process.pid]) endTree(pid);
     expect(true).toBe(true);
   });
+});
+
+describe('what a Windows shell leaves behind', () => {
+  it('gives a program back the parent its shell stopped being', () => {
+    const all = [
+      { pid: 10, ppid: 1, command: 'bash -c' },
+      { pid: 30, ppid: 20, command: 'npm run dev' },
+      { pid: 40, ppid: 30, command: 'node server.mjs' },
+    ];
+    const table = [
+      '      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND',
+      '      501       1     501         10  ?         197609 08:34:09 /usr/bin/bash',
+      '      502     501     501         30  ?         197609 08:34:10 /usr/bin/bash',
+    ].join('\n');
+    expect(familyOf(10, all)).toEqual([10]);
+    expect(familyOf(10, rejoin(all, table))).toEqual([10, 30, 40]);
+    // One whose parent is still here keeps it.
+    expect(rejoin(all, table)[2]).toEqual(all[2]);
+  });
+
+  it.runIf(process.platform === 'win32')('ends a server a package script started, not only the shell', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'graphe-tree-'));
+    const name = `server-${String(process.pid)}.mjs`;
+    writeFileSync(join(folder, name), "import { createServer } from 'node:http'; createServer(() => {}).listen(0);");
+    writeFileSync(join(folder, 'package.json'), JSON.stringify({ name: 'x', scripts: { dev: `node ${name}` } }));
+    const start = lineShell('npm run dev');
+    const child = spawn(start.command, start.args, { ...start.extra, cwd: folder, stdio: 'ignore' });
+    const running = async (): Promise<boolean> =>
+      (await listProcesses()).some((one) => one.command.startsWith('node') && one.command.includes(name));
+
+    await vi.waitFor(async () => expect(await running()).toBe(true), { timeout: 20_000, interval: 300 });
+    endTreeNow(child.pid as number);
+    await vi.waitFor(async () => expect(await running()).toBe(false), { timeout: 10_000, interval: 300 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }, 60_000);
 });

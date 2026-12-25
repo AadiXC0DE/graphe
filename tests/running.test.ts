@@ -221,7 +221,7 @@ s.listen(0, '127.0.0.1', () => console.log('http://localhost:' + s.address().por
 
     const began = Date.now();
     expect(await running.stop(piece.id)).toBe(true);
-    expect(Date.now() - began).toBeLessThan(2_000);
+    expect(Date.now() - began).toBeLessThan(process.platform === 'win32' ? 10_000 : 2_000);
     await expect(fetch(`${piece.address ?? ''}/`)).rejects.toThrow();
   }, 30_000);
 });

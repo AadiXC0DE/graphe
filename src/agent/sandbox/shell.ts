@@ -37,6 +37,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { endTree } from '../../platform/processes';
+import { seenOut } from '../../platform/program';
 import { developmentServerCommand } from './servers';
 export { developmentServerCommand } from './servers';
 
@@ -110,15 +111,22 @@ export type HeldShellOptions = {
  * high-autonomy choice — ordinary commands keep their contained runner.
  */
 export function loginShell(shell: string, fallback: RunShell): RunShell {
+  const ordinary = watchedShell(shell, fallback);
   return async (command, cwd, run) => {
     const developmentServer = developmentServerCommand(command);
-    if (developmentServer !== null) {
-      return runDevelopmentServer(shell, developmentServer, cwd, run, fallback);
-    }
+    return developmentServer === null
+      ? ordinary(command, cwd, run)
+      : runDevelopmentServer(shell, developmentServer, cwd, run, fallback);
+  };
+}
+
+/** One command, waited on, and stopped with everything it started. */
+export function watchedShell(shell: string, fallback: RunShell): RunShell {
+  return async (command, cwd, run) => {
     return new Promise<{ exitCode: number | null }>((resolve, reject) => {
       let finished = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const child = spawn(shell, [...PERSONAL_ARGS, command], {
+      const child = spawn(shell, [...PERSONAL_ARGS, seenOut(shell, command)], {
         cwd,
         env: { ...process.env, ...run.env },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -319,7 +327,7 @@ function runDevelopmentServer(
   return new Promise((resolve, reject) => {
     let returned = false;
     let finished = false;
-    const child = spawn(shell, [...PERSONAL_ARGS, command], {
+    const child = spawn(shell, [...PERSONAL_ARGS, seenOut(shell, command)], {
       cwd,
       env: { ...process.env, ...run.env },
       stdio: ['ignore', 'pipe', 'pipe'],

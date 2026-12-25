@@ -148,7 +148,7 @@ const LIFECYCLE_HOOKS: readonly string[] = [
 const ADDON_BLOCKED = 'An add-on has stopped every step of this run.';
 
 import { defaultEmbedder, memoryFileName, memoryWords, openMemory, type MemoryStore } from '../memory';
-import { heldShell, loginShell, shellBounds } from '../sandbox/shell';
+import { heldShell, loginShell, shellBounds, watchedShell, type RunShell } from '../sandbox/shell';
 import { Running, type RunningPiece } from '../running';
 import {
   collectAccounts,
@@ -3471,6 +3471,14 @@ const MOST_AFTER_SAYINGS = 3;
     }
   })();
   const localShell = pi.createLocalBashOperations({ shellPath: settings.shell }).exec;
+  // The runtime ends a Windows command by its first process alone.
+  const windowsShell = ((): RunShell | null => {
+    try {
+      return onWindows ? watchedShell(pi.getShellConfig(settings.shell).shell, localShell) : null;
+    } catch {
+      return null;
+    }
+  })();
   const fullAccessShell = loginShell(
     settings.shell !== undefined && onWindows ? settings.shell : personalShell(),
     localShell,
@@ -3490,7 +3498,7 @@ const MOST_AFTER_SAYINGS = 3;
       // the line, so the arguments have to be the ones that expect it there.
       return { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args };
     },
-    plain: localShell,
+    plain: windowsShell ?? localShell,
     unrestrictedPlain: fullAccessShell,
     // Full access still starts it for real; the register is what knows it is
     // there, will not start a second copy of it, and can stop it afterwards.
@@ -3502,7 +3510,7 @@ const MOST_AFTER_SAYINGS = 3;
         const piece = await keptRunning.start({
           command,
           folder: cwd,
-          parts: { shell: config.shell, args: config.args },
+          parts: { shell: config.shell, args: config.commandTransport === 'env' ? ['-c'] : config.args },
           writable: shellBounds(options.projectRoot, options.projectRoot).writable,
           ...(options.noteServers === undefined ? {} : { noted: options.noteServers }),
           onChange: () => say({ type: 'running', pieces: keptRunning.list() }),

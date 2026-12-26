@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="robots" content="noindex">
+    <script>
+  try { if (localStorage.getItem('graphe:theme') === null) localStorage.setItem('graphe:theme', 'light'); } catch (e) {}
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (how) { focus.call(this, { ...how, preventScroll: true }); };
+  Element.prototype.scrollIntoView = function (how) {
+    const block = typeof how === 'object' ? how.block ?? 'start' : how === false ? 'end' : 'start';
+    for (let box = this.parentElement; box; box = box.parentElement) {
+      if (box.scrollHeight <= box.clientHeight || !/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+      const [a, b] = [this.getBoundingClientRect(), box.getBoundingClientRect()];
+      const [over, under] = [a.top - b.top, a.bottom - b.bottom];
+      box.scrollTop += block === 'start' ? over : block === 'end' ? under : block === 'center' ? (over + under) / 2 : over < 0 ? over : Math.max(0, under);
+    }
+  };
+</script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphe</title>
+    <script>
+      
+      try {
+        var t = localStorage.getItem('graphe:theme');
+        if (t === 'light' || t === 'super' || t === 'pink' || t === 'slate') {
+          document.documentElement.setAttribute('data-theme', t);
+        } else if (t === 'graphe' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'graphe');
+        }
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-DQFYJHNP.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="./assets/react-lpUQQXDq.js">
+    <link rel="modulepreload" crossorigin href="./assets/computeruse-DvYnWeJU.js">
+    <link rel="modulepreload" crossorigin href="./assets/theme-I9jgGoBJ.js">
+    <link rel="modulepreload" crossorigin href="./assets/keys-k15qd5SH.js">
+    <link rel="modulepreload" crossorigin href="./assets/here-D-BfXJkT.js">
+    <link rel="modulepreload" crossorigin href="./assets/money-Dm1f6Jf6.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DGa5JNHl.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

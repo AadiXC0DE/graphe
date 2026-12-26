@@ -3,58 +3,172 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Graphe: every coding agent, one window</title>
+    <title>Graphe: a desktop app for Claude Code, Codex and more</title>
     <meta
       name="description"
-      content="A free desktop app for coding agents on macOS, Windows and Linux. Run Claude Code, Codex, Gemini CLI or any model on your own key, give each job its own worktree, and read the diff before it lands."
+      content="A free desktop app for Claude Code, Codex, Gemini CLI and other coding agents. Each job gets its own git worktree. macOS, Windows and Linux, open source."
     />
     <link rel="canonical" href="https://usegraphe.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Graphe for language models" />
+    <meta name="theme-color" content="#f3f3f1" />
 
     <meta property="og:title" content="Graphe: every coding agent, one window" />
     <meta
       property="og:description"
-      content="Run Claude Code, Codex, Gemini CLI or any model on your own key. Give each job its own worktree and read the diff before it lands. Free and open source."
+      content="Run Claude Code, Codex, Gemini CLI or any model on your own key. Each job in its own worktree, and you read the diff before it lands. Free and open source."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Graphe" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://usegraphe.com/" />
     <!-- Absolute, and a PNG: whoever unfurls it fetches and draws it themselves. -->
     <meta property="og:image" content="https://usegraphe.com/assets/web/og.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The words Every coding agent, one window beside the Graphe window." />
+    <meta property="og:image:alt" content="The words Every coding agent, one window, with seven coloured bands running into the Graphe window." />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Graphe: every coding agent, one window" />
+    <meta name="twitter:description" content="Run Claude Code, Codex, Gemini CLI or any model on your own key, each job in its own git worktree." />
+    <meta name="twitter:image" content="https://usegraphe.com/assets/web/og.png" />
 
-    <link rel="preload" href="assets/fonts/Satoshi-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/SpecialGothic-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
+    <script>document.documentElement.classList.add('js');</script>
     <script defer src="/_vercel/insights/script.js"></script>
 
     <!-- `softwareVersion` is the page's one copy of the version: main.js builds
-         every download link from it. -->
+         every download link from it. The answers below repeat the page's own. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Graphe",
-        "url": "https://usegraphe.com/",
-        "softwareVersion": "2.0.1",
-        "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "macOS, Windows, Linux",
-        "description": "A free, open-source desktop app for coding agents. Run Claude Code, Codex, Gemini CLI, OpenCode, Cursor and Copilot, or any model on your own key, each job in its own git worktree.",
-        "license": "https://opensource.org/licenses/MIT",
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "downloadUrl": "https://github.com/AadiXC0DE/graphe/releases/latest",
-        "codeRepository": "https://github.com/AadiXC0DE/graphe",
-        "screenshot": "https://usegraphe.com/assets/web/og.png",
-        "author": { "@type": "Person", "name": "Aaditya Chowdhury", "url": "https://github.com/AadiXC0DE" }
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://usegraphe.com/#app",
+            "name": "Graphe",
+            "url": "https://usegraphe.com/",
+            "softwareVersion": "2.0.1",
+            "applicationCategory": "DeveloperApplication",
+            "applicationSubCategory": "Coding agent desktop app",
+            "operatingSystem": "macOS, Windows, Linux",
+            "description": "A free, open-source desktop app for coding agents. Run Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot, or any model on your own key, each job in its own git worktree.",
+            "featureList": [
+              "Runs Claude Code, Codex, Gemini CLI, OpenCode, Cursor, GitHub Copilot and any Agent Client Protocol agent",
+              "Switch agents in the middle of a conversation",
+              "A git worktree for each job",
+              "Side by side diff review, with single changes accepted or dropped",
+              "Every command judged before it runs",
+              "A canvas for routines with parallel branches",
+              "No account and no telemetry"
+            ],
+            "license": "https://opensource.org/licenses/MIT",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "downloadUrl": "https://github.com/AadiXC0DE/graphe/releases/latest",
+            "releaseNotes": "https://github.com/AadiXC0DE/graphe/releases/latest",
+            "sameAs": "https://github.com/AadiXC0DE/graphe",
+            "screenshot": "https://usegraphe.com/assets/web/conversation-light.webp",
+            "image": "https://usegraphe.com/assets/web/og.png",
+            "author": {
+              "@id": "https://heyaadi.com/#person"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://usegraphe.com/#site",
+            "url": "https://usegraphe.com/",
+            "name": "Graphe",
+            "inLanguage": "en",
+            "about": {
+              "@id": "https://usegraphe.com/#app"
+            },
+            "publisher": {
+              "@id": "https://heyaadi.com/#person"
+            }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://heyaadi.com/#person",
+            "name": "Aaditya Chowdhury",
+            "url": "https://heyaadi.com",
+            "sameAs": "https://github.com/AadiXC0DE"
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://usegraphe.com/#questions",
+            "isPartOf": {
+              "@id": "https://usegraphe.com/#site"
+            },
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Graphe?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Graphe is a free, open-source desktop app for coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot, or any model on your own key, in one window on macOS, Windows and Linux. Each job can have its own git worktree, and you review the diff before it lands."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use Claude Code or Codex in it on Windows and Linux?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. If Claude Code or Codex is installed and signed in on your computer, it shows up in Graphe’s menu, on Windows and Linux as well as macOS. Windows builds are x64 and ARM and need Git for Windows. Linux builds are an AppImage and a .deb."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do I need an API key?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Not for an agent you already use: Claude Code, Codex and the others keep their own sign-in. The built-in agent, pi, takes an API key or a subscription from Anthropic, OpenAI, Google, OpenRouter and others."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do several agents work on one repository at once?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Each conversation can have its own git worktree: a separate folder on a separate branch. Agents never write over each other or over your checkout. When one finishes, its change waits in Review until you land it or open a pull request."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What does it cost?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Graphe is free and MIT licensed. You pay whoever provides the model, on your own key or subscription. Graphe shows the cost of each conversation in your currency and can end a run at a limit you set."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What leaves my computer?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Your prompts and files go to the model or agent you chose. Graphe has no account, no telemetry and no server of its own. It asks GitHub once a day whether there is a newer version, and downloads one small model from Hugging Face the first time memory is used."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why does my system warn me the first time I open it?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The builds are not signed with a paid certificate. On macOS, open System Settings, Privacy & Security, then Open Anyway. On Windows, choose More info, then Run anyway. Checksums for every file are on the release page."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>
@@ -62,290 +176,355 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="nav">
-      <a class="mark" href="#top">
-        <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true">
-          <rect width="40" height="40" rx="9" class="mark__ground" />
-          <path
-            d="M27.1 12.4A10.4 10.4 0 1 0 30.4 20h-4.3"
-            class="mark__line"
-            fill="none"
-            stroke-width="2.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <circle cx="27.1" cy="12.4" r="2.7" class="mark__node" />
-          <circle cx="20.9" cy="20" r="2.9" class="mark__now" />
+    <header class="nav" id="top">
+      <a class="mark" href="#top" aria-label="Graphe">
+        <svg viewBox="0 0 100 100" width="38" height="38" aria-hidden="true">
+          <rect width="100" height="100" fill="#16141f" />
+          <g fill="none" stroke-width="9.7">
+            <path d="M101 16.5H49A34.5 34.5 0 1 0 83.5 51" stroke="#ff5026" pathLength="1" />
+            <path d="M101 26H49A25 25 0 1 0 74 51" stroke="#b9b2ff" pathLength="1" />
+            <path d="M101 35.5H49A15.5 15.5 0 1 0 64.5 51" stroke="#ffb31f" pathLength="1" />
+          </g>
+          <circle cx="49" cy="51" r="6" fill="#fff" />
         </svg>
-        Graphe
+        <span>Graphe</span>
       </a>
       <nav aria-label="Sections">
         <a href="#agents">Agents</a>
         <a href="#worktrees">Worktrees</a>
         <a href="#review">Review</a>
-        <a href="#safety">Safety</a>
+        <a href="#guard">Guard</a>
+        <a href="#questions">Questions</a>
         <a href="https://github.com/AadiXC0DE/graphe">GitHub</a>
       </nav>
       <a class="button button--small" href="#download">Download</a>
     </header>
 
-    <main id="main" class="thread">
-      <section class="turn turn--first" id="top">
-        <h1>Every coding agent, one&nbsp;window.</h1>
-        <p class="lead">
-          Run Claude Code, Codex, Gemini CLI or any model on your own key. Give each job its own worktree, watch them
-          side by side, and read the diff before it lands.
-        </p>
-        <p class="actions">
-          <a class="button" data-download href="#download">Download</a>
-          <a class="button button--quiet" href="https://github.com/AadiXC0DE/graphe">View source</a>
-        </p>
-        <p class="fine">Free and MIT licensed. macOS, Windows and Linux.</p>
+    <main id="main">
+      <section class="hero" data-scene="hero">
+        <div class="hero__words">
+          <h1>
+            <span class="rise"><span>Every coding</span></span>
+            <span class="rise"><span>agent, one</span></span>
+            <span class="rise"><span>window.</span></span>
+          </h1>
+          <p class="lead">
+            Graphe is a free desktop app for Claude Code, Codex, Gemini CLI and the rest. Give each job its own worktree,
+            watch them side by side, and read the diff before it lands.
+          </p>
+          <p class="actions">
+            <a class="button" data-download href="#download"><span data-download-says>Download</span>
+              <svg class="drop" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="drop__arrow" d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5" /><path d="M2.5 13.5h11" /></svg>
+            </a>
+            <a class="button button--quiet" href="https://github.com/AadiXC0DE/graphe">View source</a>
+          </p>
+          <p class="fine">macOS, Windows and Linux. MIT licensed, no account.</p>
+        </div>
+        <div class="hero__field" data-field aria-hidden="true"></div>
 
-        <figure class="window">
-          <picture>
-            <source
-              media="(prefers-color-scheme: dark)"
-              srcset="assets/web/conversation-dark-1440.webp 1440w, assets/web/conversation-dark.webp 2880w"
-              sizes="(max-width: 760px) 704px, (max-width: 1180px) 94vw, 1120px"
-            />
+        <div class="window" data-window>
+          <div class="window__glass" data-glass>
             <img
-              src="assets/web/conversation-light-1440.webp"
-              srcset="assets/web/conversation-light-1440.webp 1440w, assets/web/conversation-light.webp 2880w"
-              sizes="(max-width: 760px) 704px, (max-width: 1180px) 94vw, 1120px"
-              width="1440"
-              height="900"
+              class="window__still"
+              src="assets/web/conversation-light-1360.webp"
+              srcset="assets/web/conversation-light-1360.webp 1360w, assets/web/conversation-light.webp 2720w"
+              sizes="(max-width: 760px) 860px, 94vw"
+              width="1360"
+              height="850"
+              fetchpriority="high"
               alt="The Graphe window. Projects and their conversations hang on a line down the left, the conversation is in the middle, and git, files and background work are on the right."
             />
-          </picture>
-        </figure>
-      </section>
-
-      <section class="turn split" id="agents">
-        <div>
-          <h2>Pick who answers. Change your mind halfway.</h2>
-          <p>
-            The agents you already have installed show up in the same menu as your models, signed in the way you left
-            them. Choose one per conversation. Switch in the middle and the next one is told what was asked, what was
-            done and which files changed.
-          </p>
-          <dl class="facts">
-            <div>
-              <dt>Agents</dt>
-              <dd>Claude Code, Codex, Gemini CLI, OpenCode, Cursor, GitHub Copilot, and anything else that speaks the Agent Client Protocol</dd>
-            </div>
-            <div>
-              <dt>Models</dt>
-              <dd>Anthropic, OpenAI, Google, OpenRouter and the rest, on your key or your subscription, through the built-in agent</dd>
-            </div>
-          </dl>
+          </div>
+          <button class="window__wake" type="button" data-wake hidden><span>Use it here</span></button>
         </div>
-        <figure class="crop">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/web/models-dark.webp" />
-            <img src="assets/web/models-light.webp" width="404" height="668" loading="lazy" alt="The model menu, open over the composer: models grouped by what they are good for, then the installed agents." />
-          </picture>
-        </figure>
+        <div class="window__under">
+          <p data-live-note>The Graphe window, on a sample project.</p>
+          <div class="tabs" role="group" aria-label="Show in the window" data-tabs hidden>
+            <button type="button" aria-pressed="true" data-show="conversation">Conversation</button>
+            <button type="button" aria-pressed="false" data-show="Review">Review</button>
+            <button type="button" aria-pressed="false" data-show="History">History</button>
+            <button type="button" aria-pressed="false" data-show="Canvas">Canvas</button>
+          </div>
+        </div>
       </section>
 
-      <section class="turn turn--fork split split--flip" id="worktrees">
-        <span class="fork" aria-hidden="true"></span>
-        <div>
-          <h2>Give each job its own worktree.</h2>
-          <p>
-            One press puts a conversation on its own branch, in its own folder, with dependencies installed and the env
-            files you choose copied over. Your checkout stays where it is. Run three ways of building the same thing and
-            keep the one you like.
-          </p>
-          <p>
-            Long jobs keep going when you close the window. You come back to what finished, what is waiting on an answer,
-            and what it cost.
+      <section class="agents" id="agents">
+        <div class="wrap agents__top">
+          <h2 data-rise>Switch agents mid-conversation.</h2>
+          <p class="lead" data-rise>
+            The agents you already have installed sit in the same menu as your models, signed in the way you left them. Pick
+            one per conversation, and change it whenever you like.
           </p>
         </div>
-        <figure class="crop">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/web/line-dark.webp" />
-            <img src="assets/web/line-light.webp" width="379" height="480" loading="lazy" alt="A project's conversations on one line. One is working, and another has left the line as a fork." />
-          </picture>
-        </figure>
-      </section>
 
-      <section class="turn" id="review">
-        <h2>Read it before it lands.</h2>
-        <p class="measure">
-          Finished work waits in Review. Take the whole change, or only the pieces you want. Then land it as one commit
-          or open the pull request from the same place. Pull requests from other people get read in a worktree too, with
-          findings ranked by file and line.
-        </p>
-        <figure class="window">
-          <picture>
-            <source
-              media="(prefers-color-scheme: dark)"
-              srcset="assets/web/review-dark-1440.webp 1440w, assets/web/review-dark.webp 2880w"
-              sizes="(max-width: 760px) 704px, (max-width: 1180px) 94vw, 1120px"
-            />
-            <img
-              src="assets/web/review-light-1440.webp"
-              srcset="assets/web/review-light-1440.webp 1440w, assets/web/review-light.webp 2880w"
-              sizes="(max-width: 760px) 704px, (max-width: 1180px) 94vw, 1120px"
-              width="1440"
-              height="900"
-              loading="lazy"
-              alt="The Review screen: a finished change with its files, a side by side diff, and buttons to land it or open a pull request."
-            />
-          </picture>
-        </figure>
-      </section>
-
-      <section class="turn split" id="safety">
-        <div>
-          <h2>It stops at what you can’t undo.</h2>
-          <p>
-            Every command is judged before it runs. Reading and editing in your project goes ahead. Installs, deploys and
-            anything that sends data out asks first. Reading your keys or writing outside the project is refused.
-          </p>
-          <p>
-            A version is saved before anything destructive, so going back is one press. Agents that can’t ask first get a
-            saved version before every turn instead.
-          </p>
-          <dl class="facts">
-            <div>
-              <dt>macOS</dt>
-              <dd>Commands run in a sandbox that can only write to the project and only reach known addresses</dd>
-            </div>
-            <div>
-              <dt>Linux</dt>
-              <dd>The same with bubblewrap: only the project is writable, and your home folder is hidden</dd>
-            </div>
-            <div>
-              <dt>Windows</dt>
-              <dd>No system sandbox yet. Every command is still judged before it runs</dd>
-            </div>
-          </dl>
+        <div class="swap" data-swap>
+          <p class="swap__said swap__said--first" aria-hidden="true">“The pricing page falls apart on a phone. Fix the layout.”</p>
+          <p class="swap__said swap__said--then" aria-hidden="true">“Now write the tests for it.”</p>
+          <div class="swap__band">
+            <span class="swap__name">Claude Code</span>
+            <span class="swap__then" data-swap-then><span class="swap__name" data-swap-name>Codex</span></span>
+            <span class="swap__node" aria-hidden="true"></span>
+          </div>
+          <div class="swap__picks" role="group" aria-label="Who answers next">
+            <button type="button" data-agent="codex" aria-pressed="true">Codex</button>
+            <button type="button" data-agent="gemini" aria-pressed="false">Gemini CLI</button>
+            <button type="button" data-agent="opencode" aria-pressed="false">OpenCode</button>
+            <button type="button" data-agent="cursor" aria-pressed="false">Cursor</button>
+            <button type="button" data-agent="copilot" aria-pressed="false">GitHub Copilot</button>
+            <button type="button" data-agent="key" aria-pressed="false">Your own key</button>
+          </div>
         </div>
-        <figure class="crop crop--wide">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/web/ask-dark.webp" />
-            <img src="assets/web/ask-light.webp" width="327" height="295" loading="lazy" alt="A question from a job in the background: add stripe to your project? It says what that would do and waits for yes or no." />
-          </picture>
+
+        <div class="wrap agents__more">
+          <figure class="menu" data-rise>
+            <img src="assets/web/models-light.webp" width="340" height="572" loading="lazy" alt="Graphe’s model menu: models grouped by what they are good for, then the agents installed on this computer." />
+          </figure>
+          <div class="agents__facts">
+            <div data-rise>
+              <h3>The next one is caught up</h3>
+              <p>It gets what was asked, what was said and what was done, and the files as they were left. You don’t explain it twice.</p>
+            </div>
+            <div data-rise>
+              <h3>Any agent that speaks ACP</h3>
+              <p>
+                Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot show up when they are installed. Add
+                anything else that speaks the <a href="https://agentclientprotocol.com">Agent Client Protocol</a>.
+              </p>
+            </div>
+            <div data-rise>
+              <h3>Any model, on your key</h3>
+              <p>
+                Anthropic, OpenAI, Google, OpenRouter and others, on a key or a subscription, through the built-in agent,
+                <a href="https://github.com/earendil-works/pi">pi</a>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="worktrees" id="worktrees">
+        <div class="wrap worktrees__top">
+          <h2 data-rise>Run three attempts at once. Keep the best one.</h2>
+        </div>
+        <div class="forks" data-scene="forks" role="group" aria-label="Three attempts on three branches. Choose the one that lands on main.">
+          <button class="forks__keep" type="button" data-keep="0" aria-pressed="false">Keep</button>
+          <button class="forks__keep" type="button" data-keep="1" aria-pressed="true">Keep</button>
+          <button class="forks__keep" type="button" data-keep="2" aria-pressed="false">Keep</button>
+        </div>
+        <div class="wrap worktrees__more">
+          <div data-rise>
+            <h3>A branch and a folder each</h3>
+            <p>
+              One press gives a conversation its own git worktree, with dependencies installed and the env files you choose
+              copied over. Your checkout stays where it is.
+            </p>
+          </div>
+          <div data-rise>
+            <h3>Close the window</h3>
+            <p>Long jobs keep going. You come back to what finished, what is waiting on an answer, and what it cost.</p>
+          </div>
+          <figure class="shot shot--line" data-rise>
+            <img src="assets/web/line-light.webp" width="379" height="480" loading="lazy" alt="A project’s conversations on one line. One is working, and another has left the line as a fork." />
+          </figure>
+        </div>
+      </section>
+
+      <section class="review" id="review">
+        <div class="wrap review__top">
+          <h2 data-rise>Read the diff before it lands.</h2>
+          <div data-rise>
+            <p class="lead">
+              Finished work waits in Review. Take the whole change or only the pieces you want, then land it as one commit or
+              open the pull request from the same place.
+            </p>
+            <p>
+              Pull requests from other people are read in a worktree too, with findings ranked by file and line.
+            </p>
+            <button class="button button--light" type="button" data-show="Review" data-jump hidden>Try Review</button>
+          </div>
+        </div>
+        <figure class="review__shot" data-tilt>
+          <img
+            src="assets/web/review-dark-1360.webp"
+            srcset="assets/web/review-dark-1360.webp 1360w, assets/web/review-dark.webp 2720w"
+            sizes="(max-width: 760px) 860px, 92vw"
+            width="1360"
+            height="850"
+            loading="lazy"
+            alt="The Review screen: a finished change with its three files, a side by side diff, and buttons to land it or open a pull request."
+          />
         </figure>
       </section>
 
-      <section class="turn" id="canvas">
-        <h2>Draw the routine once.</h2>
-        <p class="measure">
-          Put the steps on a canvas and press Start: plan, try it two ways, run the checks, compare, open the pull
-          request. Branches run in worktrees at the same time, and a gate holds everything until you say continue.
-        </p>
-        <figure class="window">
-          <picture>
-            <source
-              media="(prefers-color-scheme: dark)"
-              srcset="assets/web/canvas-dark-1440.webp 1440w, assets/web/canvas-dark.webp 2880w"
-              sizes="(max-width: 760px) 704px, (max-width: 1180px) 94vw, 1120px"
-            />
-            <img
-              src="assets/web/canvas-light-1440.webp"
-              srcset="assets/web/canvas-light-1440.webp 1440w, assets/web/canvas-light.webp 2880w"
-              sizes="(max-width: 760px) 704px, (max-width: 1180px) 94vw, 1120px"
-              width="1440"
-              height="900"
-              loading="lazy"
-              alt="A canvas with four blocks: a plan that splits into two ways and joins again at a comparison."
-            />
-          </picture>
-        </figure>
-      </section>
-
-      <section class="turn" id="more">
-        <h2>Also in the window</h2>
-        <dl class="more">
-          <div>
-            <dt>Your running app</dt>
-            <dd>Beside the conversation. Click any element, write what should change, and the agent gets the file and line.</dd>
-          </div>
-          <div>
-            <dt>A browser it drives</dt>
-            <dd>Its own, or the Chrome you are signed in to, in a tab of its own.</dd>
-          </div>
-          <div>
-            <dt>Your other apps</dt>
-            <dd>On macOS and Windows it can read and press buttons by name, without taking the mouse.</dd>
-          </div>
-          <div>
-            <dt>A terminal</dt>
-            <dd>Your shell, in the folder the conversation works in.</dd>
-          </div>
-          <div>
-            <dt>Memory</dt>
-            <dd>What it learns about a project stays on your computer and is there next time.</dd>
-          </div>
-          <div>
-            <dt>What it cost</dt>
-            <dd>In your currency, per conversation, with a limit that ends the run.</dd>
-          </div>
-          <div>
-            <dt>An advisor</dt>
-            <dd>A second model that checks the plan and the finished work.</dd>
-          </div>
-          <div>
-            <dt>Skills and MCP</dt>
-            <dd>Add instructions with @, connect Figma, databases and your own servers.</dd>
-          </div>
-          <div>
-            <dt>Your keys, your look</dt>
-            <dd>Every shortcut can be changed, and one CSS file restyles the rest.</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section class="turn turn--last" id="download">
-        <h2>Download Graphe <span data-version></span></h2>
-        <div class="gets">
-          <div class="get" data-os="mac">
+      <section class="guard" id="guard">
+        <div class="wrap guard__top">
+          <h2 data-rise>It stops at what you can’t undo.</h2>
+          <p class="lead" data-rise>
+            Every command is judged before it runs. These are the guard’s own answers. Press Allow and see how far it gets.
+          </p>
+        </div>
+        <ol class="lanes" data-lanes>
+          <li class="lane lane--run"><div class="lane__bar"><code>npm test</code><span>Runs</span></div></li>
+          <li class="lane lane--run lane--b"><div class="lane__bar"><code>npm run build</code><span>Runs</span></div></li>
+          <li class="lane lane--save"><div class="lane__bar"><code>git reset --hard</code><span>Saves a version first, then runs</span></div></li>
+          <li class="lane lane--ask">
+            <div class="lane__bar"><code>npm install stripe</code><span aria-hidden="true">Allowed</span></div>
+            <p>Add “stripe” to your project? <button type="button" data-allow aria-pressed="false">Allow</button></p>
+          </li>
+          <li class="lane lane--ask lane--b">
+            <div class="lane__bar"><code>vercel deploy --prod</code><span aria-hidden="true">Allowed</span></div>
+            <p>Publish your project so it is live on the internet? <button type="button" data-allow aria-pressed="false">Allow</button></p>
+          </li>
+          <li class="lane lane--no">
+            <div class="lane__bar"><code>cat .env</code></div>
+            <p>This would open a file that holds your keys and passwords. I never read those. I’ve stopped it.</p>
+          </li>
+          <li class="lane lane--no lane--b">
+            <div class="lane__bar"><code>rm -rf ~/Documents</code></div>
+            <p>This points at your home folder rather than your project.</p>
+          </li>
+        </ol>
+        <div class="wrap guard__more">
+          <div data-rise>
             <h3>macOS</h3>
-            <p>
-              <a data-file="Graphe-{v}-arm64.dmg" href="https://github.com/AadiXC0DE/graphe/releases/latest">Apple silicon</a>
-              <a data-file="Graphe-{v}-x64.dmg" href="https://github.com/AadiXC0DE/graphe/releases/latest">Intel</a>
-            </p>
-            <p class="command"><code>brew install AadiXC0DE/tap/graphe</code><button type="button" data-copy>Copy</button></p>
-            <p class="fine">First open: System Settings, Privacy &amp; Security, Open Anyway.</p>
+            <p>Commands also run in a sandbox that can only write to the project and only reach known addresses.</p>
           </div>
-          <div class="get" data-os="windows">
-            <h3>Windows</h3>
-            <p>
-              <a data-file="Graphe-{v}-win-x64-setup.exe" href="https://github.com/AadiXC0DE/graphe/releases/latest">Installer, x64</a>
-              <a data-file="Graphe-{v}-win-arm64-setup.exe" href="https://github.com/AadiXC0DE/graphe/releases/latest">Installer, ARM</a>
-            </p>
-            <p class="fine">First open: More info, Run anyway. Needs Git for Windows.</p>
-          </div>
-          <div class="get" data-os="linux">
+          <div data-rise>
             <h3>Linux</h3>
-            <p>
-              <a data-file="Graphe-{v}-linux-x86_64.AppImage" href="https://github.com/AadiXC0DE/graphe/releases/latest">AppImage</a>
-              <a data-file="Graphe-{v}-linux-amd64.deb" href="https://github.com/AadiXC0DE/graphe/releases/latest">Debian, Ubuntu</a>
-            </p>
-            <p class="fine">Install bubblewrap too, and commands run in a sandbox.</p>
+            <p>The same with bubblewrap: only the project is writable, and your home folder is hidden.</p>
+          </div>
+          <div data-rise>
+            <h3>Windows</h3>
+            <p>No system sandbox yet. Every command is still judged before it runs.</p>
+          </div>
+          <div data-rise>
+            <h3>Other agents</h3>
+            <p>One that can’t ask first gets a saved version before every turn instead, so going back is one press.</p>
           </div>
         </div>
-        <p class="fine measure">
-          The builds are not signed with a paid certificate, which is why your system asks the first time. Checksums are on
-          the <a href="https://github.com/AadiXC0DE/graphe/releases/latest">release page</a>.
-        </p>
+      </section>
+
+      <section class="canvas" id="canvas">
+        <div class="wrap canvas__top">
+          <h2 data-rise>Draw the routine once.</h2>
+          <p class="lead" data-rise>
+            Plan, try it two ways, run the checks, compare, open the pull request. Put the steps on a canvas and press Start.
+            Branches run in worktrees at the same time, and a gate holds everything until you say continue.
+          </p>
+        </div>
+        <figure class="canvas__shot" data-rise>
+          <img
+            src="assets/web/canvas-light-1360.webp"
+            srcset="assets/web/canvas-light-1360.webp 1360w, assets/web/canvas-light.webp 2720w"
+            sizes="(max-width: 760px) 860px, 92vw"
+            width="1360"
+            height="850"
+            loading="lazy"
+            alt="A canvas with four blocks: a plan that splits into two ways and joins again at a comparison."
+          />
+        </figure>
+      </section>
+
+      <section class="more" id="more">
+        <div class="wrap">
+          <h2 data-rise>The rest of the window.</h2>
+          <dl>
+            <div data-rise data-picture="app"><dt>Your running app</dt><dd>Beside the conversation. Click any element, write what should change, and the agent gets the file and line.</dd></div>
+            <div data-rise data-picture="browser"><dt>A browser it drives</dt><dd>Its own, or the Chrome you are signed in to, in a tab of its own.</dd></div>
+            <div data-rise data-picture="apps"><dt>Your other apps</dt><dd>On macOS and Windows it can read and press buttons by name, without taking the mouse.</dd></div>
+            <div data-rise data-picture="terminal"><dt>A terminal</dt><dd>Your shell, in the folder the conversation works in.</dd></div>
+            <div data-rise data-picture="memory"><dt>Memory</dt><dd>What it learns about a project stays on your computer and is there next time.</dd></div>
+            <div data-rise data-picture="cost"><dt>What it cost</dt><dd>In your currency, per conversation, with a limit that ends the run.</dd></div>
+            <div data-rise data-picture="advisor"><dt>An advisor</dt><dd>A second model that checks the plan and the finished work.</dd></div>
+            <div data-rise data-picture="skills"><dt>Skills and MCP</dt><dd>Add instructions with @, connect Figma, databases and your own servers.</dd></div>
+            <div data-rise data-picture="look"><dt>Your keys, your look</dt><dd>Every shortcut can be changed, and one CSS file restyles the rest.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2 data-rise>Questions</h2>
+          <div class="questions__list" data-questions>
+            <details open>
+              <summary>What is Graphe?</summary>
+              <p>Graphe is a free, open-source desktop app for coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot, or any model on your own key, in one window on macOS, Windows and Linux. Each job can have its own git worktree, and you review the diff before it lands.</p>
+            </details>
+            <details>
+              <summary>Can I use Claude Code or Codex in it on Windows and Linux?</summary>
+              <p>Yes. If Claude Code or Codex is installed and signed in on your computer, it shows up in Graphe’s menu, on Windows and Linux as well as macOS. Windows builds are x64 and ARM and need Git for Windows. Linux builds are an AppImage and a .deb.</p>
+            </details>
+            <details>
+              <summary>Do I need an API key?</summary>
+              <p>Not for an agent you already use: Claude Code, Codex and the others keep their own sign-in. The built-in agent, pi, takes an API key or a subscription from Anthropic, OpenAI, Google, OpenRouter and others.</p>
+            </details>
+            <details>
+              <summary>How do several agents work on one repository at once?</summary>
+              <p>Each conversation can have its own git worktree: a separate folder on a separate branch. Agents never write over each other or over your checkout. When one finishes, its change waits in Review until you land it or open a pull request.</p>
+            </details>
+            <details>
+              <summary>What does it cost?</summary>
+              <p>Graphe is free and MIT licensed. You pay whoever provides the model, on your own key or subscription. Graphe shows the cost of each conversation in your currency and can end a run at a limit you set.</p>
+            </details>
+            <details>
+              <summary>What leaves my computer?</summary>
+              <p>Your prompts and files go to the model or agent you chose. Graphe has no account, no telemetry and no server of its own. It asks GitHub once a day whether there is a newer version, and downloads one small model from Hugging Face the first time memory is used.</p>
+            </details>
+            <details>
+              <summary>Why does my system warn me the first time I open it?</summary>
+              <p>The builds are not signed with a paid certificate. On macOS, open System Settings, Privacy &amp; Security, then Open Anyway. On Windows, choose More info, then Run anyway. Checksums for every file are on the release page.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="download" id="download" data-scene="end">
+        <div class="wrap">
+          <h2 data-rise>Download Graphe <span data-version></span></h2>
+          <div class="gets">
+            <div class="get" data-os="mac">
+              <h3>macOS</h3>
+              <p class="get__files">
+                <a data-file="Graphe-{v}-arm64.dmg" href="https://github.com/AadiXC0DE/graphe/releases/latest">Apple silicon</a>
+                <a data-file="Graphe-{v}-x64.dmg" href="https://github.com/AadiXC0DE/graphe/releases/latest">Intel</a>
+              </p>
+              <p class="command"><code>brew install AadiXC0DE/tap/graphe</code><button type="button" data-copy>Copy</button></p>
+            </div>
+            <div class="get" data-os="windows">
+              <h3>Windows</h3>
+              <p class="get__files">
+                <a data-file="Graphe-{v}-win-x64-setup.exe" href="https://github.com/AadiXC0DE/graphe/releases/latest">x64</a>
+                <a data-file="Graphe-{v}-win-arm64-setup.exe" href="https://github.com/AadiXC0DE/graphe/releases/latest">ARM</a>
+              </p>
+              <p class="fine">Needs <a href="https://git-scm.com/download/win">Git for Windows</a>.</p>
+            </div>
+            <div class="get" data-os="linux">
+              <h3>Linux</h3>
+              <p class="get__files">
+                <a data-file="Graphe-{v}-linux-x86_64.AppImage" href="https://github.com/AadiXC0DE/graphe/releases/latest">AppImage</a>
+                <a data-file="Graphe-{v}-linux-amd64.deb" href="https://github.com/AadiXC0DE/graphe/releases/latest">.deb</a>
+              </p>
+              <p class="fine">Install bubblewrap too, and commands run in a sandbox.</p>
+            </div>
+          </div>
+          <p class="fine download__note">
+            Your system asks the first time, because the builds are not signed with a paid certificate.
+            <a href="#questions">How to open it</a>, and <a href="https://github.com/AadiXC0DE/graphe/releases/latest">checksums</a>.
+          </p>
+        </div>
       </section>
     </main>
 
     <footer class="foot">
-      <p>
-        No account and no telemetry. The built-in agent is
-        <a href="https://github.com/earendil-works/pi">pi</a>. Made by <a href="https://heyaadi.com">Aaditya Chowdhury</a>.
-      </p>
-      <p>
-        <a href="https://github.com/AadiXC0DE/graphe">Source</a>
-        <a href="https://github.com/AadiXC0DE/graphe/releases">Releases</a>
-        <a href="https://github.com/AadiXC0DE/graphe/blob/main/SECURITY.md">Security</a>
-        <a href="https://github.com/AadiXC0DE/graphe/issues">Issues</a>
-      </p>
+      <div class="wrap">
+        <p>Made by <a href="https://heyaadi.com">Aaditya Chowdhury</a>. No account, no telemetry.</p>
+        <p class="foot__links">
+          <a href="https://github.com/AadiXC0DE/graphe">Source</a>
+          <a href="https://github.com/AadiXC0DE/graphe/releases">Releases</a>
+          <a href="https://github.com/AadiXC0DE/graphe/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/AadiXC0DE/graphe/issues">Issues</a>
+        </p>
+      </div>
     </footer>
 
     <script type="module" src="main.js"></script>

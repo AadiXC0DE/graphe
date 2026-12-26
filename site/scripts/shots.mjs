@@ -3,10 +3,10 @@
 //   node site/scripts/shots.mjs            all of them
 //   node site/scripts/shots.mjs review     the ones whose name starts with that
 //
-// Both themes, at 2x, written as WebP where the page loads them. The share cards
-// are drawn from the page's own words and one of the captures.
+// At 2x, written as WebP where the page loads them. The share cards are the top
+// of the page itself.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { chromium } from 'playwright';
@@ -31,6 +31,7 @@ const SHOTS = [
   },
   {
     name: 'models',
+    themes: ['light'],
     // Tall enough to hold the models and the agents at once.
     style: '.thinking__menu, .thinking__list { max-height: none !important; }',
     go: async (page) => {
@@ -39,11 +40,12 @@ const SHOTS = [
     },
     clip: async (page) => {
       const menu = await page.locator('.thinking__menu').boundingBox();
-      return { x: menu.x - 32, y: menu.y - 32, width: menu.width + 64, height: menu.height + 96 };
+      return { x: menu.x, y: menu.y, width: menu.width, height: menu.height };
     },
   },
   {
     name: 'line',
+    themes: ['light'],
     // Wider than anybody keeps it, so the names can be read at this size.
     style: ':root { --shelf-width: 380px !important; }',
     go: async (page) => {
@@ -53,20 +55,12 @@ const SHOTS = [
   },
   {
     name: 'review',
+    themes: ['dark'],
     go: (page) => foot(page, 'Review'),
   },
   {
-    name: 'ask',
-    go: async (page) => {
-      await page.locator('.away__asked').first().evaluate((node) => node.scrollIntoView({ block: 'center' }));
-    },
-    clip: async (page) => {
-      const box = await page.locator('.away__asked').first().boundingBox();
-      return { x: box.x - 10, y: box.y - 10, width: box.width + 20, height: box.height + 20 };
-    },
-  },
-  {
     name: 'canvas',
+    themes: ['light'],
     go: async (page) => {
       await foot(page, 'Canvas');
       await pause(400);
@@ -104,10 +98,10 @@ async function webp(png, width) {
 }
 
 for (const theme of ['light', 'dark']) {
-  for (const { name, go, clip, style } of SHOTS) {
-    if (!name.startsWith(only)) continue;
+  for (const { name, themes = ['light', 'dark'], go, clip, style } of SHOTS) {
+    if (!name.startsWith(only) || !themes.includes(theme)) continue;
     const page = await browser.newPage({
-      viewport: { width: 1440, height: 900 },
+      viewport: { width: 1360, height: 850 },
       deviceScaleFactor: 2,
       colorScheme: theme,
       reducedMotion: 'reduce',
@@ -121,35 +115,26 @@ for (const theme of ['light', 'dark']) {
     await page.evaluate(() => document.fonts.ready);
     await pause(1200);
     const png = await page.screenshot(clip === undefined ? {} : { clip: await clip(page) });
-    await writeFile(join(OUT, `${name}-${theme}.webp`), await webp(png, 2880));
-    if (clip === undefined) await writeFile(join(OUT, `${name}-${theme}-1440.webp`), await webp(png, 1440));
+    await writeFile(join(OUT, `${name}-${theme}.webp`), await webp(png, 2720));
+    if (clip === undefined) await writeFile(join(OUT, `${name}-${theme}-1360.webp`), await webp(png, 1360));
     await page.close();
     console.log(`${name}-${theme}`);
   }
 }
 
-/** What a shared link unfurls to, and what GitHub shows for the repository. */
+/** What a shared link unfurls to, and what GitHub shows for the repository: the
+ *  top of the page itself. */
 if (only === '' || 'cards'.startsWith(only)) {
-  const data = async (path, type) => `data:${type};base64,${(await readFile(path)).toString('base64')}`;
-  const font = await data(join(root, 'site/assets/fonts/Satoshi-Variable.woff2'), 'font/woff2');
-  const shot = await data(join(OUT, 'conversation-light.webp'), 'image/webp');
-  const icon = await data(join(root, 'build/icons/128x128.png'), 'image/png');
   for (const [name, width, height] of [['og', 1200, 630], ['social-preview', 1280, 640]]) {
-    const page = await browser.newPage({ viewport: { width, height } });
-    await page.setContent(`<style>
-      @font-face { font-family: Satoshi; src: url(${font}); font-weight: 300 900; }
-      body { margin: 0; overflow: hidden; background: #fafafa; color: #1c1c1c; font: 500 26px/1.4 Satoshi; }
-      .line { position: absolute; left: 87px; top: 150px; bottom: 0; width: 2px; background: #d4d4d4; }
-      .node { position: absolute; left: 78px; top: 262px; width: 20px; height: 20px; border-radius: 50%; background: #b34528; box-shadow: 0 0 0 8px #fafafa; }
-      img.icon { position: absolute; left: 60px; top: 60px; width: 56px; }
-      .name { position: absolute; left: 134px; top: 68px; font-size: 30px; }
-      h1 { position: absolute; left: 134px; top: 226px; margin: 0; width: 470px; font-size: 78px; font-weight: 500; line-height: 1; letter-spacing: -0.045em; }
-      p { position: absolute; left: 134px; bottom: 48px; margin: 0; color: #565656; }
-      img.shot { position: absolute; left: 640px; top: 96px; width: 1040px; border: 1px solid #d4d4d4; border-radius: 12px; box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.35); }
-    </style><div class="line"></div><div class="node"></div><img class="icon" src="${icon}"><div class="name">Graphe</div>
-    <h1>Every coding agent, one window.</h1><p>macOS, Windows and Linux</p><img class="shot" src="${shot}">`);
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.goto(`${server.resolvedUrls.local[0]}site/index.html`);
+    await page.addStyleTag({
+      content: `.nav nav, .nav .button, .actions, .hero .fine { display: none !important; }
+        .hero { padding-top: 132px; } .hero h1 { font-size: 112px; } .hero__field { top: 60px; } .hero .lead { font-size: 25px; margin-top: 22px; }
+        .hero .window { margin-top: 34px; } .hero__words { width: 640px; }`,
+    });
     await page.evaluate(() => document.fonts.ready);
-    await pause(300);
+    await pause(900);
     await page.screenshot({ path: join(OUT, `${name}.png`) });
     await page.close();
     console.log(name);

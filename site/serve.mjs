@@ -19,7 +19,7 @@ const types = {
 };
 
 createServer((req, res) => {
-  const path = normalize(join(root, req.url === '/' ? 'index.html' : decodeURIComponent(req.url ?? '/')));
+  const path = normalize(join(root, req.url === '/' ? 'index.html' : decodeURIComponent((req.url ?? '/').split('?')[0])));
   if (!path.startsWith(root)) {
     res.writeHead(403);
     res.end();

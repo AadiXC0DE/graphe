@@ -15,26 +15,31 @@ import { root } from './tools.mjs';
 const buildDir = join(root, 'build');
 const siteDir = join(root, 'site');
 
-const GROUND = '#171716';
-const LINE = '#f2f2ef';
-const ACCENT = '#e0714d';
+const GROUND = '#16141f';
+const POINT = '#ffffff';
+const [VERMILION, LILAC, MARIGOLD] = ['#ff5026', '#b9b2ff', '#ffb31f'];
 
-/** A G drawn as one line between two points: where a conversation started and
- *  where it is now. `inset` is the margin a system expects around the shape. */
-function mark(inset) {
+/** Bands from the edge, wound into a G around one point, on a square of 100.
+ *  Below 40 pixels three of them blur into one, so one is what is drawn. */
+const WIDE = { x: 49, y: 51, thick: 9.5, point: 6, bands: [[34.5, VERMILION], [25, LILAC], [15.5, MARIGOLD]] };
+const SMALL = { x: 48, y: 53, thick: 17, point: 9, bands: [[27, VERMILION]] };
+
+/** `inset` is the margin a system expects around the shape. */
+function mark(inset, size) {
   const side = 1024 - inset * 2;
-  const s = side / 820;
-  const at = (n) => 512 + (n - 512) * s;
-  const r = 214 * s;
-  // The arc opens at the upper right, runs the long way round and turns in.
-  const from = { x: 512 + r * Math.cos(-0.82), y: 512 + r * Math.sin(-0.82) };
+  const { x, y, thick, point, bands } = size < 40 ? SMALL : WIDE;
+  const drawn = bands.map(
+    ([r, colour]) =>
+      `<path d="M101 ${y - r}H${x}A${r} ${r} 0 1 0 ${x + r} ${y}" fill="none" stroke="${colour}" stroke-width="${thick + 0.2}"/>`,
+  );
   return `
 <svg width="100%" height="100%" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <rect x="${inset}" y="${inset}" width="${side}" height="${side}" rx="${side * 0.225}" fill="${GROUND}"/>
-  <path d="M${from.x} ${from.y} A${r} ${r} 0 1 0 ${512 + r} 512 H${at(540)}"
-        fill="none" stroke="${LINE}" stroke-width="${60 * s}" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="${from.x}" cy="${from.y}" r="${56 * s}" fill="${LINE}"/>
-  <circle cx="${at(530)}" cy="512" r="${74 * s}" fill="${ACCENT}" stroke="${GROUND}" stroke-width="${30 * s}"/>
+  <clipPath id="edge"><rect width="100" height="100" rx="22.5"/></clipPath>
+  <g transform="translate(${inset} ${inset}) scale(${side / 100})" clip-path="url(#edge)">
+    <rect width="100" height="100" fill="${GROUND}"/>
+    ${drawn.join('')}
+    <circle cx="${x}" cy="${y}" r="${point}" fill="${POINT}"/>
+  </g>
 </svg>`;
 }
 
@@ -42,7 +47,7 @@ const browser = await chromium.launch();
 
 async function png(size, inset) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<body style="margin:0;height:100vh;overflow:hidden">${mark(inset)}</body>`);
+  await page.setContent(`<body style="margin:0;height:100vh;overflow:hidden">${mark(inset, size)}</body>`);
   const bytes = await page.screenshot({ omitBackground: true });
   await page.close();
   return bytes;

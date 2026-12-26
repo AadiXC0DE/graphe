@@ -161,17 +161,14 @@ export default function ProjectPicker({
       {compact ? null : (
         <header className="picker__brand">
           <div className="picker__mark" aria-hidden="true">
-            <svg width="48" height="48" viewBox="0 0 40 40" fill="none">
-              <rect width="40" height="40" rx="12" className="picker__markfill" />
-              <path
-                d="M27.1 12.4A10.4 10.4 0 1 0 30.4 20h-4.3"
-                className="picker__markline"
-                strokeWidth="2.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="27.1" cy="12.4" r="2.7" className="picker__markink" />
-              <circle cx="20.9" cy="20" r="2.9" className="picker__marknow" />
+            <svg width="56" height="56" viewBox="0 0 100 100" fill="none">
+              <rect width="100" height="100" fill="#16141f" />
+              <g strokeWidth="9.7">
+                <path d="M101 16.5H49A34.5 34.5 0 1 0 83.5 51" stroke="#ff5026" />
+                <path d="M101 26H49A25 25 0 1 0 74 51" stroke="#b9b2ff" />
+                <path d="M101 35.5H49A15.5 15.5 0 1 0 64.5 51" stroke="#ffb31f" />
+              </g>
+              <circle cx="49" cy="51" r="6" fill="#ffffff" />
             </svg>
           </div>
           <p className="picker__product">Graphe</p>

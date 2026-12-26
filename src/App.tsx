@@ -154,7 +154,7 @@ import {
 } from "./lib/ipc";
 import { modelKey } from "./lib/ipc";
 import { reviewWords, waiting as waitingToReview, type FileVerdict, type Verdict as QueueVerdict } from "./work/reviewqueue";
-import { usePrefersReducedMotion } from "./lib/motion";
+import { useMatches, usePrefersReducedMotion } from "./lib/motion";
 import { keeping } from "./projects/kept";
 import {
   changeDesk,
@@ -1174,8 +1174,24 @@ function Conversation() {
       // Private mode: it opens next time.
     }
   }, [panelOpen]);
+  /** Too narrow for the panel beside a readable conversation, in the widths
+   *  App.css folds it away at. Asked for there, it opens over the conversation. */
+  const tight = useMatches(shelfOpen ? '(max-width: 1067px)' : '(max-width: 889px)');
+  const [panelOver, setPanelOver] = useState(false);
+  useEffect(() => {
+    if (!tight) setPanelOver(false);
+  }, [tight]);
+  const turnPanel = useCallback(() => {
+    if (!tight) {
+      setPanelOpen((was) => !was);
+      return;
+    }
+    setPanelOpen(true);
+    setPanelOver((was) => !was);
+  }, [tight]);
   const showFiles = useCallback(() => {
     setPanelOpen(true);
+    setPanelOver(true);
     setPanelTab('files');
   }, []);
   /** The drawer along the bottom. Shut until somebody asks for it. */
@@ -1436,10 +1452,14 @@ function Conversation() {
    * while the reply streams, and animating that would mean the page is
    * permanently gliding under the words somebody is trying to read.
    */
+  /** A chat nobody has written in reads from its heading down, so in a short
+   *  window it is the top of it that stays in view. */
+  const nothingSaid = useRef(true);
   const { scrollRef, contentRef, isAtBottom, scrollToBottom } =
     useStickToBottom({
       initial: "instant",
       resize: "instant",
+      targetScrollTop: (bottom) => (nothingSaid.current ? 0 : bottom),
     });
   const reducedMotion = usePrefersReducedMotion();
 
@@ -2063,6 +2083,10 @@ function Conversation() {
           turns: turns.length === 0 && held.turns.length > 0 ? held.turns : turns,
         });
       });
+      // Two chats in one project can work in two folders, so the panel beside
+      // the words is read again with them.
+      void refreshVersions(opened.path, opened.address ?? null);
+      void refreshOverview(opened.path, opened.address ?? null);
       refreshRoom({
         project: opened.path,
         ...(opened.address == null ? {} : { conversation: opened.address }),
@@ -2072,14 +2096,14 @@ function Conversation() {
         ...(opened.address == null ? {} : { conversation: opened.address }),
       });
       setHowFarHere(opened.howFar ?? 'asking');
+      // The list is this project's and stays up while it is read again.
       const project = desksNow.current.current;
-      if (project !== null) setConversations([]);
       void bridge.conversations(project === null ? undefined : { project }).then((answer) => {
         if (answer.ok && desksNow.current.current === project) setConversations(answer.value);
       });
       return true;
     },
-    [refreshRoom, refreshRunning, troubleHere],
+    [refreshOverview, refreshRoom, refreshRunning, refreshVersions, troubleHere],
   );
 
   /* ---------------------------------------------------------------- canvas */
@@ -3465,23 +3489,30 @@ function Conversation() {
   /** Both hatches close the menu on the way out: the thing you asked for is
    *  about to appear in front of this window, and a dropdown still hanging open
    *  behind it is litter. */
+  /** The chat in front, named. A chat can work in a copy of its own, and a call
+   *  about its folder that leaves the chat out is answered with the project's. */
+  const whereHere = useCallback((repo?: string | null): Where => {
+    const here = currentDesk(desksNow.current);
+    return {
+      ...(here === null ? {} : { project: here.path }),
+      ...(here?.address == null ? {} : { conversation: here.address }),
+      ...(repo == null ? {} : { repo }),
+    };
+  }, []);
+
   const openInEditor = useCallback(() => {
     setSwitching(false);
-    const here = currentDesk(desksNow.current);
-    const where: Where = here === null ? {} : { project: here.path };
-    void bridge.openInEditor(undefined, where).then((answer) => {
+    void bridge.openInEditor(undefined, whereHere()).then((answer) => {
       if (!answer.ok) troubleHere(answer.trouble);
     });
-  }, [troubleHere]);
+  }, [troubleHere, whereHere]);
 
   const revealFolder = useCallback(() => {
     setSwitching(false);
-    const here = currentDesk(desksNow.current);
-    const where: Where = here === null ? {} : { project: here.path };
-    void bridge.revealFolder(where).then((answer) => {
+    void bridge.revealFolder(whereHere()).then((answer) => {
       if (!answer.ok) troubleHere(answer.trouble);
     });
-  }, [troubleHere]);
+  }, [troubleHere, whereHere]);
 
   /* Esc cancels the current run and closes the switcher — the keyboard rules in
      UI-DESIGN.md. ⌘O opens a folder · ⌘B folds the shelf · ⌘D the design view ·
@@ -3618,7 +3649,7 @@ function Conversation() {
           showFiles();
           return;
         case 'panel':
-          setPanelOpen((was) => !was);
+          turnPanel();
           return;
         case 'canvas':
           openCanvas();
@@ -3675,6 +3706,7 @@ function Conversation() {
     addonAsk,
     worktreeOpen,
     openCanvas,
+    turnPanel,
   ]);
 
   /* ----------------------------------------------------------------- saying */
@@ -4114,7 +4146,7 @@ function Conversation() {
       inside.find((one) => one.name === reviewsRepoNow.current)?.name ?? inside[0]?.name ?? null;
     setRepo(null);
     setReviewsBusy(true);
-    void bridge
+    return bridge
       .repoLook({
         ...(desk === null ? {} : { project: desk.path }),
         ...(desk?.address == null ? {} : { conversation: desk.address }),
@@ -4940,58 +4972,58 @@ function Conversation() {
 
   /* -------------------------------------------------------------- versions */
 
+  /** Versions that came back with an answer, kept only while the chat they are
+   *  about is still the one in front. */
+  const keepVersions = useCallback(
+    (where: Where, versions: readonly SavedVersion[], also: Partial<Pick<Desk, 'putBack'>> = {}) => {
+      const path = where.project;
+      if (path === undefined) return;
+      setDesks((current) => {
+        if ((current.byPath[path]?.address ?? undefined) !== where.conversation) return current;
+        return changeDesk(current, path, (one) => ({
+          ...one,
+          ...(where.repo === undefined
+            ? { versions }
+            : { repoVersions: { ...one.repoVersions, [where.repo]: versions } }),
+          ...also,
+        }));
+      });
+      void refreshOverview(path, where.conversation ?? null);
+    },
+    [refreshOverview],
+  );
+
   const putBack = useCallback(
     async (versionId: string, repo?: string) => {
-      const path = openProject;
-      if (path === null) return;
+      if (openProject === null) return;
+      const where = whereHere(repo);
       goBusy();
       try {
-        const answer = await bridge.putBack(versionId, {
-          project: path,
-          ...(repo === undefined ? {} : { repo }),
-        });
+        const answer = await bridge.putBack(versionId, where);
         if (!answer.ok) {
           troubleHere(answer.trouble);
           return;
         }
-        setDesks((current) =>
-          changeDesk(current, path, (one) => ({
-            ...one,
-            ...(repo === undefined
-              ? { versions: answer.value.versions }
-              : { repoVersions: { ...one.repoVersions, [repo]: answer.value.versions } }),
-            putBack: answer.value,
-          })),
-        );
+        keepVersions(where, answer.value.versions, { putBack: answer.value });
       } finally {
         goQuiet();
       }
     },
-    [openProject, troubleHere],
+    [openProject, troubleHere, keepVersions, whereHere],
   );
 
   const nameVersion = useCallback(
     async (versionId: string, name: string, repo?: string) => {
-      const path = openProject;
-      if (path === null) return;
-      const answer = await bridge.nameVersion(versionId, name, {
-        project: path,
-        ...(repo === undefined ? {} : { repo }),
-      });
+      if (openProject === null) return;
+      const where = whereHere(repo);
+      const answer = await bridge.nameVersion(versionId, name, where);
       if (!answer.ok) {
         troubleHere(answer.trouble);
         return;
       }
-      setDesks((current) =>
-        changeDesk(current, path, (one) => ({
-          ...one,
-          ...(repo === undefined
-            ? { versions: answer.value }
-            : { repoVersions: { ...one.repoVersions, [repo]: answer.value } }),
-        })),
-      );
+      keepVersions(where, answer.value);
     },
-    [openProject, troubleHere],
+    [openProject, troubleHere, keepVersions, whereHere],
   );
 
   /** Keeping is instant on screen and confirmed underneath, like "Show me":
@@ -5005,6 +5037,25 @@ function Conversation() {
       if (answer.ok) setPreferences(answer.value);
     });
   }, [openProject]);
+
+  /** The folder the change on screen was read out of, so widening it or undoing
+   *  part of it cannot land in whichever one is in front by then. */
+  const changeFrom = useRef<Where>({});
+  const lookAtChanges = useCallback(() => {
+    setChangeText(null);
+    setChangesOpen(true);
+    changeFrom.current = whereHere(actingRepoNow.current);
+    void bridge.changesLook(changeFrom.current).then((answer) => {
+      // A refusal read as "nothing has changed", which is a different sentence
+      // and not a true one.
+      if (!answer.ok) {
+        setChangesOpen(false);
+        troubleHere(answer.trouble);
+        return;
+      }
+      setChangeText(answer.value);
+    });
+  }, [actingRepoNow, troubleHere, whereHere]);
 
   const dismissPutBack = useCallback(() => {
     setDesks((current) =>
@@ -5156,25 +5207,7 @@ function Conversation() {
       { id: 'find', name: 'Find in conversation', where: 'Conversation', keys: keysFor('find'),
         run: () => setFinding((was) => (was === null ? '' : was)), ready: here, whyNot: needsProject },
       { id: 'changes', name: 'Changes', where: 'Project',
-        run: () => {
-          setChangeText(null);
-          setChangesOpen(true);
-          // Read when the press happens rather than when the list was built:
-          // this list outlives every switch of the folder inside it.
-          const repo = actingRepoNow.current;
-          void bridge
-            .changesLook(repo === null ? undefined : { repo })
-            .then((answer) => {
-              // A refusal read as "nothing has changed", which is a different
-              // sentence and not a true one.
-              if (!answer.ok) {
-                setChangesOpen(false);
-                troubleHere(answer.trouble);
-                return;
-              }
-              setChangeText(answer.value);
-            });
-        }, ready: here, whyNot: needsProject },
+        run: lookAtChanges, ready: here, whyNot: needsProject },
       { id: 'history', name: 'History', where: 'Project',
         run: () => goToScreen('graph'), ready: here, whyNot: needsProject },
       { id: 'copy', name: COPY_WORDS.whole, where: 'Conversation',
@@ -5450,10 +5483,7 @@ function Conversation() {
     // inside 100ms rather than after a folder has been read.
     setProgress({ says: showWords.puttingTogether, done: false });
     try {
-      const answer = await bridge.show(at, point, {
-        project: askedFor,
-        ...(repo === undefined ? {} : { repo }),
-      });
+      const answer = await bridge.show(at, point, whereHere(repo));
       if (!answer.ok) {
         setProgress(null);
         troubleHere(answer.trouble);
@@ -5566,6 +5596,7 @@ function Conversation() {
    *  then takes it away. */
   const undecided = desk === null && (recent === null || openingOnLaunch);
   const empty = chat.turns.length === 0;
+  nothingSaid.current = empty;
   // Which regions have earned their place (notes/strategy/UI-DESIGN.md):
   // the shelf the moment there is a folder in front; the overview the moment
   // there is anything at all to tell about the work — a git state, a search, a
@@ -5753,6 +5784,7 @@ function Conversation() {
   // The panel steps aside while a file has the column: there is not room for
   // both, and the file is what somebody asked for.
   const overviewed = desk !== null && panelOpen && !(readingWhole && reading !== null);
+  const panelShown = overviewed && (!tight || panelOver);
 
   // The pill that takes you back to the live preview. It earns its place the
   // moment there is an address to go to — nothing here is worth a button before
@@ -5783,7 +5815,7 @@ function Conversation() {
 
   return (
     <main
-      className={`app scroll--auto ${empty ? "app--empty" : ""} ${overviewed && canvasHere === null && otherPane === null ? "app--overviewed" : ""} ${otherPane !== null ? "app--panes" : ""} ${canvasHere !== null ? "app--canvas" : ""} ${shelved ? "app--shelved" : ""} ${shelved && !shelfOpen ? "app--shelfclosed" : ""} ${pane === "split" ? "app--split" : ""} ${pane === "whole" ? "app--whole" : ""} ${readingWhole && reading !== null ? "app--reading" : ""} ${commandsHere ? "app--commands" : ""}`}
+      className={`app scroll--auto ${empty ? "app--empty" : ""} ${overviewed && canvasHere === null && otherPane === null ? "app--overviewed" : ""} ${panelShown && tight ? "app--panelover" : ""} ${otherPane !== null ? "app--panes" : ""} ${canvasHere !== null ? "app--canvas" : ""} ${shelved ? "app--shelved" : ""} ${shelved && !shelfOpen ? "app--shelfclosed" : ""} ${pane === "split" ? "app--split" : ""} ${pane === "whole" ? "app--whole" : ""} ${readingWhole && reading !== null ? "app--reading" : ""} ${commandsHere ? "app--commands" : ""}`}
       ref={scrollRef}
     >
       {bridge.desktop || desk !== null ? (
@@ -5921,16 +5953,16 @@ function Conversation() {
               </button>
               <button
                 type="button"
-                className={`topbar__tool ${overviewed ? 'topbar__tool--on' : ''}`}
-                aria-pressed={overviewed}
-                aria-label={panelOpen ? 'Hide panel' : 'Show panel'}
-                title={`${panelOpen ? 'Hide' : 'Show'} panel ${keyed('mod+shift+b')}`}
-                onClick={() => setPanelOpen((was) => !was)}
+                className={`topbar__tool ${panelShown ? 'topbar__tool--on' : ''}`}
+                aria-pressed={panelShown}
+                aria-label={panelShown ? 'Hide panel' : 'Show panel'}
+                title={`${panelShown ? 'Hide' : 'Show'} panel ${keyed('mod+shift+b')}`}
+                onClick={turnPanel}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.3" />
                   <path d="M10 3v10" stroke="currentColor" strokeWidth="1.3" />
-                  {overviewed ? <path d="M10 3h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2z" fill="currentColor" opacity="0.5" /> : null}
+                  {panelShown ? <path d="M10 3h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2z" fill="currentColor" opacity="0.5" /> : null}
                 </svg>
               </button>
             </div>
@@ -6056,12 +6088,7 @@ function Conversation() {
             });
           }}
           onWider={async (file, context) => {
-            const repo = actingRepoNow.current;
-            const answer = await bridge.changesWider(
-              file,
-              context,
-              repo === null ? undefined : { repo },
-            );
+            const answer = await bridge.changesWider(file, context, changeFrom.current);
             return answer.ok ? answer.value : null;
           }}
           onKeep={(kept) => {
@@ -6075,14 +6102,8 @@ function Conversation() {
               // file that still holds every piece.
               const dropping = undoOf(parseDiff(whole), (hunk) => !keeping.has(hunk.id));
               if (dropping.trim() === '') return;
-              // The folder the change was read out of, so undoing part of it
-              // cannot land in whichever project happens to be in front.
-              const repo = actingRepoNow.current;
               void bridge
-                .changesDrop(dropping, {
-                  ...(openProject === null ? {} : { project: openProject }),
-                  ...(repo === null ? {} : { repo }),
-                })
+                .changesDrop(dropping, changeFrom.current)
                 .then((answer) => {
                   if (!answer.ok) troubleHere(answer.trouble);
                   else if (openProject !== null) void refreshOverview(openProject);
@@ -6907,51 +6928,24 @@ function Conversation() {
             refreshReviewQueue();
             if (id !== undefined) openReviewEntry(id);
           }}
-          onOpenChanges={() => {
-            setChangeText(null);
-            setChangesOpen(true);
-            const repo = actingRepoNow.current;
-            void bridge.changesLook(repo === null ? undefined : { repo }).then((answer) => {
-              if (!answer.ok) {
-                setChangesOpen(false);
-                troubleHere(answer.trouble);
-                return;
-              }
-              setChangeText(answer.value);
-            });
-          }}
+          onOpenChanges={lookAtChanges}
           onWhose={(name) => {
             panelRepoNow.current = name;
             setPanelRepo((was) => (was === name ? was : name));
           }}
           onOpenFile={(file) => {
-            const where: Where = openProject === null ? {} : { project: openProject };
-            void bridge.openInEditor(file, where);
+            void bridge.openInEditor(file, whereHere());
           }}
           onKeepAway={keepAway}
           onDropAway={dropAway}
           onAnswerAway={answerAway}
           onSayToAway={sayToAway}
-          onSave={(repo?: string) => {
-            const here = currentDesk(desksNow.current);
-            if (here === null) return;
-            const path = here.path;
-            void bridge
-              .saveVersion(undefined, { project: path, ...(repo === undefined ? {} : { repo }) })
-              .then((answer) => {
-                if (!answer.ok) {
-                  troubleHere(answer.trouble);
-                  return;
-                }
-                setDesks((current) =>
-                  changeDesk(current, path, (one) => ({
-                    ...one,
-                    ...(repo === undefined
-                      ? { versions: answer.value }
-                      : { repoVersions: { ...one.repoVersions, [repo]: answer.value } }),
-                  })),
-                );
-              });
+          onCommit={async (message, repo) => {
+            const where = whereHere(repo);
+            const answer = await bridge.commitChanges(message, where);
+            if (answer.ok) keepVersions(where, answer.value);
+            else troubleAt(where, answer.trouble);
+            return answer.ok;
           }}
         />
       ) : null}
@@ -6969,8 +6963,7 @@ function Conversation() {
             onClose={() => setGraphOpen(false)}
             onPutBack={(versionId) => void putBack(versionId, historyRepo ?? undefined)}
             onOpenFile={(file) => {
-              const where: Where = openProject === null ? {} : { project: openProject };
-              void bridge.openInEditor(file, where);
+              void bridge.openInEditor(file, whereHere());
             }}
             repos={desk.overview?.repos ?? []}
             repo={historyRepo}

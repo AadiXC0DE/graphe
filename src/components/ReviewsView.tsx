@@ -25,7 +25,8 @@ type Props = {
   repo: RepoLook | null;
   /** True while a fetch is in flight. */
   busy: boolean;
-  onRefresh: () => void;
+  /** Settles once the answer is in, whatever it was. */
+  onRefresh: () => void | Promise<void>;
   onClose: () => void;
   /** Open one pull request's review in the conversation. */
   onReview: (item: RepoItem) => void;
@@ -235,17 +236,19 @@ export default function ReviewsView({
   // A null repo means one of two things, and only one of them is "there is no
   // repository here". True once a fetch has come back and we actually know.
   const [looked, setLooked] = useState(false);
-  const asked = useRef(false);
 
   // The only fetch, on the way in, so the screen is never blank the first time.
+  // Read off the answer rather than off `busy`, which an answer that comes at
+  // once turns on and off without this screen ever being drawn in between.
   useEffect(() => {
-    onRefresh();
+    let here = true;
+    void Promise.resolve(onRefresh()).then(() => {
+      if (here) setLooked(true);
+    });
+    return () => {
+      here = false;
+    };
   }, [onRefresh]);
-
-  useEffect(() => {
-    if (busy) asked.current = true;
-    else if (asked.current) setLooked(true);
-  }, [busy]);
 
   useEffect(() => {
     shut.current?.focus();
@@ -407,7 +410,7 @@ export default function ReviewsView({
             ))}
           </div>
         )}
-          <button ref={shut} type="button" className="sheet__refresh" onClick={onRefresh} disabled={busy}>
+          <button ref={shut} type="button" className="sheet__refresh" onClick={() => void onRefresh()} disabled={busy}>
             {busy ? 'Fetching…' : SAYS.refresh}
           </button>
           <button type="button" className="sheet__close" onClick={onClose}>
@@ -487,7 +490,7 @@ export default function ReviewsView({
           ))}
         </div>
 
-        <button type="button" className="sheet__refresh" onClick={onRefresh} disabled={busy}>
+        <button type="button" className="sheet__refresh" onClick={() => void onRefresh()} disabled={busy}>
           {busy ? 'Fetching…' : SAYS.refresh}
         </button>
 
@@ -518,7 +521,7 @@ export default function ReviewsView({
                   <button
                     type="button"
                     className="reviews__retry"
-                    onClick={onRefresh}
+                    onClick={() => void onRefresh()}
                     disabled={busy}
                   >
                     {SAYS.tryAgain}

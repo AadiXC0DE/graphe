@@ -1,5 +1,6 @@
 /** Saved versions, branches and what has changed since. */
 
+import { commitEverything } from '../../src/history/commit';
 import { ProjectHistory } from '../../src/history/repo';
 import {
   CHANNEL,
@@ -12,7 +13,7 @@ import {
 import { keeping } from '../../src/projects/preferences';
 import { plainTrouble } from '../plainly';
 import { checkoutEntryFor, folderFor, saveCheckouts, timelineFor } from '../shell/checkouts';
-import { gitRun, readGitStatus, versionsOf } from '../shell/git';
+import { gitRun, gitRunHereFor, readGitStatus, versionsOf } from '../shell/git';
 import { preferences } from '../shell/preferences';
 import { projectAt, stillWriting } from '../shell/projects';
 import {
@@ -90,20 +91,27 @@ export function registerHistory(handle: Handle): void {
     return done(await prefs.change({ kept: keeping(prefs.all().kept, open.path, versionId, keep) }));
   });
 
-  handle<readonly SavedVersion[]>(CHANNEL.saveVersion, async (_event, args) => {
-    const [name] = args;
+  handle<readonly SavedVersion[]>(CHANNEL.commitChanges, async (_event, args) => {
+    const [message] = args;
     const where = whereIn(args);
     const open = projectAt(where);
     if (open === null) return fail(NOTHING_OPEN);
     const timeline = await timelineFor(open, where);
     if (timeline === null) return fail(SEVERAL_PROJECTS);
     try {
-      await timeline.snapshot({
-        boundary: 'user-asked',
-        by: 'you',
-        name: typeof name === 'string' && name.trim() !== '' ? name.trim() : undefined,
-        evenIfNothingChanged: true,
-      });
+      const made = await commitEverything(
+        gitRunHereFor(),
+        folderFor(open, where),
+        typeof message === 'string' ? message : '',
+      );
+      if (!made.ok) {
+        return fail({
+          what: 'I could not commit that.',
+          because: made.because,
+          actionLabel: 'Got it',
+          ...(made.details === undefined ? {} : { details: made.details }),
+        });
+      }
       return done(await versionsOf(timeline));
     } catch (cause) {
       const raw = cause instanceof Error ? cause.message : String(cause);

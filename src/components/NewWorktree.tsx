@@ -154,7 +154,9 @@ export default function NewWorktree({ project, onClose, onMade }: Props) {
           <p className="newworktree__dirty">
             {installs === null ? SAYS.nothingToInstall : SAYS.installsLater}
           </p>
-          <p className="newworktree__quiet">{setupWords.dependencies(made.state)}</p>
+          {installs === null ? null : (
+            <p className="newworktree__quiet">{setupWords.dependencies(made.state)}</p>
+          )}
         </>
       ) : plan === null ? (
         <p className="newworktree__quiet">{SAYS.loading}</p>

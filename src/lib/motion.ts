@@ -16,18 +16,21 @@ const QUERY = '(prefers-reduced-motion: reduce)';
  * not next launch.
  */
 export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(
-    () => globalThis.matchMedia?.(QUERY).matches ?? false,
-  );
+  return useMatches(QUERY);
+}
+
+/** Whether a media query holds now, for a decision a stylesheet cannot make. */
+export function useMatches(query: string): boolean {
+  const [holds, setHolds] = useState(() => globalThis.matchMedia?.(query).matches ?? false);
 
   useEffect(() => {
-    const media = globalThis.matchMedia?.(QUERY);
+    const media = globalThis.matchMedia?.(query);
     if (media === undefined) return;
-    const update = () => setReduced(media.matches);
+    const update = () => setHolds(media.matches);
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
-  }, []);
+  }, [query]);
 
-  return reduced;
+  return holds;
 }

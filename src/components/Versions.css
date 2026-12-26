@@ -386,6 +386,11 @@
   right: 8px;
 }
 
+/* The star sits on this line there, so the line stops short of it. */
+.moment:not(:has(.moment__shot)) .moment__when {
+  padding-right: 28px;
+}
+
 /* The star alone, no disc around it. Small enough to sit on a thumbnail without
    covering it; the target around it is not — ::after pushes the hit area out to
    a comfortable 40px. */

@@ -774,6 +774,18 @@
   }
 }
 
+/* Asked for where there is no room beside the conversation: over it, and under
+   the strip, so the press that opened it is still there to close it. */
+.app--overviewed.app--panelover .overview {
+  top: var(--topbar-height);
+  z-index: 4;
+  display: flex;
+  width: min(var(--rail-width), 100vw);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
 /* The file itself, at the top of the reading column and held there.
    Sticky for the same reason the composer is: the thing you are reading and the
    place you say something about it are one gesture, and a file that scrolled

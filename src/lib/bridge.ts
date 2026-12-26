@@ -41,7 +41,7 @@ import {
 } from '../work/canvas';
 import { newRunId } from '../domain/identity';
 import { ON_MAC } from './here';
-import { PREVIEW_HISTORY, PREVIEW_STEPS } from './preview-chat';
+import { PREVIEW_CHATS, PREVIEW_CHECKS, PREVIEW_STEPS, previewRepo, previewSkillText } from './preview-chat';
 import { Ledger } from '../cost/ledger';
 import { createLimit } from '../cost/limits';
 import { daysFromUsage, type TokenUsageView } from '../lib/token-days';
@@ -1173,9 +1173,7 @@ let previewPlanMode = false;
     },
 
     repoLook(): Promise<Result<RepoLook>> {
-      // The preview has no github behind it; a repository with nothing in it is
-      // the honest answer.
-      return Promise.resolve(done(null));
+      return Promise.resolve(done(openPath === PREVIEW_PROJECTS[0]?.path ? previewRepo(started) : null));
     },
 
     repoComment(): Promise<Result<null>> {
@@ -1183,7 +1181,7 @@ let previewPlanMode = false;
     },
 
     prDiff(): Promise<Result<string>> {
-      return Promise.resolve(previewFail<string>());
+      return Promise.resolve(done(PREVIEW_DIFF));
     },
 
     diffPictures(): Promise<Result<PictureSides>> {
@@ -1191,7 +1189,7 @@ let previewPlanMode = false;
     },
 
     prChecks(): Promise<Result<readonly PullCheck[]>> {
-      return Promise.resolve(done([]));
+      return Promise.resolve(done(PREVIEW_CHECKS));
     },
 
     prCheckout(): Promise<Result<string>> {
@@ -1483,8 +1481,9 @@ let previewPlanMode = false;
       return Promise.resolve(done(PREVIEW_SKILLS));
     },
 
-    skillText(): Promise<Result<string>> {
-      return Promise.resolve(done(''));
+    skillText(id: string): Promise<Result<string>> {
+      const skill = PREVIEW_SKILLS.find((one) => one.id === id);
+      return Promise.resolve(done(skill === undefined ? '' : previewSkillText(skill.name, skill.description)));
     },
 
     openSkillFile(): Promise<Result<null>> {
@@ -1735,7 +1734,7 @@ let previewPlanMode = false;
       return Promise.resolve(done(previewRunning));
     },
 
-    saveVersion(name?: string): Promise<Result<readonly SavedVersion[]>> {
+    commitChanges(message: string): Promise<Result<readonly SavedVersion[]>> {
       previewDirty = false;
       const path = openPath ?? PREVIEW_PROJECTS[0]?.path ?? '';
       const already = previewVersions(path).map((one) => ({ ...one, current: false }));
@@ -1743,9 +1742,9 @@ let previewPlanMode = false;
         id: `v-${String(Date.now())}`,
         shortId: previewShortId(path, already.length),
         at: Date.now(),
-        title: name === undefined || name.trim() === '' ? 'Saved where you were' : name.trim(),
+        title: message.trim(),
         by: 'you',
-        named: name !== undefined && name.trim() !== '',
+        named: true,
         current: true,
         parents: already[0] === undefined ? [] : [already[0].id],
         refs: ['main'],
@@ -1842,7 +1841,7 @@ let previewPlanMode = false;
         done({
           path: here?.path ?? '',
           name: here?.name ?? '',
-          history: path === 'a' ? PREVIEW_HISTORY : [],
+          history: path === null ? [] : (PREVIEW_CHATS[path] ?? []),
           conversation: path,
           address: front,
           // A chat works in the project's own folder unless somebody asked for
@@ -2641,7 +2640,7 @@ function connect(): Bridge {
     hatches: () => api.hatches(),
     getHelper: (id) => api.getHelper(id),
     openInEditor: (file, where) => api.openInEditor(file, where),
-    saveVersion: (name, where) => api.saveVersion(name, where),
+    commitChanges: (message, where) => api.commitChanges(message, where),
     room: (where) => api.room(where),
     tidyNow: (where) => api.tidyNow(where),
     skills: (where) => api.skills(where),

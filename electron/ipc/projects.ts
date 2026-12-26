@@ -267,13 +267,15 @@ export function registerProjects(handle: Handle): void {
 
   handle<null>(CHANNEL.openInEditor, async (_event, args) => {
     const [file] = args;
-    const open = projectAt(whereIn(args));
+    const where = whereIn(args);
+    const open = projectAt(where);
     if (open === null) return fail(NOTHING_OPEN);
     const found = await editor();
     if (found === null) return fail(NO_EDITOR);
     // One file when one was named, and only ever one inside the project — a
     // path from the window is not a path to trust with `open -a`.
-    const target = typeof file === 'string' && file !== '' ? inside(open.path, file) : open.path;
+    const base = folderFor(open, where);
+    const target = typeof file === 'string' && file !== '' ? inside(base, file) : base;
     if (target === null) return fail(NOTHING_OPEN);
     // A file the project has not written yet opens as nothing at all, which is
     // what "Things this project always does" did before anybody had any. It is
@@ -291,11 +293,12 @@ export function registerProjects(handle: Handle): void {
   });
 
   handle<null>(CHANNEL.revealFolder, async (_event, args) => {
-    const open = projectAt(whereIn(args));
+    const where = whereIn(args);
+    const open = projectAt(where);
     if (open === null) return fail(NOTHING_OPEN);
     // Opens the folder itself rather than selecting it in its parent. Somebody
     // asking to see their project wants to be inside it.
-    const trouble = await shell.openPath(open.path);
+    const trouble = await shell.openPath(folderFor(open, where));
     if (trouble !== '') {
       return fail({
         what: 'I could not open that folder.',

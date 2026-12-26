@@ -61,6 +61,7 @@
 
 .diffview__band {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   flex: none;
@@ -72,8 +73,8 @@
 /* Which file the scroller is standing in. It changes as the list moves, so it
    is the one thing here allowed to say something different every second. */
 .diffview__here {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 8em;
+  min-width: 8em;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--text-faint);
@@ -94,7 +95,9 @@
 }
 
 .diffview__way {
+  flex: none;
   padding: 2px var(--space-2);
+  white-space: nowrap;
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-2xs);

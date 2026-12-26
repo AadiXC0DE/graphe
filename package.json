@@ -1,6 +1,6 @@
 {
   "name": "graphe",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "description": "An agentic coding platform for the desktop, built on pi",
   "homepage": "https://usegraphe.com",
@@ -69,7 +69,7 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^2.16.1",
-    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@xterm/xterm": "^6.0.0",

@@ -1307,6 +1307,87 @@ suite('the app in a real window, on a profile nothing else uses', () => {
     }
   });
 
+  it('commits, shows and restores in the copy a conversation works in, never the main folder', async () => {
+    const profile = freshProfile();
+    // A small laptop's window, where the panel is folded away until asked for.
+    writeFileSync(join(profile, 'window.json'), JSON.stringify({ width: 1024, height: 700 }));
+    const project = fixtureProject(profile);
+    const files = await serve(BUILT_RENDERER);
+    const { app, window: page } = await launchApp(profile, files.url);
+    const stop = dispose(app, profile, project);
+
+    const thrown: string[] = [];
+    page.on('pageerror', (error) => thrown.push(String(error)));
+    const git = (cwd: string, ...args: string[]): string =>
+      execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+
+    try {
+      await openTheFolder(page);
+      await page.locator('button[aria-label="New worktree"]').first().click();
+      await page.getByRole('button', { name: 'Create worktree' }).click();
+      await vi.waitFor(() => expect(copyFolders(profile)).toHaveLength(1), { timeout: 30_000, interval: 100 });
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
+      const copy = copyFolders(profile)[0] ?? '';
+      const mainWas = git(project, 'rev-parse', 'HEAD');
+      const copyWas = git(copy, 'rev-parse', 'HEAD');
+
+      // Something uncommitted in each, so an answer from the wrong one shows.
+      writeFileSync(join(project, 'README.md'), '# a folder to work in\n\nwritten in the main folder\n');
+      writeFileSync(join(copy, 'README.md'), '# a folder to work in\n\nwritten in the copy\n');
+      // Away and back, which is what reads the folder again.
+      const tabs = page.locator('.tabs').getByRole('tab');
+      await vi.waitFor(async () => expect(await tabs.count()).toBe(2));
+      await tabs.first().click();
+      await tabs.last().click();
+      await page.getByRole('button', { name: 'Show panel' }).click();
+      await page.locator('.gitband__commit').first().waitFor();
+
+      await page.locator('.gitband__changes').first().click();
+      await page.locator('.diffview').first().waitFor();
+      const shown = await page.locator('.diffview').first().innerText();
+      expect(shown).toContain('written in the copy');
+      expect(shown).not.toContain('written in the main folder');
+      await page.keyboard.press('Escape');
+
+      await page.locator('.gitband__commit').first().click();
+      await page.locator('.commit__message').fill('docs: say it in the copy');
+      await page.keyboard.press('Enter');
+      await vi.waitFor(() => expect(git(copy, 'rev-parse', 'HEAD')).not.toBe(copyWas), {
+        timeout: 20_000,
+        interval: 100,
+      });
+      expect(git(project, 'rev-parse', 'HEAD')).toBe(mainWas);
+      expect(git(project, 'status', '--porcelain')).toBe('M README.md');
+      expect(git(copy, 'log', '-1', '--format=%s')).toBe('docs: say it in the copy');
+      expect(git(copy, 'status', '--porcelain')).toBe('');
+      // And the panel says so, without anything else having to happen first.
+      await page.locator('.gitband__quiet').first().waitFor();
+
+      // Going back is the same: the copy moves and the main folder does not.
+      const back = await page.evaluate(
+        async ({ project: at, to }) => {
+          const api = window.graphe;
+          if (api === undefined) throw new Error('no bridge in this window');
+          const views = await api.viewsLook({ project: at });
+          const conversation = views.ok ? views.value[0]?.conversation : undefined;
+          return await api.putBack(to, { project: at, ...(conversation == null ? {} : { conversation }) });
+        },
+        { project, to: copyWas },
+      );
+      expect(back.ok).toBe(true);
+      expect(readFileSync(join(copy, 'README.md'), 'utf8')).not.toContain('written in the copy');
+      expect(readFileSync(join(project, 'README.md'), 'utf8')).toContain('written in the main folder');
+
+      expect(errorsIn(await readWhenWritten(join(profile, 'logs', 'graphe.log')))).toEqual([]);
+      expect(thrown).toEqual([]);
+    } catch (cause) {
+      await captureFailure(page, 'copy-commit');
+      throw cause;
+    } finally {
+      await stop();
+    }
+  }, 180_000);
+
   it('keeps a copy a conversation is working in when the sweep is asked again', async () => {
     const profile = freshProfile();
     const project = fixtureProject(profile);

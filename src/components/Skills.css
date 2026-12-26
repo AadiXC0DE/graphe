@@ -80,6 +80,7 @@
 .skills__detail { min-width: 0; overflow: auto; padding: var(--space-6); }
 .skills__name { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -.02em; }
 .skills__path { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--text-2xs); color: var(--text-faint); }
+.skills__path > span { flex: none; }
 .skills__path code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-muted); }
 .skills__copy { flex: none; opacity: 0; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-muted); font-size: var(--text-2xs); transition: opacity var(--dur-micro) var(--ease-hover); }
 .skills__path:hover .skills__copy, .skills__copy:focus-visible { opacity: 1; }

@@ -9,7 +9,7 @@ what we depend on and why lives in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.
 Graphe is not a fork of any of these projects. We depend on them as published packages and have
 not modified their source. Their names and marks belong to their respective owners.
 
-308 packages, generated 2026-12-25 from package-lock.json a815defeca9f6594.
+308 packages, generated 2026-12-26 from package-lock.json a7bbedeac1c1547c.
 
 ## Summary
 
@@ -38,14 +38,14 @@ not modified their source. Their names and marks belong to their respective owne
 | [@aws-sdk/xml-builder](https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder) | 3.972.45 | Apache-2.0 |
 | [@aws/lambda-invoke-store](https://github.com/awslabs/aws-lambda-invoke-store) | 0.3.0 | Apache-2.0 |
 | [@babel/runtime](https://babel.dev/docs/en/next/babel-runtime) | 7.29.20 | MIT |
-| [@earendil-works/pi-agent-core](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-ai](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-codemode](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-coding-agent](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-mcp](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-schema](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-telemetry](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
-| [@earendil-works/pi-tui](https://github.com/earendil-works/pi) | 1.11.0 | MIT |
+| [@earendil-works/pi-agent-core](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-ai](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-codemode](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-coding-agent](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-mcp](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-schema](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-telemetry](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
+| [@earendil-works/pi-tui](https://github.com/earendil-works/pi) | 1.12.0 | MIT |
 | [@google/genai](https://github.com/googleapis/js-genai#readme) | 3.6.1 | Apache-2.0 |
 | [@hono/node-server](https://github.com/honojs/node-server) | 2.2.0 | MIT |
 | [@huggingface/jinja](https://github.com/huggingface/huggingface.js) | 0.5.13 | MIT |
@@ -278,7 +278,7 @@ not modified their source. Their names and marks belong to their respective owne
 | [safe-buffer](https://github.com/feross/safe-buffer) | 5.1.2 | MIT |
 | [safer-buffer](https://github.com/ChALkeR/safer-buffer) | 2.1.2 | MIT |
 | [scheduler](https://react.dev/) | 0.28.0 | MIT |
-| [semver](https://github.com/npm/node-semver) | 7.8.5 | ISC |
+| [semver](https://github.com/npm/node-semver) | 7.8.6 | ISC |
 | [send](https://github.com/pillarjs/send) | 1.2.1 | MIT |
 | [serve-static](https://github.com/expressjs/serve-static) | 2.2.1 | MIT |
 | [setprototypeof](https://github.com/wesleytodd/setprototypeof) | 1.2.0 | ISC |
@@ -553,7 +553,7 @@ Licence: MIT
 [object Object]
 ```
 
-### @earendil-works/pi-agent-core 1.11.0
+### @earendil-works/pi-agent-core 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -562,7 +562,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-ai 1.11.0
+### @earendil-works/pi-ai 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -571,7 +571,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-codemode 1.11.0
+### @earendil-works/pi-codemode 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -580,7 +580,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-coding-agent 1.11.0
+### @earendil-works/pi-coding-agent 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -589,7 +589,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-mcp 1.11.0
+### @earendil-works/pi-mcp 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -598,7 +598,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-schema 1.11.0
+### @earendil-works/pi-schema 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -607,7 +607,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-telemetry 1.11.0
+### @earendil-works/pi-telemetry 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -616,7 +616,7 @@ Licence: MIT
 > No licence file is published in this package. The declared licence above is the whole
 > of what its author provided.
 
-### @earendil-works/pi-tui 1.11.0
+### @earendil-works/pi-tui 1.12.0
 
 <https://github.com/earendil-works/pi>
 
@@ -2936,7 +2936,7 @@ Licence: MIT
 [object Object]
 ```
 
-### semver 7.8.5
+### semver 7.8.6
 
 <https://github.com/npm/node-semver>
 

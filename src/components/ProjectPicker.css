@@ -50,21 +50,8 @@
   margin-bottom: var(--space-1);
 }
 
-.picker__markfill {
-  fill: var(--ink);
-}
-
-.picker__markink {
-  fill: var(--bg);
-}
-
-.picker__marknow {
-  fill: var(--accent);
-}
-
-.picker__markline {
-  stroke: var(--bg);
-  fill: none;
+.picker__mark svg {
+  border-radius: 22.5%;
 }
 
 .picker__product {

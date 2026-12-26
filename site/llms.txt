@@ -1,0 +1,62 @@
+# Graphe
+
+> Graphe is a free, open-source desktop app for coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot, or any model on your own key, in one window on macOS, Windows and Linux. Each job can have its own git worktree, and you review the diff before it lands.
+
+- Website: https://usegraphe.com/
+- Download: https://github.com/AadiXC0DE/graphe/releases/latest
+- Source, MIT licensed: https://github.com/AadiXC0DE/graphe
+- Install on macOS with Homebrew: `brew install AadiXC0DE/tap/graphe`
+- What the guard and the sandbox hold on each system: https://github.com/AadiXC0DE/graphe/blob/main/SECURITY.md
+
+## What it does
+
+- **Review**: Finished work waits in one list. Take all of it or only the pieces you want, then land it as one commit or open a pull request.
+- **Canvas**: Draw a routine once (plan, try it two ways, run the checks, compare, open the pull request) and press Start.
+- **The next one is caught up**: It gets what was asked, what was said and what was done, and the files as they were left. You don’t explain it twice.
+- **Any agent that speaks ACP**: Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot show up when they are installed. Add anything else that speaks the Agent Client Protocol.
+- **Any model, on your key**: Anthropic, OpenAI, Google, OpenRouter and others, on a key or a subscription, through the built-in agent, pi.
+- **A branch and a folder each**: One press gives a conversation its own git worktree, with dependencies installed and the env files you choose copied over. Your checkout stays where it is.
+- **Close the window**: Long jobs keep going. You come back to what finished, what is waiting on an answer, and what it cost.
+- **macOS**: Commands also run in a sandbox that can only write to the project and only reach known addresses.
+- **Linux**: The same with bubblewrap: only the project is writable, and your home folder is hidden.
+- **Windows**: No system sandbox yet. Every command is still judged before it runs.
+- **Other agents**: One that can’t ask first gets a saved version before every turn instead, so going back is one press.
+- **Your running app**: Beside the conversation. Click any element, write what should change, and the agent gets the file and line.
+- **A browser it drives**: Its own, or the Chrome you are signed in to, in a tab of its own.
+- **Your other apps**: On macOS and Windows it can read and press buttons by name, without taking the mouse.
+- **A terminal**: Your shell, in the folder the conversation works in.
+- **Memory**: What it learns about a project stays on your computer and is there next time.
+- **What it cost**: In your currency, per conversation, with a limit that ends the run.
+- **An advisor**: A second model that checks the plan and the finished work.
+- **Skills and MCP**: Add instructions with @, connect Figma, databases and your own servers.
+- **Your keys, your look**: Every shortcut can be changed, and one CSS file restyles the rest.
+
+## Questions
+
+### What is Graphe?
+
+Graphe is a free, open-source desktop app for coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Cursor and GitHub Copilot, or any model on your own key, in one window on macOS, Windows and Linux. Each job can have its own git worktree, and you review the diff before it lands.
+
+### Can I use Claude Code or Codex in it on Windows and Linux?
+
+Yes. If Claude Code or Codex is installed and signed in on your computer, it shows up in Graphe’s menu, on Windows and Linux as well as macOS. Windows builds are x64 and ARM and need Git for Windows. Linux builds are an AppImage and a .deb.
+
+### Do I need an API key?
+
+Not for an agent you already use: Claude Code, Codex and the others keep their own sign-in. The built-in agent, pi, takes an API key or a subscription from Anthropic, OpenAI, Google, OpenRouter and others.
+
+### How do several agents work on one repository at once?
+
+Each conversation can have its own git worktree: a separate folder on a separate branch. Agents never write over each other or over your checkout. When one finishes, its change waits in Review until you land it or open a pull request.
+
+### What does it cost?
+
+Graphe is free and MIT licensed. You pay whoever provides the model, on your own key or subscription. Graphe shows the cost of each conversation in your currency and can end a run at a limit you set.
+
+### What leaves my computer?
+
+Your prompts and files go to the model or agent you chose. Graphe has no account, no telemetry and no server of its own. It asks GitHub once a day whether there is a newer version, and downloads one small model from Hugging Face the first time memory is used.
+
+### Why does my system warn me the first time I open it?
+
+The builds are not signed with a paid certificate. On macOS, open System Settings, Privacy & Security, then Open Anyway. On Windows, choose More info, then Run anyway. Checksums for every file are on the release page.

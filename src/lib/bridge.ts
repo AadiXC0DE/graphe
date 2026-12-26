@@ -51,6 +51,7 @@ import {
   type ProviderAuth,
   showWords,
   modelKey,
+  type AgentFrame,
   type AgentNotice,
   type Away,
   type Connected,
@@ -187,7 +188,7 @@ What is not real is anything that would reach a folder. In the app, this is wher
 }
 \`\`\`
 
-Open the desktop app and I will get to work. If you came to look at the interface rather than to use it, add \`?gallery\` to the address: every piece of it is on one page there, in both themes.`;
+Open the desktop app and I will get to work.`;
 
 /**
  * A couple of words at a time, so the streaming path is genuinely exercised
@@ -2399,8 +2400,15 @@ let previewPlanMode = false;
       return () => undefined;
     },
 
-    onEvents(): () => void {
-      return () => undefined;
+    onEvents(listener: (frames: readonly AgentFrame[]) => void): () => void {
+      const one = ({ project, conversation, event }: AgentNotice): void => {
+        listener([{ project, conversation: conversation ?? null, events: [event] }]);
+      };
+      listeners.add(one);
+      setTimeout(announceSpend, 60);
+      return () => {
+        listeners.delete(one);
+      };
     },
 
     onPaneKey(): () => void {

@@ -1,0 +1,1 @@
+import{i}from"./keys-k15qd5SH.js";var t=(()=>{let i=typeof navigator>`u`?``:`${navigator.platform??``} ${navigator.userAgent??``}`;return/mac/i.test(i)?`mac`:/win/i.test(i)?`windows`:`linux`})(),n=t===`mac`,r=t=>i(t,n);function e(i){return i.split(/[\\/]/).filter(Boolean).at(-1)??i}export{r as i,t as n,e as r,n as t};

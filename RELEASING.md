@@ -2,6 +2,7 @@
 
 ```bash
 npm version <version> --no-git-tag-version   # package.json is the only place the version lives
+npm run licenses                             # its header names the lockfile it was made from
 $EDITOR notes/releases/<version>.md          # what changed, for people installing it
 $EDITOR site/index.html                      # softwareVersion, which the download links use
 git commit -am "Graphe <version>" && git push

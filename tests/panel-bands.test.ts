@@ -85,7 +85,7 @@ describe('the Git band', () => {
     expect(git).toContain('<Lines');
     expect(git).toContain('gitband__act');
     expect(git).toContain('{GIT.files(changedCount)}');
-    expect(git).toContain('{COMMITTING.heading}');
+    expect(git).toContain('<Commit');
   });
 
   /* A button is one line and its label is at most three words. The branch name
@@ -115,8 +115,8 @@ describe('the Git band', () => {
     expect(band('GIT')).toContain('saysStanding(standingOf(git))');
   });
 
-  it('keeps the commit press for a folder holding several projects', () => {
-    expect(panel).toContain('{git !== null && several && changedCount > 0 ? (');
+  it('gives each of several projects its own commit press', () => {
+    expect(band('SEVERAL')).toContain('onCommit={(message) => onCommit(message, one.name)}');
   });
 });
 
@@ -155,9 +155,9 @@ describe('the two ways into the review queue', () => {
 describe('the Changes press opens the change', () => {
   it('reads the diff and hands it to the sheet', () => {
     const app = read('src/App.tsx');
-    const at = app.indexOf('onOpenChanges={() => {');
-    expect(at).toBeGreaterThan(-1);
-    const block = app.slice(at, app.indexOf('}}', app.indexOf('bridge.changesLook', at)));
+    expect(app).toContain('onOpenChanges={lookAtChanges}');
+    const at = app.indexOf('const lookAtChanges = useCallback');
+    const block = app.slice(at, app.indexOf('  }, [', at));
     expect(block).toContain('setChangesOpen(true)');
     expect(block).toContain('bridge.changesLook(');
     expect(block).toContain('setChangeText(answer.value)');

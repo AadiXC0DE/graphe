@@ -102,7 +102,7 @@ describe('what reads and what refuses', () => {
   });
 
   it('answers each verb for the project the call names', () => {
-    for (const channel of ['CHANNEL.putBack', 'CHANNEL.nameVersion', 'CHANNEL.saveVersion']) {
+    for (const channel of ['CHANNEL.putBack', 'CHANNEL.nameVersion', 'CHANNEL.commitChanges']) {
       const at = MAIN.indexOf(`handle<`, MAIN.indexOf(channel) - 200);
       const block = MAIN.slice(MAIN.indexOf(channel), MAIN.indexOf(channel) + 1500);
       expect(at, channel).toBeGreaterThan(-1);
@@ -137,7 +137,7 @@ describe('what reads and what refuses', () => {
     const refusals = [
       'CHANNEL.putBack',
       'CHANNEL.nameVersion',
-      'CHANNEL.saveVersion',
+      'CHANNEL.commitChanges',
       'CHANNEL.branchSwitch',
       'CHANNEL.branchCreate',
       'CHANNEL.show',
@@ -177,7 +177,7 @@ describe('the window hears about the projects', () => {
     const block = OVERVIEW.slice(at, at + 2200);
     expect(block).toContain('onSwitch={(name) => onSwitchBranch(name, one.name)}');
     expect(block).toContain('onCreate={(name) => onCreateBranch(name, one.name)}');
-    expect(block).toContain('onSave(one.name)');
+    expect(block).toContain('onCommit(message, one.name)');
     expect(block).toContain('askOrigin(one.name, forward)');
   });
 

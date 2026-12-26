@@ -1746,7 +1746,7 @@ export default function Gallery() {
                 onDismissPutBack={noop}
                 onShowSplit={noop}
                 onLimit={noop}
-                onSave={noop}
+                onCommit={() => Promise.resolve(true)}
                 onSwitchBranch={() => {}}
                 onCreateBranch={() => {}}
                 onFetch={fetched}
@@ -1787,7 +1787,7 @@ export default function Gallery() {
                 onDismissPutBack={noop}
                 onShowSplit={noop}
                 onLimit={noop}
-                onSave={noop}
+                onCommit={() => Promise.resolve(true)}
                 onSwitchBranch={noop}
                 onCreateBranch={noop}
                 onFetch={fetched}

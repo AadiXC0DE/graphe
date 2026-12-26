@@ -62,13 +62,18 @@ export function gitRunHereFor(): RunGit {
 }
 
 /** Run git in a folder and say whether it worked, with what it said. */
-export async function gitRun(cwd: string, args: string[]): Promise<{ code: number; out?: string }> {
+export async function gitRun(cwd: string, args: string[]): Promise<{ code: number; out?: string; err?: string }> {
   try {
     const made = await execFileAsync('git', args, { cwd, encoding: 'utf8' });
     return { code: 0, out: made.stdout };
   } catch (cause) {
-    const failed = cause as { code?: number };
-    return { code: typeof failed.code === 'number' ? failed.code : 1, out: '' };
+    const failed = cause as { code?: number; stdout?: string; stderr?: string };
+    // `out` stays empty: a caller reading a failure's output as an answer is a bug.
+    return {
+      code: typeof failed.code === 'number' ? failed.code : 1,
+      out: '',
+      err: `${failed.stdout ?? ''}${failed.stderr ?? ''}`,
+    };
   }
 }
 

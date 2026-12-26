@@ -4,6 +4,7 @@ import Waiting from './Waiting';
 import CostMeter from './CostMeter';
 import History from './History';
 import Lines from './Lines';
+import Commit from './Commit';
 import Swatches from './Swatches';
 import type {
   ReviewEntry,
@@ -34,19 +35,13 @@ import './Overview.css';
 const SEVERAL = {
   heading: 'The projects',
   changed: 'changed',
-  save: 'Commit',
   /** The strip above the timeline, when there is more than one timeline. */
   whose: 'Whose history',
 } as const;
 
-/** The commit band. One press, one operation, named as itself — the second half
- *  of the button says where the commit lands, which is the thing a label cannot
- *  carry and the thing a developer wants before pressing it. */
+/** The tooltip says where the commit lands, which the label cannot carry. */
 const COMMITTING = {
   heading: 'Commit',
-  waiting: (count: number): string =>
-    count === 1 ? 'One change is not committed yet.' : `${count} changes are not committed yet.`,
-  onto: (branch: string): string => `to ${branch}`,
   what: (branch: string | null): string =>
     branch === null
       ? 'Stage every change in this project and commit it.'
@@ -244,9 +239,8 @@ type Props = {
   onShowSplit: () => void;
   /** Set the ceiling, raise it, or take it away with null. */
   onLimit: (ceiling: Money | null) => void;
-  /** Save where the project stands right now, so it can be come back to. This
-   is the commit: the one thing the hand can do with the changed set as a whole. */
-  onSave: (repo?: string) => void;
+  /** Commit everything that changed. Resolves true once it is committed. */
+  onCommit: (message: string, repo?: string) => Promise<boolean>;
   /** Open the whole history, drawn as lines, for one of the projects here. */
   onOpenGraph: (repo?: string) => void;
   /** Move the project onto another of its lines of work. */
@@ -360,7 +354,7 @@ export default function Overview({
   onDismissPutBack,
   onShowSplit,
   onLimit,
-  onSave,
+  onCommit,
   onOpenGraph,
   onSwitchBranch,
   onCreateBranch,
@@ -535,17 +529,16 @@ export default function Overview({
                     />
                     <div className="projects__acts">
                       {one.git.dirty ? (
-                        <button
-                          type="button"
+                        <Commit
                           className="projects__act"
-                          // Two rows of the same two words: the name has to be in
-                          // the label, or one press cannot be told from another.
-                          aria-label={`${SEVERAL.save} ${one.name}`}
-                          onClick={() => onSave(one.name)}
-                          disabled={busy}
-                        >
-                          {SEVERAL.save}
-                        </button>
+                          // Two rows of the same word: the name has to be in the
+                          // label, or one press cannot be told from another.
+                          label={`${COMMITTING.heading} ${one.name}`}
+                          title={COMMITTING.what(one.git.branch)}
+                          files={one.git.files.map((file) => file.path)}
+                          busy={busy}
+                          onCommit={(message) => onCommit(message, one.name)}
+                        />
                       ) : null}
                       {onFetch === undefined ? null : (
                         <button
@@ -642,15 +635,13 @@ export default function Overview({
               </button>
             )}
             {changedCount === 0 ? null : (
-              <button
-                type="button"
+              <Commit
                 className="gitband__commit"
-                onClick={() => onSave()}
-                disabled={busy}
                 title={COMMITTING.what(git.branch)}
-              >
-                {COMMITTING.heading}
-              </button>
+                files={git.files.map((file) => file.path)}
+                busy={busy}
+                onCommit={onCommit}
+              />
             )}
           </div>
 
@@ -663,29 +654,6 @@ export default function Overview({
       {/* What has finished and is waiting. One press per row into the Review
           screen, which is the one place work is decided about. */}
       {several ? null : <Waiting entries={waitingHere} onOpen={onOpenReview} clock={view.clock} />}
-
-      {/* A folder holding several projects keeps its own commit press: the band
-          above is one project's, and there is no folder-level branch to be on. */}
-      {git !== null && several && changedCount > 0 ? (
-        <section className="overview__block">
-          <h2 className="overview__title">{COMMITTING.heading}</h2>
-          <p className="overview__summary">{COMMITTING.waiting(changedCount)}</p>
-          <div className="overview__actions">
-            <button
-              type="button"
-              className="overview__do"
-              onClick={() => onSave()}
-              disabled={busy}
-              title={COMMITTING.what(git.branch)}
-            >
-              {COMMITTING.heading}
-              {git.branch === null ? null : (
-                <span className="overview__plainsay">{COMMITTING.onto(git.branch)}</span>
-              )}
-            </button>
-          </div>
-        </section>
-      ) : null}
 
       {/* Nothing looked up is nothing to say. A band that only ever reads
           "0" is a band people stop looking at. */}

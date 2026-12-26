@@ -44,7 +44,7 @@ export type Worktree = {
 export type RunGit = (
   args: string[],
   options: { cwd: string },
-) => Promise<{ code: number; out?: string }>;
+) => Promise<{ code: number; out?: string; /** What a failure printed. */ err?: string }>;
 
 /** Tracked changes here that a squash merge would swallow. Said on its own, and
  *  again with the files when the caller has looked at which they are. */

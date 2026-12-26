@@ -1624,7 +1624,7 @@ export const CHANNEL = {
   getHelper: 'graphe:get-helper',
   openInEditor: 'graphe:open-in-editor',
   revealFolder: 'graphe:reveal-folder',
-  saveVersion: 'graphe:save-version',
+  commitChanges: 'graphe:commit-changes',
   room: 'graphe:room',
   carried: 'graphe:carried',
   trustCarried: 'graphe:trust-carried',
@@ -1981,9 +1981,9 @@ export type GrapheApi = {
   getHelper(id: string): Promise<Result<string>>;
   /** Open the project in the editor `hatches` named, or one file inside it. */
   openInEditor(file?: string, where?: Where): Promise<Result<null>>;
-  /** Save a version of the project right now, named by the person if they
-   *  bothered. Returns the timeline as it now stands. */
-  saveVersion(name?: string, where?: Where): Promise<Result<readonly SavedVersion[]>>;
+  /** Stage every change and commit it on the current branch. Returns the
+   *  timeline as it now stands. */
+  commitChanges(message: string, where?: Where): Promise<Result<readonly SavedVersion[]>>;
   /** How full this conversation is. Null before the model has answered once. */
   room(where?: Where): Promise<Result<Room | null>>;
   /** Shorten it now. Answers with the room there is afterwards. */

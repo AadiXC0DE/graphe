@@ -95,7 +95,7 @@ const PROPS = {
   onDismissPutBack: NOTHING,
   onShowSplit: NOTHING,
   onLimit: NOTHING,
-  onSave: NOTHING,
+  onCommit: () => Promise.resolve(true),
   onOpenGraph: NOTHING,
   onSwitchBranch: NOTHING,
   onCreateBranch: NOTHING,

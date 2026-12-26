@@ -396,9 +396,8 @@ const api: GrapheApi = {
     return ipcRenderer.invoke(CHANNEL.openInEditor, one, named(where)) as Promise<Result<null>>;
   },
 
-  saveVersion(name?: string, where?: Where): Promise<Result<readonly SavedVersion[]>> {
-    const chosen = typeof name === 'string' ? name : undefined;
-    return ipcRenderer.invoke(CHANNEL.saveVersion, chosen, named(where)) as Promise<
+  commitChanges(message: string, where?: Where): Promise<Result<readonly SavedVersion[]>> {
+    return ipcRenderer.invoke(CHANNEL.commitChanges, String(message), named(where)) as Promise<
       Result<readonly SavedVersion[]>
     >;
   },

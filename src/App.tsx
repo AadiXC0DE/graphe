@@ -154,7 +154,7 @@ import {
 } from "./lib/ipc";
 import { modelKey } from "./lib/ipc";
 import { reviewWords, waiting as waitingToReview, type FileVerdict, type Verdict as QueueVerdict } from "./work/reviewqueue";
-import { usePrefersReducedMotion } from "./lib/motion";
+import { useMatches, usePrefersReducedMotion } from "./lib/motion";
 import { keeping } from "./projects/kept";
 import {
   changeDesk,
@@ -1174,8 +1174,24 @@ function Conversation() {
       // Private mode: it opens next time.
     }
   }, [panelOpen]);
+  /** Too narrow for the panel beside a readable conversation, in the widths
+   *  App.css folds it away at. Asked for there, it opens over the conversation. */
+  const tight = useMatches(shelfOpen ? '(max-width: 1067px)' : '(max-width: 889px)');
+  const [panelOver, setPanelOver] = useState(false);
+  useEffect(() => {
+    if (!tight) setPanelOver(false);
+  }, [tight]);
+  const turnPanel = useCallback(() => {
+    if (!tight) {
+      setPanelOpen((was) => !was);
+      return;
+    }
+    setPanelOpen(true);
+    setPanelOver((was) => !was);
+  }, [tight]);
   const showFiles = useCallback(() => {
     setPanelOpen(true);
+    setPanelOver(true);
     setPanelTab('files');
   }, []);
   /** The drawer along the bottom. Shut until somebody asks for it. */
@@ -2080,8 +2096,8 @@ function Conversation() {
         ...(opened.address == null ? {} : { conversation: opened.address }),
       });
       setHowFarHere(opened.howFar ?? 'asking');
+      // The list is this project's and stays up while it is read again.
       const project = desksNow.current.current;
-      if (project !== null) setConversations([]);
       void bridge.conversations(project === null ? undefined : { project }).then((answer) => {
         if (answer.ok && desksNow.current.current === project) setConversations(answer.value);
       });
@@ -3633,7 +3649,7 @@ function Conversation() {
           showFiles();
           return;
         case 'panel':
-          setPanelOpen((was) => !was);
+          turnPanel();
           return;
         case 'canvas':
           openCanvas();
@@ -3690,6 +3706,7 @@ function Conversation() {
     addonAsk,
     worktreeOpen,
     openCanvas,
+    turnPanel,
   ]);
 
   /* ----------------------------------------------------------------- saying */
@@ -5767,6 +5784,7 @@ function Conversation() {
   // The panel steps aside while a file has the column: there is not room for
   // both, and the file is what somebody asked for.
   const overviewed = desk !== null && panelOpen && !(readingWhole && reading !== null);
+  const panelShown = overviewed && (!tight || panelOver);
 
   // The pill that takes you back to the live preview. It earns its place the
   // moment there is an address to go to — nothing here is worth a button before
@@ -5797,7 +5815,7 @@ function Conversation() {
 
   return (
     <main
-      className={`app scroll--auto ${empty ? "app--empty" : ""} ${overviewed && canvasHere === null && otherPane === null ? "app--overviewed" : ""} ${otherPane !== null ? "app--panes" : ""} ${canvasHere !== null ? "app--canvas" : ""} ${shelved ? "app--shelved" : ""} ${shelved && !shelfOpen ? "app--shelfclosed" : ""} ${pane === "split" ? "app--split" : ""} ${pane === "whole" ? "app--whole" : ""} ${readingWhole && reading !== null ? "app--reading" : ""} ${commandsHere ? "app--commands" : ""}`}
+      className={`app scroll--auto ${empty ? "app--empty" : ""} ${overviewed && canvasHere === null && otherPane === null ? "app--overviewed" : ""} ${panelShown && tight ? "app--panelover" : ""} ${otherPane !== null ? "app--panes" : ""} ${canvasHere !== null ? "app--canvas" : ""} ${shelved ? "app--shelved" : ""} ${shelved && !shelfOpen ? "app--shelfclosed" : ""} ${pane === "split" ? "app--split" : ""} ${pane === "whole" ? "app--whole" : ""} ${readingWhole && reading !== null ? "app--reading" : ""} ${commandsHere ? "app--commands" : ""}`}
       ref={scrollRef}
     >
       {bridge.desktop || desk !== null ? (
@@ -5935,16 +5953,16 @@ function Conversation() {
               </button>
               <button
                 type="button"
-                className={`topbar__tool ${overviewed ? 'topbar__tool--on' : ''}`}
-                aria-pressed={overviewed}
-                aria-label={panelOpen ? 'Hide panel' : 'Show panel'}
-                title={`${panelOpen ? 'Hide' : 'Show'} panel ${keyed('mod+shift+b')}`}
-                onClick={() => setPanelOpen((was) => !was)}
+                className={`topbar__tool ${panelShown ? 'topbar__tool--on' : ''}`}
+                aria-pressed={panelShown}
+                aria-label={panelShown ? 'Hide panel' : 'Show panel'}
+                title={`${panelShown ? 'Hide' : 'Show'} panel ${keyed('mod+shift+b')}`}
+                onClick={turnPanel}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.3" />
                   <path d="M10 3v10" stroke="currentColor" strokeWidth="1.3" />
-                  {overviewed ? <path d="M10 3h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2z" fill="currentColor" opacity="0.5" /> : null}
+                  {panelShown ? <path d="M10 3h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2z" fill="currentColor" opacity="0.5" /> : null}
                 </svg>
               </button>
             </div>

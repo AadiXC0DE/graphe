@@ -1309,6 +1309,8 @@ suite('the app in a real window, on a profile nothing else uses', () => {
 
   it('commits, shows and restores in the copy a conversation works in, never the main folder', async () => {
     const profile = freshProfile();
+    // A small laptop's window, where the panel is folded away until asked for.
+    writeFileSync(join(profile, 'window.json'), JSON.stringify({ width: 1024, height: 700 }));
     const project = fixtureProject(profile);
     const files = await serve(BUILT_RENDERER);
     const { app, window: page } = await launchApp(profile, files.url);
@@ -1337,6 +1339,7 @@ suite('the app in a real window, on a profile nothing else uses', () => {
       await vi.waitFor(async () => expect(await tabs.count()).toBe(2));
       await tabs.first().click();
       await tabs.last().click();
+      await page.getByRole('button', { name: 'Show panel' }).click();
       await page.locator('.gitband__commit').first().waitFor();
 
       await page.locator('.gitband__changes').first().click();
